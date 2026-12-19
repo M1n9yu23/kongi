@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Title of the habit form when it makes a new habit; also read by screen readers when the screen opens. [CHAR LIMIT=24] -->
+    <string name="habit_edit_title_new">새 습관</string>
+    <!-- Title of the habit form when it changes a habit that already exists; also read by screen readers when the screen opens. [CHAR LIMIT=24] -->
+    <string name="habit_edit_title_edit">습관 고치기</string>
+    <!-- What a screen reader says for the back button at the top left of the habit form. Leaves without saving. [CHAR LIMIT=24] -->
+    <string name="habit_edit_back">뒤로</string>
+    <!-- Label above the habit name field on the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_edit_name_label">이름</string>
+    <!-- Example shown in the empty habit name field on the habit form. [CHAR LIMIT=30] -->
+    <string name="habit_edit_name_placeholder">아침에 물 한 잔</string>
+    <!-- Heading above the grid of pixel icons on the habit form; the user picks one for the habit. [CHAR LIMIT=24] -->
+    <string name="habit_edit_icon_label">아이콘</string>
+    <!-- Heading above the weekday buttons on the habit form; the user picks the days the habit repeats on. [CHAR LIMIT=30] -->
+    <string name="habit_edit_days_label">반복하는 요일</string>
+    <!-- Line under the weekday buttons on the habit form when every day is picked. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_days_every">매일 해요</string>
+    <!-- Line under the weekday buttons on the habit form when some days are picked. %1$d is how many days a week. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_edit_days_some">
+        <item quantity="other">일주일에 <xliff:g id="count" example="3">%1$d</xliff:g>일 해요</item>
+    </plurals>
+    <!-- Error under the weekday buttons on the habit form when the user saves with no day picked. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_days_none">요일을 하나 이상 골라 주세요.</string>
+    <!-- Heading above the daily goal on the habit form: how many times a day the habit is done. [CHAR LIMIT=30] -->
+    <string name="habit_edit_target_label">하루 목표</string>
+    <!-- The daily goal between the minus and plus buttons on the habit form. %1$d is how many times a day. [CHAR LIMIT=16] -->
+    <plurals name="habit_edit_target_value">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g>번</item>
+    </plurals>
+    <!-- What a screen reader says for the minus button that lowers the daily goal on the habit form. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_target_decrease">횟수 줄이기</string>
+    <!-- What a screen reader says for the plus button that raises the daily goal on the habit form. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_target_increase">횟수 늘리기</string>
+    <!-- Button at the bottom of the habit form that makes the new habit. [CHAR LIMIT=24] -->
+    <string name="habit_edit_save_new">습관 만들기</string>
+    <!-- Button at the bottom of the habit form that saves the changes to a habit. [CHAR LIMIT=24] -->
+    <string name="habit_edit_save">저장하기</string>
+    <!-- Button on the habit form that puts the habit away: it leaves the today screen and keeps its record. [CHAR LIMIT=24] -->
+    <string name="habit_edit_archive">보관하기</string>
+    <!-- Text above the archive button on the habit form, saying what archiving does. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_archive_message">보관한 습관은 오늘 화면에서 빠지고 기록은 그대로 남아요.</string>
+    <!-- Button on the habit form of an archived habit that brings it back to the today screen. [CHAR LIMIT=24] -->
+    <string name="habit_edit_unarchive">다시 꺼내기</string>
+    <!-- Text above the bring back button on the habit form of an archived habit. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_unarchive_message">보관한 습관이에요. 다시 꺼내면 오늘 화면에 다시 나와요.</string>
+    <!-- Button on the habit form that deletes the habit, after asking. [CHAR LIMIT=24] -->
+    <string name="habit_edit_delete">습관 삭제</string>
+    <!-- Title of the dialog that asks before a habit is deleted. [CHAR LIMIT=40] -->
+    <string name="habit_edit_delete_title">습관을 지울까요?</string>
+    <!-- Text of the dialog that asks before a habit is deleted. "Archive" must match habit_edit_archive. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_delete_message">지금까지의 기록도 함께 지워지고 되돌릴 수 없어요. 기록을 남기려면 대신 보관해 주세요.</string>
+    <!-- Button in the delete dialog that deletes the habit. [CHAR LIMIT=16] -->
+    <string name="habit_edit_delete_confirm">삭제</string>
+    <!-- Button in the delete dialog that keeps the habit and closes the dialog. [CHAR LIMIT=16] -->
+    <string name="habit_edit_delete_dismiss">취소</string>
+    <!-- Error under the habit name field when the user saves with no name. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_name_blank">습관 이름을 적어 주세요.</string>
+    <!-- Error under the habit name field when the name is too long. %1$d is the most characters allowed. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_edit_name_too_long">
+        <item quantity="other">이름은 <xliff:g id="max" example="30">%1$d</xliff:g>자까지 쓸 수 있어요.</item>
+    </plurals>
+    <!-- Heading on the habit form when the habit it was opened for has been deleted, for example on the watch. [CHAR LIMIT=40] -->
+    <string name="habit_edit_missing_title">습관을 찾을 수 없어요</string>
+    <!-- Text under habit_edit_missing_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_missing_message">이미 지워진 습관이에요. 돌아가서 다른 습관을 확인해 주세요.</string>
+    <!-- Heading on the habit form when the habit could not be read from storage. [CHAR LIMIT=40] -->
+    <string name="habit_edit_load_failed_title">습관을 불러오지 못했어요</string>
+    <!-- Text under habit_edit_load_failed_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_load_failed_message">앱을 닫았다가 다시 열어 주세요.</string>
+    <!-- Button on the habit form when the habit is gone or could not be read; goes back to the previous screen. [CHAR LIMIT=24] -->
+    <string name="habit_edit_go_back">돌아가기</string>
+    <!-- Heading on the habit form over the habit's daily reminder. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_label">리마인더</string>
+    <!-- Label of the switch on the habit form that turns the habit's daily reminder notification on or off. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_switch">하는 날마다 알려 주기</string>
+    <!-- Line under habit_edit_reminder_switch when every reminder is turned off in the app's settings, so this one would not arrive either. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_switched_off">설정에서 리마인더를 모두 꺼 두었어요</string>
+    <!-- On the habit form, the label between the two buttons that move the reminder time by one hour. [CHAR LIMIT=5] -->
+    <string name="habit_edit_reminder_hour">시</string>
+    <!-- Screen reader label of the minus button that moves the reminder one hour earlier. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_hour_decrease">1시간 앞당기기</string>
+    <!-- Screen reader label of the plus button that moves the reminder one hour later. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_hour_increase">1시간 늦추기</string>
+    <!-- On the habit form, the label between the two buttons that move the reminder time by five minutes. Short for minutes. [CHAR LIMIT=5] -->
+    <string name="habit_edit_reminder_minute">분</string>
+    <!-- Screen reader label of the minus button that moves the reminder five minutes earlier. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_minute_decrease">5분 앞당기기</string>
+    <!-- Screen reader label of the plus button that moves the reminder five minutes later. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_minute_increase">5분 늦추기</string>
+    <!-- On the habit form, under the reminder, when the app has not been allowed to send notifications yet. Above the habit_edit_notifications_allow button. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_notifications_needed">이 리마인더를 받으려면 알림을 허용해 주세요.</string>
+    <!-- Button under habit_edit_notifications_needed that opens the system's dialog asking to allow notifications. [CHAR LIMIT=30] -->
+    <string name="habit_edit_notifications_allow">알림 허용</string>
+    <!-- On the habit form, under the reminder, when notifications for the app are turned off and only the device settings can turn them on. Above the habit_edit_notifications_open_settings button. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_notifications_blocked">이 앱의 알림이 꺼져 있어서 리마인더가 오지 않아요. 기기 설정에서 켤 수 있어요.</string>
+    <!-- Button under habit_edit_notifications_blocked that opens the device's notification settings for the app. [CHAR LIMIT=30] -->
+    <string name="habit_edit_notifications_open_settings">설정 열기</string>
+    <!-- Title of the dialog that asks before leaving the habit form with changes that are not saved. [CHAR LIMIT=40] -->
+    <string name="habit_edit_discard_title">저장하지 않고 나갈까요?</string>
+    <!-- Text of the dialog that asks before leaving the habit form with changes that are not saved. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_discard_message">여기서 바꾼 내용은 저장되지 않아요.</string>
+    <!-- Button in the leave dialog that closes the habit form without saving. [CHAR LIMIT=16] -->
+    <string name="habit_edit_discard_confirm">나가기</string>
+    <!-- Button in the leave dialog that closes the dialog and stays on the habit form. [CHAR LIMIT=16] -->
+    <string name="habit_edit_discard_dismiss">계속 고치기</string>
+</resources>

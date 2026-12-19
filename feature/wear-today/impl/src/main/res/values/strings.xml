@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Name of the watch's today screen, read by screen readers when it opens. [CHAR LIMIT=12] -->
+    <string name="wear_today_title">Today</string>
+    <!-- Read by screen readers for the pet at the top of the watch's today list: tapping it opens a screen with how the pet feels and how far today has come. [CHAR LIMIT=NONE] -->
+    <string name="wear_today_open_kongi">See how it feels</string>
+
+    <!-- Small line on a habit's button on the watch: completions so far and the daily target, as "2/3". Digits only. [CHAR LIMIT=7] -->
+    <string name="wear_today_count" translatable="false"><xliff:g id="count" example="2">%1$d</xliff:g>/<xliff:g id="target" example="3">%2$d</xliff:g></string>
+    <!-- Read by screen readers for a habit's button on the watch once the habit is done for today. [CHAR LIMIT=NONE] -->
+    <string name="wear_today_habit_done">Done</string>
+    <!-- Read by screen readers for a habit's button on the watch before the habit is done today. [CHAR LIMIT=NONE] -->
+    <string name="wear_today_habit_not_done">Not done yet</string>
+    <!-- Read by screen readers for the button of a habit done more than once a day, part way through, on the watch. %1$d is how many times it was done today, %2$d the daily target. [CHAR LIMIT=NONE] -->
+    <plurals name="wear_today_count_description">
+        <item quantity="one">Done <xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="target" example="1">%2$d</xliff:g> time</item>
+        <item quantity="other">Done <xliff:g id="count" example="2">%1$d</xliff:g> of <xliff:g id="target" example="3">%2$d</xliff:g> times</item>
+    </plurals>
+    <!-- Read by screen readers for a habit's button on the watch: what a long press does once the habit has a completion today. [CHAR LIMIT=NONE] -->
+    <string name="wear_today_undo_label">Take one back</string>
+
+    <!-- Shown on the watch when nothing has come from the phone yet. "The app" is this app on the phone. [CHAR LIMIT=NONE] -->
+    <string name="wear_today_not_received">Open the app on your phone to bring your habits here.</string>
+    <!-- Shown on the watch after midnight until the phone sends the new day's habits. [CHAR LIMIT=NONE] -->
+    <string name="wear_today_outdated">Getting today\'s habits from your phone. Keep it nearby.</string>
+    <!-- Shown on the watch when the phone app has not been set up yet. Adopting the panda is the first step of the phone app, where the user names the pet. [CHAR LIMIT=NONE] -->
+    <string name="wear_today_not_adopted">Bring your panda home on your phone first.</string>
+    <!-- Curved text in the failure dialog on the watch when a tap on a habit could not be saved to be sent. Tapping the habit again usually works. [CHAR LIMIT=20] -->
+    <string name="wear_today_send_failed">Tap it again</string>
+    <!-- Small button at the end of the watch's today list that opens the open source software and fonts the watch app is built with, and their licenses. [CHAR LIMIT=24] -->
+    <string name="wear_today_licenses">Open source licenses</string>
+</resources>

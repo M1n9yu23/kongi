@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Launcher label of the developer-only component catalog app. "Kongi" is the pet's name; transliterate it rather than translate it. [CHAR LIMIT=20] -->
+    <string name="catalog_app_name">Kongi Catalog</string>
+
+    <!-- Heading of the catalog section that shows the pet in every growth stage and mood. "Kongi" is the pet's name; transliterate it rather than translate it. [CHAR LIMIT=40] -->
+    <string name="catalog_kongi_title">Kongi</string>
+
+    <!-- Catalog button that shows the pet's next growth stage, going back to the first after the last. [CHAR LIMIT=20] -->
+    <string name="catalog_kongi_next_stage">Next stage</string>
+
+    <!-- Catalog button that shows the pet's next mood, going back to the first after the last. [CHAR LIMIT=20] -->
+    <string name="catalog_kongi_next_mood">Next mood</string>
+
+    <!-- Catalog button that plays the pet's reaction to being fed a bamboo leaf. [CHAR LIMIT=20] -->
+    <string name="catalog_kongi_feed">Feed</string>
+
+    <!-- Heading of the catalog section that shows pixel art sprites. [CHAR LIMIT=40] -->
+    <string name="catalog_pixelart_title">Pixel sprites</string>
+
+    <!-- Caption under a sprite drawn at a fixed size. %1$d is how many dp one art pixel is meant to cover. [CHAR LIMIT=24] -->
+    <string name="catalog_pixelart_scale"><xliff:g id="size" example="4">%1$d</xliff:g> dp per pixel</string>
+
+    <!-- Caption under a sprite that keeps playing a short animation. %1$d is its frame rate. "fps" means frames per second. [CHAR LIMIT=24] -->
+    <string name="catalog_pixelart_loop">Loop at <xliff:g id="fps" example="8">%1$d</xliff:g> fps</string>
+
+    <!-- Spoken description of the sample bamboo leaf sprite. [CHAR LIMIT=NONE] -->
+    <string name="catalog_pixelart_leaf">Bamboo leaf</string>
+
+    <!-- Heading of the catalog section that shows each theme colour behind the text colour meant for it. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_colors_title">Colour roles</string>
+
+    <!-- Heading of the catalog section that shows the colours sprites and icons are painted in. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_art_title">Art colours</string>
+
+    <!-- Heading of the catalog section that shows every text style. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_type_title">Type scale</string>
+
+    <!-- Caption above a text style sample. %1$s is the style's name in code, such as titleMedium; %2$d is its size in screen pixels on this device. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_type_caption"><xliff:g id="style" example="titleMedium">%1$s</xliff:g>, <xliff:g id="pixels" example="48">%2$d</xliff:g> px</string>
+
+    <!-- Sample sentence drawn in each text style, mixing letters and digits. [CHAR LIMIT=30] -->
+    <string name="catalog_theme_type_sample">Feed Kongi 3 times</string>
+
+    <!-- Heading of the catalog section that shows the stepped corner shapes. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_shapes_title">Corners</string>
+
+    <!-- Heading of the catalog section that shows the plain font used for long text. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_prose_title">Long text</string>
+
+    <!-- A paragraph long enough to wrap over several lines, used to check the font for long text. [CHAR LIMIT=NONE] -->
+    <string name="catalog_theme_prose_sample">Each time you keep a habit, Kongi gets a bamboo leaf. Text longer than two or three lines, like this one, is set in the system font so it stays easy to read.</string>
+
+    <!-- Heading of the catalog section that shows the action buttons. [CHAR LIMIT=40] -->
+    <string name="catalog_buttons_title">Buttons</string>
+
+    <!-- Sample label on the catalog's primary button. "Kongi" is the pet's name. [CHAR LIMIT=16] -->
+    <string name="catalog_button_primary">Feed Kongi</string>
+
+    <!-- Sample label on the catalog's secondary button, putting something off. [CHAR LIMIT=16] -->
+    <string name="catalog_button_secondary">Later</string>
+
+    <!-- Sample label on the catalog's destructive button, and the confirm button of its sample dialog. [CHAR LIMIT=16] -->
+    <string name="catalog_button_destructive">Delete</string>
+
+    <!-- Sample label long enough to wrap, on a catalog button as wide as the screen. "Kongi" is the pet's name. [CHAR LIMIT=NONE] -->
+    <string name="catalog_button_long">Finish today\'s habits and feed Kongi</string>
+
+    <!-- Caption above catalog samples that cannot be used because they are switched off. [CHAR LIMIT=24] -->
+    <string name="catalog_disabled">Disabled</string>
+
+    <!-- Heading of the catalog section that shows a pressable area and a framed panel. [CHAR LIMIT=40] -->
+    <string name="catalog_surface_title">Surfaces and panels</string>
+
+    <!-- Sample habit name inside the catalog's pressable area. [CHAR LIMIT=30] -->
+    <string name="catalog_surface_habit">A glass of water in the morning</string>
+
+    <!-- Hint under the sample habit in the catalog, telling the developer to try both gestures. [CHAR LIMIT=30] -->
+    <string name="catalog_surface_hint">Tap or hold</string>
+
+    <!-- Spoken name of what tapping the catalog's sample habit does. [CHAR LIMIT=30] -->
+    <string name="catalog_surface_click_label">Open habit</string>
+
+    <!-- Caption counting gestures on the catalog's pressable area. %1$d is the number of taps, %2$d the number of long presses. [CHAR LIMIT=40] -->
+    <string name="catalog_surface_counts">Taps <xliff:g id="taps" example="3">%1$d</xliff:g>, holds <xliff:g id="holds" example="1">%2$d</xliff:g></string>
+
+    <!-- Sample text in the catalog's plain framed panel. "Kongi" is the pet's name. [CHAR LIMIT=NONE] -->
+    <string name="catalog_panel_sample">You fed Kongi today</string>
+
+    <!-- Heading of the catalog section that shows check boxes and progress bars. [CHAR LIMIT=40] -->
+    <string name="catalog_checks_title">Check boxes and progress</string>
+
+    <!-- Sample habit next to a check box in the catalog. [CHAR LIMIT=30] -->
+    <string name="catalog_check_water">Drink water</string>
+
+    <!-- Sample habit next to a check box in the catalog. [CHAR LIMIT=30] -->
+    <string name="catalog_check_stretch">Stretch</string>
+
+    <!-- Sample habit next to a check box in the catalog. [CHAR LIMIT=30] -->
+    <string name="catalog_check_read">Read ten pages</string>
+
+    <!-- Caption above catalog progress bars set to fixed values. Keep the numbers as they are. [CHAR LIMIT=40] -->
+    <string name="catalog_progress_fixed">0, 1, 50, 99 and 100%</string>
+
+    <!-- Heading of the catalog section that shows on/off switches. [CHAR LIMIT=40] -->
+    <string name="catalog_switch_title">Switches</string>
+
+    <!-- Sample setting name next to a switch in the catalog. [CHAR LIMIT=30] -->
+    <string name="catalog_switch_reminder">Daily reminder</string>
+
+    <!-- Heading of the catalog section that shows chips, such as the weekdays a habit repeats on. [CHAR LIMIT=40] -->
+    <string name="catalog_chips_title">Chips</string>
+    <!-- Heading of the catalog section that shows tiles of which exactly one is picked, such as a habit's icon. [CHAR LIMIT=40] -->
+    <string name="catalog_option_tiles_title">Option tiles</string>
+    <!-- Heading of the catalog section that shows a month calendar of a habit's days. [CHAR LIMIT=40] -->
+    <string name="catalog_calendar_title">Month calendar</string>
+    <!-- Heading of the catalog section that shows text fields, such as the one for Kongi's name. [CHAR LIMIT=40] -->
+    <string name="catalog_text_fields_title">Text fields</string>
+    <!-- Label of a sample text field in the catalog. "Kongi" is the pet's name. [CHAR LIMIT=24] -->
+    <string name="catalog_text_field_name">Kongi\'s name</string>
+    <!-- Text already typed into the sample name field in the catalog: the pet's default name. [CHAR LIMIT=10] -->
+    <string name="catalog_text_field_name_sample">Kongi</string>
+    <!-- Label of a sample text field in the catalog, for a habit's name. [CHAR LIMIT=24] -->
+    <string name="catalog_text_field_habit">Habit name</string>
+    <!-- Placeholder in a sample empty text field in the catalog: an example habit. [CHAR LIMIT=30] -->
+    <string name="catalog_text_field_habit_placeholder">Drink a glass of water</string>
+    <!-- Error under a sample text field in the catalog, shown while it is empty. [CHAR LIMIT=NONE] -->
+    <string name="catalog_text_field_error">Type at least one character.</string>
+    <!-- Heading of the catalog section that shows the message bar at the bottom of a screen. [CHAR LIMIT=40] -->
+    <string name="catalog_snackbar_title">Snackbar</string>
+    <!-- Button in the catalog that shows a sample message bar. [CHAR LIMIT=24] -->
+    <string name="catalog_snackbar_show">Show a message</string>
+    <!-- Sample message in the catalog's message bar, like one shown when a check-in could not be saved. [CHAR LIMIT=NONE] -->
+    <string name="catalog_snackbar_sample">Couldn\'t save. Free up some space and try again.</string>
+
+    <!-- Heading of the catalog section that shows the delete confirmation dialog. [CHAR LIMIT=40] -->
+    <string name="catalog_dialog_title">Dialog</string>
+
+    <!-- Button in the catalog that opens the sample delete confirmation dialog. [CHAR LIMIT=20] -->
+    <string name="catalog_dialog_open">Delete a habit</string>
+
+    <!-- Title of the catalog's sample dialog, asking whether to delete a habit. [CHAR LIMIT=40] -->
+    <string name="catalog_dialog_heading">Delete this habit?</string>
+
+    <!-- Message of the catalog's sample dialog, saying what deleting loses. [CHAR LIMIT=NONE] -->
+    <string name="catalog_dialog_message">Its record goes with it, and this can\'t be undone.</string>
+
+    <!-- Button in the catalog's sample dialog that closes it and keeps the habit. [CHAR LIMIT=16] -->
+    <string name="catalog_dialog_cancel">Cancel</string>
+
+    <!-- Caption after the catalog's sample dialog was answered with delete. [CHAR LIMIT=40] -->
+    <string name="catalog_dialog_answer_delete">Last answer: delete</string>
+
+    <!-- Caption after the catalog's sample dialog was dismissed. [CHAR LIMIT=40] -->
+    <string name="catalog_dialog_answer_keep">Last answer: keep</string>
+
+    <!-- Heading of the catalog section that shows every pixel icon and the icon button. [CHAR LIMIT=40] -->
+    <string name="catalog_icons_title">Icons</string>
+
+    <!-- Spoken name of a sample icon button that goes back to the previous screen. [CHAR LIMIT=NONE] -->
+    <string name="catalog_icon_back">Back</string>
+
+    <!-- Spoken name of a sample icon button that edits a habit. [CHAR LIMIT=NONE] -->
+    <string name="catalog_icon_edit">Edit habit</string>
+
+    <!-- Spoken name of a sample icon button that deletes a habit. [CHAR LIMIT=NONE] -->
+    <string name="catalog_icon_delete">Delete habit</string>
+
+    <!-- Heading of the catalog section that shows the screen top bar. [CHAR LIMIT=40] -->
+    <string name="catalog_topbar_title">Top bar</string>
+
+    <!-- Sample screen title in the catalog's top bar. [CHAR LIMIT=20] -->
+    <string name="catalog_topbar_sample">Today</string>
+
+    <!-- Sample title too long for one line, to show how the top bar cuts it short. [CHAR LIMIT=NONE] -->
+    <string name="catalog_topbar_long">A habit name far too long to fit on one line</string>
+
+    <!-- Heading of the catalog section that shows what a screen with no content looks like. [CHAR LIMIT=40] -->
+    <string name="catalog_empty_title">Empty state</string>
+
+    <!-- Sample empty state title in the catalog, said when there are no habits. [CHAR LIMIT=40] -->
+    <string name="catalog_empty_heading">No habits yet</string>
+
+    <!-- Sample empty state message in the catalog, suggesting the first habit. [CHAR LIMIT=NONE] -->
+    <string name="catalog_empty_message">Shall we make your first one?</string>
+
+    <!-- Sample button under the catalog's empty state that would create a habit. [CHAR LIMIT=20] -->
+    <string name="catalog_empty_action">Make a habit</string>
+
+    <!-- Caption counting taps on the catalog's sample buttons, to check each tap arrives once. %1$d is the count. [CHAR LIMIT=30] -->
+    <plurals name="catalog_tap_count">
+        <item quantity="one">Tapped <xliff:g id="count" example="1">%1$d</xliff:g> time</item>
+        <item quantity="other">Tapped <xliff:g id="count" example="3">%1$d</xliff:g> times</item>
+    </plurals>
+</resources>

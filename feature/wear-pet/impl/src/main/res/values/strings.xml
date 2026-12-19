@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources>
+    <!-- On the pet's screen on the watch, under the pet's name: how the pet feels when every habit due today is done. Do not use the pet's name: the user may have renamed it. Shown on a small round screen, so keep it short. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_mood_sparkling">Beaming, a leaf from every habit</string>
+    <!-- On the pet's screen on the watch, how the pet feels when most habits of the last three days were done. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_mood_cheerful">Smiling, well fed lately</string>
+    <!-- On the pet's screen on the watch, how the pet feels when some habits of the last three days were done; neither happy nor sad. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_mood_calm">Taking it easy</string>
+    <!-- On the pet's screen on the watch, how the pet feels when few habits of the last three days were done. Gentle, never a scolding, and says that one habit done today lifts the mood. Each habit done gives the pet, a panda, a bamboo leaf to eat. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_mood_gloomy">A little glum. One leaf will perk it up.</string>
+    <!-- On the pet's screen on the watch, at night, when the pet sleeps. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_mood_asleep">Fast asleep until morning</string>
+
+    <!-- On the pet's screen on the watch when nothing has come from the phone yet. "The app" is this app on the phone; "your panda" is the pet. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_not_received">Open the app on your phone to see your panda here.</string>
+    <!-- On the pet's screen on the watch after midnight, until the phone sends how the pet feels and the new day's habits. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_outdated">Getting today\'s news from your phone. Keep it nearby.</string>
+    <!-- On the pet's screen on the watch when the phone app has not been set up yet. Adopting the panda is the first step of the phone app, where the user names the pet. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_not_adopted">Bring your panda home on your phone first.</string>
+</resources>

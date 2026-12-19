@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Name of the home screen widget in the launcher's widget list. The widget shows the pet and how many of today's habits are done. [CHAR LIMIT=20] -->
+    <string name="home_widget_label">오늘의 습관</string>
+    <!-- Under home_widget_label in the launcher's widget list: what the widget shows. The pet is a panda the user raises in the app; do not use its name, which the user picks. [CHAR LIMIT=60] -->
+    <string name="home_widget_description">판다 친구와 오늘 지킨 습관 수를 보여 줘요</string>
+    <!-- On the home screen widget when the app has not been set up yet. Adopting the panda is the app's first step, where the user names the pet. The whole widget opens the app when tapped. [CHAR LIMIT=50] -->
+    <string name="home_widget_not_adopted">앱에서 판다를 데려와 주세요.</string>
+    <!-- On the home screen widget when today's records could not be read. The whole widget opens the app when tapped, where the error is explained. It has to fit a small widget at the largest font size, so keep it short. [CHAR LIMIT=35] -->
+    <string name="home_widget_unavailable">기록을 못 읽었어요. 앱을 열어 주세요.</string>
+
+    <!-- On the home screen widget, under the pet, while no habit due today is done yet. %1$d is the number of habits due today. A widget has little room, so keep it short. [CHAR LIMIT=30] -->
+    <plurals name="home_widget_progress_none">
+        <item quantity="other">남은 습관 <xliff:g id="count" example="3">%1$d</xliff:g>개</item>
+    </plurals>
+    <!-- On the home screen widget, under the pet, once some habits due today are done. %1$d is how many are done, %2$d how many are due today. [CHAR LIMIT=30] -->
+    <plurals name="home_widget_progress_some">
+        <item quantity="other"><xliff:g id="count" example="3">%2$d</xliff:g>개 중 <xliff:g id="done" example="2">%1$d</xliff:g>개를 지켰어요</item>
+    </plurals>
+    <!-- On the home screen widget, under the pet, once every habit due today is done. [CHAR LIMIT=30] -->
+    <string name="home_widget_progress_all">오늘 모두 지켰어요</string>
+    <!-- On the home screen widget, under the pet, when no habit is due today. [CHAR LIMIT=40] -->
+    <string name="home_widget_progress_empty">오늘은 지킬 습관이 없어요</string>
+</resources>

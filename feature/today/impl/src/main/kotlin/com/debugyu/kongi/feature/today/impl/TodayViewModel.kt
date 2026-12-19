@@ -1,0 +1,207 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.feature.today.impl
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.debugyu.kongi.core.domain.AppClock
+import com.debugyu.kongi.core.domain.ClockTicks
+import com.debugyu.kongi.core.domain.onFailure
+import com.debugyu.kongi.core.domain.onSuccess
+import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.habit.model.HabitProgress
+import com.debugyu.kongi.domain.habit.usecase.CheckInHabitUseCase
+import com.debugyu.kongi.domain.habit.usecase.ObserveHabitsOnUseCase
+import com.debugyu.kongi.domain.habit.usecase.UndoCheckInUseCase
+import com.debugyu.kongi.domain.pet.model.KongiMood
+import com.debugyu.kongi.domain.pet.model.KongiStage
+import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
+import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
+import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
+import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
+import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
+
+/**
+ * Today's habits and Kongi, kept on the current day: the list moves to the next day at midnight,
+ * Kongi falls asleep at its bedtime and wakes up in the morning, and both follow the user when
+ * they change the time or the time zone.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+internal class TodayViewModel @Inject constructor(
+    private val clock: AppClock,
+    clockTicks: ClockTicks,
+    observeHabitsOn: ObserveHabitsOnUseCase,
+    observeKongiMood: ObserveKongiMoodUseCase,
+    observeKongiGrowth: ObserveKongiGrowthUseCase,
+    observePet: ObservePetUseCase,
+    private val checkInHabit: CheckInHabitUseCase,
+    private val undoCheckIn: UndoCheckInUseCase,
+) : ViewModel() {
+
+    private val feedings = MutableStateFlow(0)
+    private val userMessage = MutableStateFlow<UiText?>(null)
+
+    /** Habits with a check-in or undo still being written; another tap on them is ignored. */
+    private val writing = MutableStateFlow(emptySet<HabitId>())
+
+    /**
+     * The wall clock's hour, read on every tick. A day starts at midnight and Kongi's bedtime and
+     * wake-up fall on the hour, so the habits and the mood are asked for again only when it
+     * changes, not every minute.
+     */
+    private val hour: Flow<LocalDateTime> = clockTicks.ticks()
+        .map { clock.localNow().truncatedTo(ChronoUnit.HOURS) }
+        .distinctUntilChanged()
+
+    private val day: Flow<Day> = hour.flatMapLatest { hour ->
+        val date = hour.toLocalDate()
+        combine(
+            observeHabitsOn(date).catch { e ->
+                loadFailed(e)
+                emit(emptyList())
+            },
+            observeKongiMood(hour).catch { e ->
+                loadFailed(e)
+                emit(KongiMood.Calm)
+            },
+        ) { habits, mood -> Day(date, habits, mood) }
+    }
+
+    val state: StateFlow<TodayState> = combine(
+        day,
+        observeKongiGrowth().map { it.stage }.catch { e ->
+            loadFailed(e)
+            emit(KongiStage.Newborn)
+        },
+        observePet().map { it?.name }.catch { e ->
+            loadFailed(e)
+            emit(null)
+        },
+        feedings,
+        userMessage,
+    ) { day, stage, kongiName, feedings, message ->
+        TodayState(
+            date = day.date,
+            kongiName = kongiName,
+            stage = stage,
+            mood = day.mood,
+            feedings = feedings,
+            habits = day.habits.map { it.toUi() },
+            progress = progressOf(day.habits),
+            isLoading = false,
+            userMessage = message,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        initialValue = TodayState(date = clock.today()),
+    )
+
+    fun onAction(action: TodayAction) {
+        when (action) {
+            is TodayAction.OnCheckInClick -> write(HabitId(action.habitId), checkIn = true)
+
+            is TodayAction.OnUndoClick -> write(HabitId(action.habitId), checkIn = false)
+
+            TodayAction.OnMessageShown -> userMessage.value = null
+
+            TodayAction.OnAddHabitClick,
+            TodayAction.OnHabitListClick,
+            TodayAction.OnKongiClick,
+            TodayAction.OnSettingsClick,
+            -> Unit
+        }
+    }
+
+    private fun write(id: HabitId, checkIn: Boolean) {
+        if (id in writing.value) return
+        writing.update { it + id }
+        viewModelScope.launch {
+            val outcome = if (checkIn) checkInHabit(id) else undoCheckIn(id)
+            outcome
+                .onSuccess { day ->
+                    Timber.d("오늘 기록을 %d/%d로 바꿨어요 (habitId=%d)", day.count, day.target, id.value)
+                    if (checkIn) feedings.update { it + 1 }
+                }
+                .onFailure { error ->
+                    Timber.w("오늘 기록을 바꾸지 못했어요 (habitId=%d, 오류=%s)", id.value, error)
+                    userMessage.value = error.toUiText()
+                }
+            writing.update { it - id }
+        }
+    }
+
+    private fun loadFailed(e: Throwable) {
+        Timber.e(e, "오늘 화면에 보일 기록을 불러오지 못했어요")
+        userMessage.value = UiText.StringResource(R.string.today_load_failed)
+    }
+
+    /** The habits due on [date] with their counts, and Kongi's mood in the hour they were read. */
+    private data class Day(
+        val date: LocalDate,
+        val habits: List<HabitProgress>,
+        val mood: KongiMood,
+    )
+
+    private companion object {
+        /** Keeps the state through a configuration change. */
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}
+
+private fun HabitProgress.toUi(): TodayHabitUi = TodayHabitUi(
+    id = habit.id.value,
+    name = habit.name,
+    icon = habit.icon,
+    count = count,
+    target = habit.dailyTarget,
+    isFilled = isFilled,
+)
+
+/** How far today has come, or null with nothing due. */
+private fun progressOf(habits: List<HabitProgress>): TodayProgressUi? {
+    val total = habits.size
+    if (total == 0) return null
+    val filled = habits.count { it.isFilled }
+    val text = when (filled) {
+        0 -> UiText.PluralResource(R.plurals.today_progress_none, total, listOf(total))
+        total -> UiText.StringResource(R.string.today_progress_all)
+        else -> UiText.PluralResource(R.plurals.today_progress_some, total, listOf(filled, total))
+    }
+    return TodayProgressUi(text = text, fraction = filled.toFloat() / total)
+}

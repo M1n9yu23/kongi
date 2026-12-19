@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources>
+    <!-- Name of the notification channel for habit reminders, shown in the system's notification settings for the app. [CHAR LIMIT=40] -->
+    <string name="notifications_channel_reminders">습관 리마인더</string>
+    <!-- Description of the habit reminder channel in the system's notification settings. [CHAR LIMIT=NONE] -->
+    <string name="notifications_channel_reminders_description">습관마다 정한 시간에 알려 드려요.</string>
+    <!-- Text under the habit's name in a reminder notification. [CHAR LIMIT=NONE] -->
+    <string name="notifications_reminder_text">지금 할 시간이에요.</string>
+    <!-- Title of a reminder notification on the lock screen, where the habit's name is hidden. [CHAR LIMIT=40] -->
+    <string name="notifications_reminder_public_title">습관 리마인더</string>
+</resources>

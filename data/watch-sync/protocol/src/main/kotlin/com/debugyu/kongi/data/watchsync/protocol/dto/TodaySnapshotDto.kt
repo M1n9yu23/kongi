@@ -1,0 +1,69 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.data.watchsync.protocol.dto
+
+import com.debugyu.kongi.data.watchsync.protocol.WatchSyncPaths
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Today as the phone sees it, published at [WatchSyncPaths.TODAY] whenever it changes.
+ *
+ * Enum values travel by their Kotlin names (`HabitIcon.WATER` is `"WATER"`, `KongiStage.Baby`
+ * is `"Baby"`), so renaming one of those constants breaks watches that run an older app. A
+ * reader that meets a name it does not know falls back to a default rather than failing.
+ *
+ * @property date the phone's local date the habits and counts belong to, as `2026-12-13`.
+ * @property kongi null until the user adopts Kongi on the phone.
+ * @property habits the habits due on [date], in the order they were created.
+ * @property handledRequestIds the [CheckRequestDto.id]s the phone has applied and the watch still
+ *   lists. A watch drops a request from its list once the id appears here.
+ */
+@Serializable
+data class TodaySnapshotDto(
+    @SerialName("date") val date: String,
+    @SerialName("kongi") val kongi: KongiDto? = null,
+    @SerialName("habits") val habits: List<TodayHabitDto> = emptyList(),
+    @SerialName("handledRequestIds") val handledRequestIds: List<String> = emptyList(),
+)
+
+/**
+ * Kongi on the snapshot's date.
+ *
+ * @property mood the mood at the hour the snapshot was published.
+ */
+@Serializable
+data class KongiDto(
+    @SerialName("name") val name: String,
+    @SerialName("stage") val stage: String,
+    @SerialName("mood") val mood: String,
+)
+
+/**
+ * One habit due on the snapshot's date.
+ *
+ * @property count the completions recorded on that date so far.
+ * @property target the habit's daily target; the habit is filled when [count] reaches it.
+ */
+@Serializable
+data class TodayHabitDto(
+    @SerialName("id") val id: Long,
+    @SerialName("name") val name: String,
+    @SerialName("icon") val icon: String,
+    @SerialName("count") val count: Int,
+    @SerialName("target") val target: Int,
+)

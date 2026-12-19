@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54">
+    <path
+        android:fillColor="#3A2A22"
+        android:pathData="M15,17h5v1h-5zM25,17h4v1h-4zM34,17h5v1h-5zM14,18h1v4h-1zM20,18h5v1h-5zM29,18h5v1h-5zM39,18h1v4h-1zM16,19h5v1h-5zM33,19h5v1h-5zM16,20h4v1h-4zM34,20h4v1h-4zM16,21h2v1h-2zM36,21h2v1h-2zM15,22h2v1h-2zM37,22h2v1h-2zM16,23h1v1h-1zM37,23h1v1h-1zM15,24h1v7h-1zM21,24h3v1h-3zM30,24h3v1h-3zM38,24h1v7h-1zM20,25h1v1h-1zM23,25h2v2h-2zM29,25h2v2h-2zM33,25h1v1h-1zM19,26h2v1h-2zM33,26h2v1h-2zM19,27h4v1h-4zM24,27h1v1h-1zM29,27h1v1h-1zM31,27h4v1h-4zM19,28h5v1h-5zM30,28h5v1h-5zM20,29h3v1h-3zM26,29h2v1h-2zM31,29h3v1h-3zM16,31h1v1h-1zM25,31h1v1h-1zM28,31h1v1h-1zM37,31h1v1h-1zM17,32h1v2h-1zM26,32h2v1h-2zM36,32h1v2h-1zM18,34h2v1h-2zM34,34h2v1h-2zM20,35h2v1h-2zM32,35h2v1h-2zM22,36h10v1h-10z" />
+    <path
+        android:fillColor="#5E4A40"
+        android:pathData="M15,18h5v1h-5zM34,18h5v1h-5zM15,19h1v3h-1zM38,19h1v3h-1z" />
+    <path
+        android:fillColor="#FFFAF0"
+        android:pathData="M25,18h4v1h-4zM21,19h11v1h-11zM20,20h14v1h-14zM18,21h17v1h-17zM17,22h19v2h-19zM16,24h5v1h-5zM24,24h6v1h-6zM33,24h4v1h-4zM16,25h4v1h-4zM21,25h2v2h-2zM25,25h4v3h-4zM31,25h2v2h-2zM34,25h3v1h-3zM16,26h3v3h-3zM35,26h2v3h-2zM23,27h1v1h-1zM30,27h1v1h-1zM24,28h6v1h-6zM16,29h1v1h-1zM19,29h1v1h-1zM23,29h3v1h-3zM28,29h3v1h-3zM34,29h1v1h-1zM17,30h20v1h-20zM17,31h8v1h-8zM26,31h2v1h-2zM29,31h7v1h-7zM18,32h8v1h-8zM28,32h7v1h-7zM20,33h14v1h-14zM22,34h10v1h-10z" />
+    <path
+        android:fillColor="#E2D4BA"
+        android:pathData="M32,19h1v1h-1zM35,21h1v1h-1zM36,22h1v2h-1zM37,24h1v7h-1zM16,30h1v1h-1zM36,31h1v1h-1zM35,32h1v1h-1zM18,33h2v1h-2zM34,33h2v1h-2zM20,34h2v1h-2zM32,34h2v1h-2zM22,35h10v1h-10z" />
+    <path
+        android:fillColor="#E8908A"
+        android:pathData="M17,29h2v1h-2zM35,29h2v1h-2z" />
+</vector>

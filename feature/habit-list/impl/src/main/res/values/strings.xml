@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources>
+    <!-- Title of the screen that lists every habit, archived ones included. [CHAR LIMIT=24] -->
+    <string name="habit_list_title">All habits</string>
+    <!-- Screen reader label of the button in the top bar of the habit list that goes back to the previous screen. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_back">Back</string>
+    <!-- Screen reader label of the button in the top bar of the habit list that opens the form for a new habit. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_add_habit">Add habit</string>
+    <!-- Screen reader name of what tapping a habit in the habit list does: it opens the habit's detail screen with its streaks. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_open_habit">See record</string>
+    <!-- Heading on the habit list when the user has no habit at all. [CHAR LIMIT=40] -->
+    <string name="habit_list_empty_title">No habits yet</string>
+    <!-- Text under habit_list_empty_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_empty_message">Habits you make gather here, whichever days they repeat on.</string>
+    <!-- Heading on the habit list when every habit the user has is archived. [CHAR LIMIT=40] -->
+    <string name="habit_list_none_kept_title">No active habits</string>
+    <!-- Text under habit_list_none_kept_title. The archived habits are listed further down. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_none_kept_message">Make a new habit, or open an archived one below to bring it back.</string>
+    <!-- Button on the habit list when no habit is kept; opens the form for a new habit. [CHAR LIMIT=24] -->
+    <string name="habit_list_empty_action">Make a habit</string>
+    <!-- Heading above the archived habits at the bottom of the habit list. [CHAR LIMIT=32] -->
+    <string name="habit_list_archived_heading">Archived habits</string>
+    <!-- Text under habit_list_archived_heading saying what archiving a habit means. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_archived_message">They stay off the today screen. Their records are kept.</string>
+    <!-- Heading on the habit list when the habits could not be read from storage. [CHAR LIMIT=40] -->
+    <string name="habit_list_load_failed_title">Couldn\'t load your habits</string>
+    <!-- Text under habit_list_load_failed_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_load_failed_message">Close the app and open it again.</string>
+</resources>

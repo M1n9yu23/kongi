@@ -1,0 +1,29 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+.externalNativeBuild/
+.cxx/
+/captures/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Machine-specific settings
+local.properties
+
+# Secrets: never commit these
+signing/
+*.jks
+*.keystore
+*.p12
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+
+# Logs and crash dumps
+*.log
+*.hprof

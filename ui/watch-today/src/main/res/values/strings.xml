@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- On the watch, near the pet: how far today has come while no habit due today is done yet. %1$d is the number of habits due today. Shown on a small round screen, so keep it short. [CHAR LIMIT=30] -->
+    <plurals name="watch_today_progress_none">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> habit to go</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> habits to go</item>
+    </plurals>
+    <!-- On the watch, near the pet, once some habits due today are done. %1$d is how many are done, %2$d how many are due today. [CHAR LIMIT=30] -->
+    <plurals name="watch_today_progress_some">
+        <item quantity="one"><xliff:g id="done" example="1">%1$d</xliff:g> of <xliff:g id="count" example="1">%2$d</xliff:g> done</item>
+        <item quantity="other"><xliff:g id="done" example="2">%1$d</xliff:g> of <xliff:g id="count" example="3">%2$d</xliff:g> done</item>
+    </plurals>
+    <!-- On the watch, near the pet, once every habit due today is done. [CHAR LIMIT=30] -->
+    <string name="watch_today_progress_all">All done today</string>
+    <!-- On the watch, near the pet, when no habit is due today. [CHAR LIMIT=40] -->
+    <string name="watch_today_progress_empty">No habits for today</string>
+</resources>

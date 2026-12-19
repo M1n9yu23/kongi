@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Title of the screen that lists the open source software and fonts the app is built with, and their licenses. [CHAR LIMIT=NONE] -->
+    <string name="licenses_title">Open source licenses</string>
+    <!-- Screen reader label of the button in the top bar of the open source licenses screen that goes back to the settings. [CHAR LIMIT=NONE] -->
+    <string name="licenses_back">Back</string>
+    <!-- Short paragraph at the top of the open source licenses screen. [CHAR LIMIT=NONE] -->
+    <string name="licenses_intro">This app is built with the open source software and fonts below. Tap one to read its license.</string>
+    <!-- On the open source licenses screen, the version of a library, under its name. %1$s is the version, such as 1.13.0. [CHAR LIMIT=NONE] -->
+    <string name="licenses_version">Version <xliff:g id="version" example="1.13.0">%1$s</xliff:g></string>
+    <!-- Screen reader label for what tapping a closed library on the open source licenses screen does. [CHAR LIMIT=NONE] -->
+    <string name="licenses_show">Show license</string>
+    <!-- Screen reader label for what tapping an open library on the open source licenses screen does. [CHAR LIMIT=NONE] -->
+    <string name="licenses_hide">Hide license</string>
+    <!-- On the open source licenses screen, in place of a license text the app does not include. %1$s is a web address where the text can be read; keep it as is. [CHAR LIMIT=NONE] -->
+    <string name="licenses_text_at"><xliff:g id="url" example="https://www.apache.org/licenses/LICENSE-2.0">%1$s</xliff:g> has the full text of this license.</string>
+    <!-- Title on the open source licenses screen when the list that comes with the app cannot be read. [CHAR LIMIT=NONE] -->
+    <string name="licenses_load_failed_title">Couldn\'t open the list</string>
+    <!-- Message under licenses_load_failed_title, saying how to fix it. [CHAR LIMIT=NONE] -->
+    <string name="licenses_load_failed_message">The list that comes with the app couldn\'t be read. Updating or reinstalling the app should bring it back.</string>
+    <!-- Button under licenses_load_failed_message that goes back to the settings. [CHAR LIMIT=20] -->
+    <string name="licenses_go_back">Go back</string>
+</resources>

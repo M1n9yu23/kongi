@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources>
+    <!-- Name of the watch tile in the watch's tile picker. The tile shows the pet and how many of today's habits are done. [CHAR LIMIT=20] -->
+    <string name="wear_tile_today_label">Today\'s habits</string>
+    <!-- On the watch tile when nothing has come from the phone yet. "The app" is this app on the phone. A tile has little room, so keep it short. [CHAR LIMIT=50] -->
+    <string name="wear_tile_not_received">Open the app on your phone first.</string>
+    <!-- On the watch tile when the phone app has not been set up yet. Adopting the panda is the first step of the phone app, where the user names the pet. [CHAR LIMIT=50] -->
+    <string name="wear_tile_not_adopted">Bring your panda home on your phone first.</string>
+    <!-- On the watch tile under the pet after midnight, until the phone sends the new day's habits. [CHAR LIMIT=50] -->
+    <string name="wear_tile_outdated">Getting today\'s news from your phone</string>
+</resources>

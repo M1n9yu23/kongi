@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- The pet's name until the user names it: typed into the name field when onboarding opens, and shown if no name is stored. "Kongi" is the pet's default name; give it the form the pet is called in your language. [CHAR LIMIT=10] -->
+    <string name="pet_kongi_default_name">Kongi</string>
+
+    <!-- What a screen reader says for the pet. %1$s is the growth stage's name (for example "Little Kongi") and %2$s is how the pet feels (for example "smiling"). [CHAR LIMIT=NONE] -->
+    <string name="pet_kongi_description"><xliff:g id="stage" example="Little Kongi">%1$s</xliff:g>, <xliff:g id="mood" example="smiling">%2$s</xliff:g></string>
+
+    <!-- Name of the pet's first growth stage, the panda as a newborn cub lying on its front. "Kongi" is the pet's name; transliterate it rather than translate it. Read inside pet_kongi_description. [CHAR LIMIT=24] -->
+    <string name="pet_stage_newborn">Newborn Kongi</string>
+    <!-- Name of the pet's second growth stage, a baby panda sitting up, its head bigger than its body. "Kongi" is the pet's name. [CHAR LIMIT=24] -->
+    <string name="pet_stage_baby">Baby Kongi</string>
+    <!-- Name of the pet's third growth stage, a small panda whose body now shows below its head. "Kongi" is the pet's name. [CHAR LIMIT=24] -->
+    <string name="pet_stage_little">Little Kongi</string>
+    <!-- Name of the pet's fourth growth stage, a young panda sitting taller, with longer arms. "Kongi" is the pet's name. [CHAR LIMIT=24] -->
+    <string name="pet_stage_young">Young Kongi</string>
+    <!-- Name of the pet's last growth stage, a grown panda. "Kongi" is the pet's name. [CHAR LIMIT=24] -->
+    <string name="pet_stage_grown">Grown Kongi</string>
+
+    <!-- How the pet feels when every habit planned for today is done. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_mood_sparkling">beaming</string>
+    <!-- How the pet feels when most recent habits were done. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_mood_cheerful">smiling</string>
+    <!-- How the pet feels when some recent habits were done; neither happy nor sad. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_mood_calm">calm</string>
+    <!-- How the pet feels when few recent habits were done. Gentle, never a scolding. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_mood_gloomy">a little glum</string>
+    <!-- How the pet is at night: sleeping. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_mood_asleep">asleep</string>
+</resources>

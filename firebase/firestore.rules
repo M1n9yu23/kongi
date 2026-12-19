@@ -1,0 +1,156 @@
+rules_version = '2';
+
+// Cloud Firestore security rules for Kongi's cloud backup.
+//
+// Each signed-in user reads and writes only their own backup:
+//   users/{uid}/habits/{syncId}  one habit, its days and its deletion mark
+//   users/{uid}/pet/kongi        Kongi and the growth journal
+// A user may also delete their own documents, which deleting the account or all data does.
+// Everything else is denied.
+//
+// The field names match HabitFields (data:habit) and PetFields (data:pet). Changing either side
+// means changing both. Rules cannot loop over a map, so the entries of a habit's `days` map are
+// not checked one by one.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid}/habits/{syncId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && syncId.matches('[0-9a-f]{32}')
+        && isHabitWrite({}, request.resource.data);
+      allow update: if isOwner(uid) && isHabitWrite(resource.data, request.resource.data);
+    }
+
+    match /users/{uid}/pet/kongi {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && isPetWrite({}, request.resource.data);
+      allow update: if isOwner(uid) && isPetWrite(resource.data, request.resource.data);
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // The server stamps every write, so a sync can read only what changed since its last read.
+    function isStampedNow(data) {
+      return data.serverUpdatedAt == request.time;
+    }
+
+    function isDate(value) {
+      return value is string && value.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
+    }
+
+    // A name of at most `maxCodePoints` code points; UTF-8 needs at most 4 bytes for each.
+    function isName(value, maxCodePoints) {
+      return value is string
+        && value.size() > 0
+        && value.toUtf8().size() <= maxCodePoints * 4;
+    }
+
+    // ---- Habits ----
+
+    function habitFields() {
+      return ['name', 'icon', 'scheduleDays', 'dailyTarget', 'reminderTime', 'archived',
+        'createdOn', 'deleted', 'updatedAt'];
+    }
+
+    // `before` is the stored document, or an empty map on create; `after` is the document as the
+    // write leaves it, merged writes included.
+    function isHabitWrite(before, after) {
+      return isStampedNow(after)
+        && (isDeletionMark(after) || (isHabitDocument(after) && keepsCreatedAt(before, after)))
+        && isNewerHabitChange(before, after);
+    }
+
+    // A deleted habit keeps only the mark: its name and days leave the backup with it.
+    function isDeletionMark(data) {
+      return data.keys().hasOnly(['deleted', 'updatedAt', 'serverUpdatedAt'])
+        && data.keys().hasAll(['deleted', 'updatedAt', 'serverUpdatedAt'])
+        && data.deleted == true
+        && data.updatedAt is int;
+    }
+
+    // A habit with its days, or only days when the habit fields have not arrived yet.
+    // `createdAt` comes with the habit fields; documents written before it existed lack it.
+    function isHabitDocument(data) {
+      return data.keys().hasOnly(habitFields().concat(['createdAt', 'days', 'serverUpdatedAt']))
+        && (!data.keys().hasAny(habitFields()) || hasHabitFields(data))
+        && (!('createdAt' in data)
+          || (data.keys().hasAny(habitFields()) && data.createdAt is int && data.createdAt >= 0))
+        && data.get('days', {}) is map;
+    }
+
+    // When the habit was made orders the habit list, so once written it never changes. A
+    // document that lacks it may gain it.
+    function keepsCreatedAt(before, after) {
+      return !('createdAt' in before) || after.get('createdAt', null) == before.createdAt;
+    }
+
+    function hasHabitFields(data) {
+      return data.keys().hasAll(habitFields())
+        && isName(data.name, 30)
+        && data.icon is string && data.icon.matches('[A-Z][A-Z0-9_]{0,31}')
+        && (data.scheduleDays == null
+          || (data.scheduleDays is int && data.scheduleDays >= 1 && data.scheduleDays <= 127))
+        && data.dailyTarget is int && data.dailyTarget >= 1 && data.dailyTarget <= 10
+        && (data.reminderTime == null
+          || (data.reminderTime is string
+            && data.reminderTime.matches('([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?')))
+        && data.archived is bool
+        && isDate(data.createdOn)
+        && data.deleted == false
+        && data.updatedAt is int;
+    }
+
+    // The later change wins, so a change to the habit or its deletion must come with a later
+    // `updatedAt` than the stored one. This refuses a device that read the backup, then sent an
+    // older change after another device's newer one. Sending the same change again changes no
+    // field and passes.
+    function isNewerHabitChange(before, after) {
+      return !after.diff(before).affectedKeys().hasAny(habitFields())
+        || after.updatedAt > before.get('updatedAt', -1);
+    }
+
+    // ---- Kongi ----
+
+    // Adding a stage to KongiStage means adding it here before the release that reaches it.
+    function stages() {
+      return ['Newborn', 'Baby', 'Little', 'Young', 'Grown'];
+    }
+
+    function isPetWrite(before, after) {
+      return isStampedNow(after)
+        && after.keys().hasOnly(['name', 'adoptedOn', 'milestones', 'serverUpdatedAt'])
+        && isPet(before, after)
+        && isJournal(before.get('milestones', {}), after.get('milestones', {}));
+    }
+
+    // Kongi comes with its name and the day it was adopted, and the one adopted first wins: a
+    // change must move the adoption day earlier.
+    function isPet(before, after) {
+      return !after.keys().hasAny(['name', 'adoptedOn'])
+        || (isName(after.name, 10)
+          && isDate(after.adoptedOn)
+          && (!after.diff(before).affectedKeys().hasAny(['name', 'adoptedOn'])
+            || !('adoptedOn' in before)
+            || after.adoptedOn < before.adoptedOn));
+    }
+
+    // Each stage keeps the earliest day it was reached.
+    function isJournal(before, after) {
+      return after is map
+        && after.keys().hasOnly(stages())
+        && isMilestone(before, after, 'Newborn')
+        && isMilestone(before, after, 'Baby')
+        && isMilestone(before, after, 'Little')
+        && isMilestone(before, after, 'Young')
+        && isMilestone(before, after, 'Grown');
+    }
+
+    function isMilestone(before, after, stage) {
+      return !(stage in after)
+        || (isDate(after[stage]) && (!(stage in before) || after[stage] <= before[stage]));
+    }
+  }
+}

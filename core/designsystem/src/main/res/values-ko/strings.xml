@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- What a screen reader says for the counter under a text field with a length limit. %1$d is how many characters are typed, %2$d the most allowed. [CHAR LIMIT=NONE] -->
+    <string name="text_field_length"><xliff:g id="max" example="10">%2$d</xliff:g>자 중 <xliff:g id="length" example="3">%1$d</xliff:g>자</string>
+    <!-- Button above a month calendar, such as on a habit's detail screen, that shows the month before. Read out by screen readers only. [CHAR LIMIT=NONE] -->
+    <string name="calendar_previous_month">이전 달</string>
+    <!-- Button above a month calendar that shows the month after. Read out by screen readers only. [CHAR LIMIT=NONE] -->
+    <string name="calendar_next_month">다음 달</string>
+    <!-- What a screen reader says for today's day in a month calendar. %1$s is the date with its weekday. [CHAR LIMIT=NONE] -->
+    <string name="calendar_today">오늘, <xliff:g id="date" example="12월 13일 일요일">%1$s</xliff:g></string>
+    <!-- What a screen reader says for a day in a month calendar. %1$s is the date, %2$s what the day's mark means, such as "Done". [CHAR LIMIT=NONE] -->
+    <string name="calendar_day"><xliff:g id="date" example="12월 13일 일요일">%1$s</xliff:g>, <xliff:g id="mark" example="다 했어요">%2$s</xliff:g></string>
+    <!-- Screen reader meaning of a day in a month calendar whose square is filled in: the habit was done that day. [CHAR LIMIT=NONE] -->
+    <string name="calendar_mark_done">다 했어요</string>
+    <!-- Screen reader meaning of a day whose square is half full: some of the day's completions were made, not all. [CHAR LIMIT=NONE] -->
+    <string name="calendar_mark_partly_done">조금 했어요</string>
+    <!-- Screen reader meaning of a past day whose square is empty: the habit was due and not done. Gentle, not a reproach. [CHAR LIMIT=NONE] -->
+    <string name="calendar_mark_missed">못 했어요</string>
+    <!-- Screen reader meaning of today or a later day with a dotted square: the habit is due and not done yet. [CHAR LIMIT=NONE] -->
+    <string name="calendar_mark_planned">할 날이에요</string>
+    <!-- Screen reader meaning of a day with a small dot: the habit is not due that day. [CHAR LIMIT=NONE] -->
+    <string name="calendar_mark_off">쉬는 날이에요</string>
+    <!-- What a screen reader says for a switch, such as a setting, that is turned on. Said again when the switch changes. [CHAR LIMIT=NONE] -->
+    <string name="switch_state_on">켜짐</string>
+    <!-- What a screen reader says for a switch that is turned off. Said again when the switch changes. [CHAR LIMIT=NONE] -->
+    <string name="switch_state_off">꺼짐</string>
+</resources>

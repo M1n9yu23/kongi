@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Title of a habit's detail screen while the habit is loading or when it cannot be shown; otherwise the habit's name is the title. [CHAR LIMIT=24] -->
+    <string name="habit_detail_title">습관</string>
+    <!-- Screen reader label of the button in the top bar of a habit's detail screen that goes back to the previous screen. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_back">뒤로</string>
+    <!-- Screen reader label of the button in the top bar of a habit's detail screen that opens the form to edit, archive or delete the habit. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_edit">습관 고치기</string>
+    <!-- Line under how often the habit repeats on its detail screen, when the habit is archived. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_archived">보관한 습관이에요. 고치기 화면에서 다시 꺼낼 수 있어요.</string>
+    <!-- Label of the number of scheduled days in a row the habit has been filled, up to today, on its detail screen. [CHAR LIMIT=32] -->
+    <string name="habit_detail_current_streak">연속 기록</string>
+    <!-- Label of the longest run of scheduled days in a row the habit was filled, on its detail screen. [CHAR LIMIT=32] -->
+    <string name="habit_detail_longest_streak">최장 연속 기록</string>
+    <!-- A number of days, shown next to habit_detail_current_streak and habit_detail_longest_streak. %1$d is the number. [CHAR LIMIT=16] -->
+    <plurals name="habit_detail_days">
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g>일</item>
+    </plurals>
+    <!-- Label of the share of the habit's scheduled days in the last 30 days that were filled, on its detail screen. [CHAR LIMIT=32] -->
+    <string name="habit_detail_recent_rate">최근 30일 완료율</string>
+    <!-- A share in whole percent, shown next to habit_detail_recent_rate. %1$d is the number, from 0 to 100. [CHAR LIMIT=8] -->
+    <string name="habit_detail_percent"><xliff:g id="percent" example="75">%1$d</xliff:g>%%</string>
+    <!-- Line under habit_detail_recent_rate. %1$d is the number of filled days, %2$d the number of scheduled days in the last 30 days. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_detail_recent_days">
+        <item quantity="other">예정된 <xliff:g id="due" example="20">%2$d</xliff:g>일 중 <xliff:g id="filled" example="15">%1$d</xliff:g>일을 채웠어요</item>
+    </plurals>
+    <!-- Shown next to habit_detail_recent_rate instead of a percentage while no day counts yet, as on the day a habit is made. [CHAR LIMIT=16] -->
+    <string name="habit_detail_recent_none">아직 없어요</string>
+    <!-- Line under habit_detail_recent_rate while no day counts yet. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_recent_none_message">예정된 날이 지나거나 오늘 습관을 채우면 보여요.</string>
+    <!-- Text on a habit's detail screen when the habit was read but its record could not be. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_stats_failed">기록을 불러오지 못했어요. 앱을 닫았다가 다시 열어 주세요.</string>
+    <!-- Heading on a habit's detail screen when the habit has been deleted, for example from the watch. [CHAR LIMIT=40] -->
+    <string name="habit_detail_missing_title">습관을 찾을 수 없어요</string>
+    <!-- Text under habit_detail_missing_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_missing_message">이미 지워진 습관이에요. 돌아가서 다른 습관을 확인해 주세요.</string>
+    <!-- Heading on a habit's detail screen when the habit could not be read from storage. [CHAR LIMIT=40] -->
+    <string name="habit_detail_load_failed_title">습관을 불러오지 못했어요</string>
+    <!-- Text under habit_detail_load_failed_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_load_failed_message">앱을 닫았다가 다시 열어 주세요.</string>
+    <!-- Button on a habit's detail screen when the habit is gone or could not be read; goes back to the previous screen. [CHAR LIMIT=24] -->
+    <string name="habit_detail_go_back">돌아가기</string>
+</resources>

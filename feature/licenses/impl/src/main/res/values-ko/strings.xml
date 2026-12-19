@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Title of the screen that lists the open source software and fonts the app is built with, and their licenses. [CHAR LIMIT=NONE] -->
+    <string name="licenses_title">오픈소스 라이선스</string>
+    <!-- Screen reader label of the button in the top bar of the open source licenses screen that goes back to the settings. [CHAR LIMIT=NONE] -->
+    <string name="licenses_back">뒤로</string>
+    <!-- Short paragraph at the top of the open source licenses screen. [CHAR LIMIT=NONE] -->
+    <string name="licenses_intro">이 앱은 아래 오픈소스 소프트웨어와 글꼴로 만들었어요. 항목을 누르면 라이선스 전문을 볼 수 있어요.</string>
+    <!-- On the open source licenses screen, the version of a library, under its name. %1$s is the version, such as 1.13.0. [CHAR LIMIT=NONE] -->
+    <string name="licenses_version">버전 <xliff:g id="version" example="1.13.0">%1$s</xliff:g></string>
+    <!-- Screen reader label for what tapping a closed library on the open source licenses screen does. [CHAR LIMIT=NONE] -->
+    <string name="licenses_show">라이선스 보기</string>
+    <!-- Screen reader label for what tapping an open library on the open source licenses screen does. [CHAR LIMIT=NONE] -->
+    <string name="licenses_hide">라이선스 접기</string>
+    <!-- On the open source licenses screen, in place of a license text the app does not include. %1$s is a web address where the text can be read; keep it as is. [CHAR LIMIT=NONE] -->
+    <string name="licenses_text_at">이 라이선스의 전문은 <xliff:g id="url" example="https://www.apache.org/licenses/LICENSE-2.0">%1$s</xliff:g>에서 볼 수 있어요.</string>
+    <!-- Title on the open source licenses screen when the list that comes with the app cannot be read. [CHAR LIMIT=NONE] -->
+    <string name="licenses_load_failed_title">목록을 열지 못했어요</string>
+    <!-- Message under licenses_load_failed_title, saying how to fix it. [CHAR LIMIT=NONE] -->
+    <string name="licenses_load_failed_message">앱에 들어 있는 목록을 읽지 못했어요. 앱을 업데이트하거나 다시 설치하면 돌아와요.</string>
+    <!-- Button under licenses_load_failed_message that goes back to the settings. [CHAR LIMIT=20] -->
+    <string name="licenses_go_back">돌아가기</string>
+</resources>

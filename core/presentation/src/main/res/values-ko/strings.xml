@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources>
+    <!-- Error message shown when the device has no storage left to save a change. [CHAR LIMIT=NONE] -->
+    <string name="error_disk_full">기기 저장 공간이 부족해요. 공간을 비운 뒤 다시 해 주세요.</string>
+    <!-- Error message shown when the item the user acted on, such as a habit, was deleted in the meantime. [CHAR LIMIT=NONE] -->
+    <string name="error_not_found">이미 지워진 항목이에요.</string>
+    <!-- Error message shown when saving fails for a reason the app cannot explain. [CHAR LIMIT=NONE] -->
+    <string name="error_storage_unknown">저장하지 못했어요. 다시 해 주세요.</string>
+</resources>

@@ -1,0 +1,56 @@
+version: 2
+
+updates:
+  # Reads gradle/libs.versions.toml, which the root build and build-logic share.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    # Lets a broken release get pulled before it reaches a pull request here.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      # A Kotlin update often needs a matching KSP release, so they move together.
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "com.google.devtools.ksp*"
+      androidx:
+        patterns:
+          - "androidx.*"
+      google:
+        patterns:
+          - "com.google.*"
+        exclude-patterns:
+          - "com.google.devtools.ksp*"
+      testing:
+        patterns:
+          - "org.junit*"
+          - "junit:*"
+          - "com.willowtreeapps.assertk*"
+          - "app.cash.turbine*"
+          - "org.robolectric*"
+          - "io.github.takahirom.roborazzi*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns:
+          - "*"

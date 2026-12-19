@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request makes the running check obsolete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The Gradle daemon asks for JDK 17 (gradle/gradle-daemon-jvm.properties).
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Caches Gradle state and, by default, checks gradle-wrapper.jar against known checksums.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # The runner image already ships the SDK platform that compileSdk needs.
+      # verifyRoborazziDebug compares the screenshot tests against the committed baselines.
+      - name: Format, lint, unit and screenshot tests, debug builds
+        run: ./gradlew spotlessCheck lint testDebugUnitTest verifyRoborazziDebug assembleDebug
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/outputs/roborazzi-compare/
+            **/build/test-results/
+          retention-days: 7

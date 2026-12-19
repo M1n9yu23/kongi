@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Title of a habit's detail screen while the habit is loading or when it cannot be shown; otherwise the habit's name is the title. [CHAR LIMIT=24] -->
+    <string name="habit_detail_title">Habit</string>
+    <!-- Screen reader label of the button in the top bar of a habit's detail screen that goes back to the previous screen. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_back">Back</string>
+    <!-- Screen reader label of the button in the top bar of a habit's detail screen that opens the form to edit, archive or delete the habit. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_edit">Edit habit</string>
+    <!-- Line under how often the habit repeats on its detail screen, when the habit is archived. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_archived">Archived. Bring it back from the edit screen.</string>
+    <!-- Label of the number of scheduled days in a row the habit has been filled, up to today, on its detail screen. [CHAR LIMIT=32] -->
+    <string name="habit_detail_current_streak">Current streak</string>
+    <!-- Label of the longest run of scheduled days in a row the habit was filled, on its detail screen. [CHAR LIMIT=32] -->
+    <string name="habit_detail_longest_streak">Longest streak</string>
+    <!-- A number of days, shown next to habit_detail_current_streak and habit_detail_longest_streak. %1$d is the number. [CHAR LIMIT=16] -->
+    <plurals name="habit_detail_days">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> day</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> days</item>
+    </plurals>
+    <!-- Label of the share of the habit's scheduled days in the last 30 days that were filled, on its detail screen. [CHAR LIMIT=32] -->
+    <string name="habit_detail_recent_rate">Last 30 days</string>
+    <!-- A share in whole percent, shown next to habit_detail_recent_rate. %1$d is the number, from 0 to 100. [CHAR LIMIT=8] -->
+    <string name="habit_detail_percent"><xliff:g id="percent" example="75">%1$d</xliff:g>%%</string>
+    <!-- Line under habit_detail_recent_rate. %1$d is the number of filled days, %2$d the number of scheduled days in the last 30 days. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_detail_recent_days">
+        <item quantity="one">Filled <xliff:g id="filled" example="1">%1$d</xliff:g> of <xliff:g id="due" example="1">%2$d</xliff:g> scheduled day</item>
+        <item quantity="other">Filled <xliff:g id="filled" example="15">%1$d</xliff:g> of <xliff:g id="due" example="20">%2$d</xliff:g> scheduled days</item>
+    </plurals>
+    <!-- Shown next to habit_detail_recent_rate instead of a percentage while no day counts yet, as on the day a habit is made. [CHAR LIMIT=16] -->
+    <string name="habit_detail_recent_none">None yet</string>
+    <!-- Line under habit_detail_recent_rate while no day counts yet. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_recent_none_message">This shows up once a scheduled day has passed or today is filled.</string>
+    <!-- Text on a habit's detail screen when the habit was read but its record could not be. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_stats_failed">Couldn\'t load this habit\'s record. Close the app and open it again.</string>
+    <!-- Heading on a habit's detail screen when the habit has been deleted, for example from the watch. [CHAR LIMIT=40] -->
+    <string name="habit_detail_missing_title">Habit not found</string>
+    <!-- Text under habit_detail_missing_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_missing_message">This habit has been deleted. Go back to see your other habits.</string>
+    <!-- Heading on a habit's detail screen when the habit could not be read from storage. [CHAR LIMIT=40] -->
+    <string name="habit_detail_load_failed_title">Couldn\'t load this habit</string>
+    <!-- Text under habit_detail_load_failed_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_load_failed_message">Close the app and open it again.</string>
+    <!-- Button on a habit's detail screen when the habit is gone or could not be read; goes back to the previous screen. [CHAR LIMIT=24] -->
+    <string name="habit_detail_go_back">Go back</string>
+</resources>

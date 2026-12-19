@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Launcher label of the developer-only component catalog app. "Kongi" is the pet's name; transliterate it rather than translate it. [CHAR LIMIT=20] -->
+    <string name="catalog_app_name">콩이 카탈로그</string>
+
+    <!-- Heading of the catalog section that shows the pet in every growth stage and mood. "Kongi" is the pet's name; transliterate it rather than translate it. [CHAR LIMIT=40] -->
+    <string name="catalog_kongi_title">콩이</string>
+
+    <!-- Catalog button that shows the pet's next growth stage, going back to the first after the last. [CHAR LIMIT=20] -->
+    <string name="catalog_kongi_next_stage">다음 단계</string>
+
+    <!-- Catalog button that shows the pet's next mood, going back to the first after the last. [CHAR LIMIT=20] -->
+    <string name="catalog_kongi_next_mood">다음 기분</string>
+
+    <!-- Catalog button that plays the pet's reaction to being fed a bamboo leaf. [CHAR LIMIT=20] -->
+    <string name="catalog_kongi_feed">잎 주기</string>
+
+    <!-- Heading of the catalog section that shows pixel art sprites. [CHAR LIMIT=40] -->
+    <string name="catalog_pixelart_title">픽셀 스프라이트</string>
+
+    <!-- Caption under a sprite drawn at a fixed size. %1$d is how many dp one art pixel is meant to cover. [CHAR LIMIT=24] -->
+    <string name="catalog_pixelart_scale">픽셀당 <xliff:g id="size" example="4">%1$d</xliff:g>dp</string>
+
+    <!-- Caption under a sprite that keeps playing a short animation. %1$d is its frame rate. "fps" means frames per second. [CHAR LIMIT=24] -->
+    <string name="catalog_pixelart_loop"><xliff:g id="fps" example="8">%1$d</xliff:g>fps 반복</string>
+
+    <!-- Spoken description of the sample bamboo leaf sprite. [CHAR LIMIT=NONE] -->
+    <string name="catalog_pixelart_leaf">대나무 잎</string>
+
+    <!-- Heading of the catalog section that shows each theme colour behind the text colour meant for it. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_colors_title">색 역할</string>
+    <!-- Heading of the catalog section that shows the colours sprites and icons are painted in. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_art_title">그림 색</string>
+    <!-- Heading of the catalog section that shows every text style. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_type_title">글자 크기</string>
+    <!-- Caption above a text style sample. %1$s is the style's name in code, such as titleMedium; %2$d is its size in screen pixels on this device. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_type_caption"><xliff:g id="style" example="titleMedium">%1$s</xliff:g>, <xliff:g id="pixels" example="48">%2$d</xliff:g> px</string>
+    <!-- Sample sentence drawn in each text style, mixing letters and digits. [CHAR LIMIT=30] -->
+    <string name="catalog_theme_type_sample">콩이에게 잎 주기 3번</string>
+    <!-- Heading of the catalog section that shows the stepped corner shapes. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_shapes_title">모서리</string>
+    <!-- Heading of the catalog section that shows the plain font used for long text. [CHAR LIMIT=40] -->
+    <string name="catalog_theme_prose_title">긴 글</string>
+    <!-- A paragraph long enough to wrap over several lines, used to check the font for long text. [CHAR LIMIT=NONE] -->
+    <string name="catalog_theme_prose_sample">습관을 지킬 때마다 콩이에게 대나무 잎 한 장이 갑니다. 이 글처럼 두세 줄이 넘는 설명은 읽기 편하도록 시스템 글꼴로 씁니다.</string>
+
+    <!-- Heading of the catalog section that shows the action buttons. [CHAR LIMIT=40] -->
+    <string name="catalog_buttons_title">버튼</string>
+
+    <!-- Sample label on the catalog's primary button. "Kongi" is the pet's name. [CHAR LIMIT=16] -->
+    <string name="catalog_button_primary">잎 주기</string>
+
+    <!-- Sample label on the catalog's secondary button, putting something off. [CHAR LIMIT=16] -->
+    <string name="catalog_button_secondary">나중에</string>
+
+    <!-- Sample label on the catalog's destructive button, and the confirm button of its sample dialog. [CHAR LIMIT=16] -->
+    <string name="catalog_button_destructive">삭제</string>
+
+    <!-- Sample label long enough to wrap, on a catalog button as wide as the screen. "Kongi" is the pet's name. [CHAR LIMIT=NONE] -->
+    <string name="catalog_button_long">오늘의 습관을 모두 마치고 콩이에게 잎 주기</string>
+
+    <!-- Caption above catalog samples that cannot be used because they are switched off. [CHAR LIMIT=24] -->
+    <string name="catalog_disabled">비활성</string>
+
+    <!-- Heading of the catalog section that shows a pressable area and a framed panel. [CHAR LIMIT=40] -->
+    <string name="catalog_surface_title">누르는 영역과 패널</string>
+
+    <!-- Sample habit name inside the catalog's pressable area. [CHAR LIMIT=30] -->
+    <string name="catalog_surface_habit">아침 물 한 잔</string>
+
+    <!-- Hint under the sample habit in the catalog, telling the developer to try both gestures. [CHAR LIMIT=30] -->
+    <string name="catalog_surface_hint">탭하거나 길게 눌러 보세요</string>
+
+    <!-- Spoken name of what tapping the catalog's sample habit does. [CHAR LIMIT=30] -->
+    <string name="catalog_surface_click_label">습관 열기</string>
+
+    <!-- Caption counting gestures on the catalog's pressable area. %1$d is the number of taps, %2$d the number of long presses. [CHAR LIMIT=40] -->
+    <string name="catalog_surface_counts">탭 <xliff:g id="taps" example="3">%1$d</xliff:g>번, 길게 <xliff:g id="holds" example="1">%2$d</xliff:g>번</string>
+
+    <!-- Sample text in the catalog's plain framed panel. "Kongi" is the pet's name. [CHAR LIMIT=NONE] -->
+    <string name="catalog_panel_sample">오늘 콩이에게 잎을 줬어요</string>
+
+    <!-- Heading of the catalog section that shows check boxes and progress bars. [CHAR LIMIT=40] -->
+    <string name="catalog_checks_title">체크와 진행 막대</string>
+
+    <!-- Sample habit next to a check box in the catalog. [CHAR LIMIT=30] -->
+    <string name="catalog_check_water">물 마시기</string>
+
+    <!-- Sample habit next to a check box in the catalog. [CHAR LIMIT=30] -->
+    <string name="catalog_check_stretch">스트레칭</string>
+
+    <!-- Sample habit next to a check box in the catalog. [CHAR LIMIT=30] -->
+    <string name="catalog_check_read">책 10쪽 읽기</string>
+
+    <!-- Caption above catalog progress bars set to fixed values. Keep the numbers as they are. [CHAR LIMIT=40] -->
+    <string name="catalog_progress_fixed">0, 1, 50, 99, 100%</string>
+
+    <!-- Heading of the catalog section that shows on/off switches. [CHAR LIMIT=40] -->
+    <string name="catalog_switch_title">토글</string>
+
+    <!-- Sample setting name next to a switch in the catalog. [CHAR LIMIT=30] -->
+    <string name="catalog_switch_reminder">매일 알림</string>
+
+    <!-- Heading of the catalog section that shows chips, such as the weekdays a habit repeats on. [CHAR LIMIT=40] -->
+    <string name="catalog_chips_title">칩</string>
+    <!-- Heading of the catalog section that shows tiles of which exactly one is picked, such as a habit's icon. [CHAR LIMIT=40] -->
+    <string name="catalog_option_tiles_title">선택 타일</string>
+    <!-- Heading of the catalog section that shows a month calendar of a habit's days. [CHAR LIMIT=40] -->
+    <string name="catalog_calendar_title">월 달력</string>
+    <!-- Heading of the catalog section that shows text fields, such as the one for Kongi's name. [CHAR LIMIT=40] -->
+    <string name="catalog_text_fields_title">입력 칸</string>
+    <!-- Label of a sample text field in the catalog. "Kongi" is the pet's name. [CHAR LIMIT=24] -->
+    <string name="catalog_text_field_name">콩이 이름</string>
+    <!-- Text already typed into the sample name field in the catalog: the pet's default name. [CHAR LIMIT=10] -->
+    <string name="catalog_text_field_name_sample">콩이</string>
+    <!-- Label of a sample text field in the catalog, for a habit's name. [CHAR LIMIT=24] -->
+    <string name="catalog_text_field_habit">습관 이름</string>
+    <!-- Placeholder in a sample empty text field in the catalog: an example habit. [CHAR LIMIT=30] -->
+    <string name="catalog_text_field_habit_placeholder">물 한 잔 마시기</string>
+    <!-- Error under a sample text field in the catalog, shown while it is empty. [CHAR LIMIT=NONE] -->
+    <string name="catalog_text_field_error">한 글자 이상 적어 주세요.</string>
+    <!-- Heading of the catalog section that shows the message bar at the bottom of a screen. [CHAR LIMIT=40] -->
+    <string name="catalog_snackbar_title">스낵바</string>
+    <!-- Button in the catalog that shows a sample message bar. [CHAR LIMIT=24] -->
+    <string name="catalog_snackbar_show">메시지 보이기</string>
+    <!-- Sample message in the catalog's message bar, like one shown when a check-in could not be saved. [CHAR LIMIT=NONE] -->
+    <string name="catalog_snackbar_sample">저장하지 못했어요. 공간을 비운 뒤 다시 해 주세요.</string>
+
+    <!-- Heading of the catalog section that shows the delete confirmation dialog. [CHAR LIMIT=40] -->
+    <string name="catalog_dialog_title">대화상자</string>
+
+    <!-- Button in the catalog that opens the sample delete confirmation dialog. [CHAR LIMIT=20] -->
+    <string name="catalog_dialog_open">습관 삭제</string>
+
+    <!-- Title of the catalog's sample dialog, asking whether to delete a habit. [CHAR LIMIT=40] -->
+    <string name="catalog_dialog_heading">습관을 지울까요?</string>
+
+    <!-- Message of the catalog's sample dialog, saying what deleting loses. [CHAR LIMIT=NONE] -->
+    <string name="catalog_dialog_message">지금까지의 기록도 함께 지워지고 되돌릴 수 없어요.</string>
+
+    <!-- Button in the catalog's sample dialog that closes it and keeps the habit. [CHAR LIMIT=16] -->
+    <string name="catalog_dialog_cancel">취소</string>
+
+    <!-- Caption after the catalog's sample dialog was answered with delete. [CHAR LIMIT=40] -->
+    <string name="catalog_dialog_answer_delete">마지막 선택: 삭제</string>
+
+    <!-- Caption after the catalog's sample dialog was dismissed. [CHAR LIMIT=40] -->
+    <string name="catalog_dialog_answer_keep">마지막 선택: 그대로 두기</string>
+
+    <!-- Heading of the catalog section that shows every pixel icon and the icon button. [CHAR LIMIT=40] -->
+    <string name="catalog_icons_title">아이콘</string>
+
+    <!-- Spoken name of a sample icon button that goes back to the previous screen. [CHAR LIMIT=NONE] -->
+    <string name="catalog_icon_back">뒤로</string>
+
+    <!-- Spoken name of a sample icon button that edits a habit. [CHAR LIMIT=NONE] -->
+    <string name="catalog_icon_edit">습관 수정</string>
+
+    <!-- Spoken name of a sample icon button that deletes a habit. [CHAR LIMIT=NONE] -->
+    <string name="catalog_icon_delete">습관 삭제</string>
+
+    <!-- Heading of the catalog section that shows the screen top bar. [CHAR LIMIT=40] -->
+    <string name="catalog_topbar_title">상단 바</string>
+
+    <!-- Sample screen title in the catalog's top bar. [CHAR LIMIT=20] -->
+    <string name="catalog_topbar_sample">오늘</string>
+
+    <!-- Sample title too long for one line, to show how the top bar cuts it short. [CHAR LIMIT=NONE] -->
+    <string name="catalog_topbar_long">아주 길어서 한 줄에 다 들어가지 않는 습관 이름</string>
+
+    <!-- Heading of the catalog section that shows what a screen with no content looks like. [CHAR LIMIT=40] -->
+    <string name="catalog_empty_title">빈 상태</string>
+
+    <!-- Sample empty state title in the catalog, said when there are no habits. [CHAR LIMIT=40] -->
+    <string name="catalog_empty_heading">아직 습관이 없어요</string>
+
+    <!-- Sample empty state message in the catalog, suggesting the first habit. [CHAR LIMIT=NONE] -->
+    <string name="catalog_empty_message">첫 습관을 만들어 볼까요?</string>
+
+    <!-- Sample button under the catalog's empty state that would create a habit. [CHAR LIMIT=20] -->
+    <string name="catalog_empty_action">습관 만들기</string>
+
+    <!-- Caption counting taps on the catalog's sample buttons, to check each tap arrives once. %1$d is the count. [CHAR LIMIT=30] -->
+    <plurals name="catalog_tap_count">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g>번 눌렀어요</item>
+    </plurals>
+</resources>

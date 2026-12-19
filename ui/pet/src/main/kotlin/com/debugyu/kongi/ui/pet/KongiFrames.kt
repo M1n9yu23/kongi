@@ -1,0 +1,209 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.ui.pet
+
+import com.debugyu.kongi.core.pixelart.FrameAnimation
+import com.debugyu.kongi.core.pixelart.PixelGrid
+import com.debugyu.kongi.domain.pet.model.KongiMood
+import com.debugyu.kongi.domain.pet.model.KongiStage
+import com.debugyu.kongi.ui.pet.KongiArt.Grass
+import com.debugyu.kongi.ui.pet.KongiArt.HopShadow
+import com.debugyu.kongi.ui.pet.KongiArt.Leaf
+import com.debugyu.kongi.ui.pet.KongiArt.MouthFlat
+import com.debugyu.kongi.ui.pet.KongiArt.MouthFrown
+import com.debugyu.kongi.ui.pet.KongiArt.MouthGrin
+import com.debugyu.kongi.ui.pet.KongiArt.MouthMunch
+import com.debugyu.kongi.ui.pet.KongiArt.MouthSmile
+import com.debugyu.kongi.ui.pet.KongiArt.SnoreBig
+import com.debugyu.kongi.ui.pet.KongiArt.SnoreSmall
+import com.debugyu.kongi.ui.pet.KongiArt.SparklesA
+import com.debugyu.kongi.ui.pet.KongiArt.SparklesB
+
+/**
+ * Kongi's frames for one stage and mood, and the animations that play them.
+ *
+ * Every stage and mood has the same [COUNT] frames at the same indices, so an animation keeps
+ * playing unchanged when the stage or mood changes under it; only the pictures change.
+ */
+internal object KongiFrames {
+    /** Kongi at rest. The frame shown when animations are turned off. */
+    const val REST = 0
+
+    /** Kongi breathing out, its head one row lower. */
+    const val BREATH = 1
+
+    /** A blink when awake; the big Z drifting up when asleep. */
+    const val ACCENT = 2
+
+    /** A bamboo leaf high above Kongi. */
+    const val LEAF_HIGH = 3
+
+    /** The leaf just above Kongi's ear, drifting left as it falls. */
+    const val LEAF_LOW = 4
+
+    /** Kongi with the leaf in its mouth, eyes squeezed shut, its head one row lower. */
+    const val MUNCH = 5
+
+    /** Kongi in the air above the grass, grinning, its shadow on the grass. */
+    const val HOP = 6
+
+    const val COUNT = 7
+
+    /**
+     * Breathing, with a blink every third breath. Slow enough to sit beside a list without
+     * pulling the eye.
+     */
+    val AwakeIdle: FrameAnimation = run {
+        val breath = List(FrameTokens.BREATH_IN_FRAMES) { REST } +
+            List(FrameTokens.BREATH_OUT_FRAMES) { BREATH }
+        val breathWithBlink = breath.toMutableList().apply { set(FrameTokens.BLINK_AT, ACCENT) }
+        FrameAnimation(
+            frames = breath + breath + breathWithBlink,
+            framesPerSecond = FrameTokens.FRAMES_PER_SECOND,
+            repeats = true,
+        )
+    }
+
+    /** Slow breathing while the letters Z drift up: small, then both, then the big one alone. */
+    val AsleepIdle: FrameAnimation = FrameAnimation(
+        frames = listOf(REST, BREATH, ACCENT).flatMap { frame ->
+            List(FrameTokens.SLEEP_HOLD_FRAMES) { frame }
+        },
+        framesPerSecond = FrameTokens.FRAMES_PER_SECOND,
+        repeats = true,
+    )
+
+    /**
+     * A leaf falls, Kongi catches it in its mouth and munches, hops, lands and comes to rest, in
+     * 0.7 seconds. Ends on [REST], so the new mood shows as soon as it is over.
+     */
+    val Feeding: FrameAnimation = FrameAnimation(
+        frames = listOf(LEAF_HIGH, LEAF_LOW, MUNCH, MUNCH, HOP, BREATH, REST),
+        framesPerSecond = FrameTokens.FEEDING_FRAMES_PER_SECOND,
+        repeats = false,
+    )
+
+    /** Returns the idle loop for [mood]. */
+    fun idle(mood: KongiMood): FrameAnimation =
+        if (mood == KongiMood.Asleep) AsleepIdle else AwakeIdle
+
+    /** Returns the [COUNT] frames of Kongi at [stage] and in [mood], in index order. */
+    fun of(stage: KongiStage, mood: KongiMood): List<PixelGrid> {
+        val art = artOf(stage)
+        val face = faceOf(mood)
+        val leafFalling =
+            Placement(Leaf, x = -FrameTokens.LEAF_DRIFT, shift = FrameTokens.LEAF_FALL)
+        return listOf(
+            art.draw(Pose.Rest, face, idleEffects(mood, REST)),
+            art.draw(Pose.Breath, face, idleEffects(mood, BREATH)),
+            art.draw(Pose.Rest, face.copy(eyes = EyeShape.Closed), idleEffects(mood, ACCENT)),
+            art.draw(Pose.Rest, face, listOf(Placement(Leaf))),
+            art.draw(Pose.Rest, face, listOf(leafFalling)),
+            art.draw(Pose.Breath, Face(EyeShape.Squint, MouthMunch, cheeks = false)),
+            art.draw(Pose.Hop, Face(EyeShape.Squint, MouthGrin, cheeks = true)),
+        )
+    }
+
+    private fun artOf(stage: KongiStage): StageArt = when (stage) {
+        KongiStage.Newborn -> KongiArt.Newborn
+        KongiStage.Baby -> KongiArt.Baby
+        KongiStage.Little -> KongiArt.Little
+        KongiStage.Young -> KongiArt.Young
+        KongiStage.Grown -> KongiArt.Grown
+    }
+
+    private fun faceOf(mood: KongiMood): Face = when (mood) {
+        KongiMood.Sparkling -> Face(EyeShape.Squint, MouthGrin, cheeks = true)
+        KongiMood.Cheerful -> Face(EyeShape.Open, MouthSmile, cheeks = true)
+        KongiMood.Calm -> Face(EyeShape.Open, MouthFlat, cheeks = true)
+        KongiMood.Gloomy -> Face(EyeShape.Downcast, MouthFrown, cheeks = false)
+        KongiMood.Asleep -> Face(EyeShape.Closed, MouthFlat, cheeks = true)
+    }
+
+    private fun idleEffects(mood: KongiMood, frame: Int): List<Placement> = when (mood) {
+        KongiMood.Sparkling -> listOf(Placement(if (frame == BREATH) SparklesB else SparklesA))
+
+        KongiMood.Asleep -> when (frame) {
+            REST -> listOf(Placement(SnoreSmall))
+
+            BREATH -> listOf(
+                Placement(SnoreSmall, shift = -FrameTokens.SNORE_RISE),
+                Placement(SnoreBig),
+            )
+
+            else -> listOf(Placement(SnoreBig, shift = -FrameTokens.SNORE_RISE))
+        }
+
+        else -> emptyList()
+    }
+}
+
+/**
+ * How the body sits: whether it is the stage's body breathing out, how many rows it is lifted
+ * off the grass, and what it casts on the grass.
+ */
+private enum class Pose(val breathing: Boolean, val lift: Int = 0, val shadow: Layer? = null) {
+    Rest(breathing = false),
+    Breath(breathing = true),
+    Hop(breathing = false, lift = FrameTokens.HOP_HEIGHT, shadow = HopShadow),
+}
+
+private data class Face(val eyes: EyeShape, val mouth: PixelGrid, val cheeks: Boolean)
+
+/** [effect] moved [x] columns to the right and [shift] rows lower than its own place. */
+private class Placement(val effect: Effect, val x: Int = 0, val shift: Int = 0)
+
+/**
+ * Kongi on the grass in [pose] with [face], and [effects] placed from the top of its head. The
+ * face moves with the head: one row down while breathing out, and up with the whole body in a
+ * hop. An effect that would start above the canvas starts at its top row instead.
+ */
+private fun StageArt.draw(
+    pose: Pose,
+    face: Face,
+    effects: List<Placement> = emptyList(),
+): PixelGrid {
+    val body = if (pose.breathing) breath else rest
+    val headTop = body.top - pose.lift
+    val faceShift = (if (pose.breathing) FrameTokens.BREATH_SINK else 0) - pose.lift
+    var grid = PixelGrid.blank(KongiArt.CANVAS_WIDTH, KongiArt.CANVAS_HEIGHT)
+        .overlay(body.grid, y = headTop)
+        .overlay(eyes[face.eyes], y = eyeRow + faceShift)
+        .overlay(face.mouth, y = noseRow + faceShift)
+    if (face.cheeks) grid = grid.overlay(cheeks, y = cheekRow + faceShift)
+    effects.forEach { placement ->
+        val top = headTop + placement.effect.fromHeadTop + placement.shift
+        grid = grid.overlay(placement.effect.grid, x = placement.x, y = top.coerceAtLeast(0))
+    }
+    grid = grid.overlay(Grass.grid, y = Grass.top)
+    pose.shadow?.let { grid = grid.overlay(it.grid, y = it.top) }
+    return grid
+}
+
+private object FrameTokens {
+    const val FRAMES_PER_SECOND = 8
+    const val FEEDING_FRAMES_PER_SECOND = 10
+    const val BREATH_IN_FRAMES = 6
+    const val BREATH_OUT_FRAMES = 2
+    const val BLINK_AT = 2
+    const val SLEEP_HOLD_FRAMES = 5
+    const val BREATH_SINK = 1
+    const val HOP_HEIGHT = 3
+    const val SNORE_RISE = 1
+    const val LEAF_FALL = 6
+    const val LEAF_DRIFT = 2
+}

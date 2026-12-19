@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Title of the settings screen. [CHAR LIMIT=NONE] -->
+    <string name="settings_title">설정</string>
+    <!-- Screen reader label of the button in the top bar of the settings screen that goes back to the previous screen. [CHAR LIMIT=NONE] -->
+    <string name="settings_back">뒤로</string>
+    <!-- Heading on the settings screen over the three choices of light or dark look for the app. [CHAR LIMIT=NONE] -->
+    <string name="settings_theme">테마</string>
+    <!-- On the settings screen, the theme choice that follows the device's dark theme setting. Shown in a narrow square tile, one of three in a row. [CHAR LIMIT=10] -->
+    <string name="settings_theme_system">기기 설정</string>
+    <!-- On the settings screen, the theme choice that always uses the light look. Shown in a narrow square tile, one of three in a row. [CHAR LIMIT=10] -->
+    <string name="settings_theme_light">밝게</string>
+    <!-- On the settings screen, the theme choice that always uses the dark look. Shown in a narrow square tile, one of three in a row. [CHAR LIMIT=10] -->
+    <string name="settings_theme_dark">어둡게</string>
+    <!-- Label of the switch on the settings screen that turns vibration on or off when buttons are pressed. [CHAR LIMIT=NONE] -->
+    <string name="settings_haptics">진동</string>
+    <!-- Line under settings_haptics saying when the phone vibrates. [CHAR LIMIT=NONE] -->
+    <string name="settings_haptics_description">켜고 끄거나 고를 때, 습관을 체크할 때 짧게 진동해요</string>
+    <!-- Label of the switch on the settings screen that turns every habit's reminder on or off at once. [CHAR LIMIT=NONE] -->
+    <string name="settings_reminders">리마인더</string>
+    <!-- Line under settings_reminders saying what the switch does. Each habit has its own reminder time, set on the habit's form. [CHAR LIMIT=NONE] -->
+    <string name="settings_reminders_description">습관마다 정한 시간에 알림을 보내요</string>
+    <!-- On the settings screen, under the reminder switch, when reminders are on but the app has not been allowed to send notifications yet. Above the settings_notifications_allow button. [CHAR LIMIT=NONE] -->
+    <string name="settings_notifications_needed">리마인더를 받으려면 알림을 허용해 주세요.</string>
+    <!-- Button under settings_notifications_needed that opens the system's dialog asking to allow notifications. [CHAR LIMIT=30] -->
+    <string name="settings_notifications_allow">알림 허용</string>
+    <!-- On the settings screen, under the reminder switch, when notifications for the app are turned off and only the device settings can turn them on. Above the settings_notifications_open_settings button. [CHAR LIMIT=NONE] -->
+    <string name="settings_notifications_blocked">이 앱의 알림이 꺼져 있어서 리마인더가 오지 않아요. 기기 설정에서 켤 수 있어요.</string>
+    <!-- Button under settings_notifications_blocked that opens the device's notification settings for the app. [CHAR LIMIT=30] -->
+    <string name="settings_notifications_open_settings">설정 열기</string>
+    <!-- Label of the switch on the settings screen that allows or stops sending a report to the developer when the app crashes. [CHAR LIMIT=NONE] -->
+    <string name="settings_crash_reporting">크래시 리포트 보내기</string>
+    <!-- Line under settings_crash_reporting saying what is sent and what is not. "Habit names" are the names the user gave their habits. [CHAR LIMIT=NONE] -->
+    <string name="settings_crash_reporting_description">앱이 갑자기 멈추면 고칠 수 있게 원인을 보내요. 습관 이름처럼 직접 쓴 내용은 보내지 않아요.</string>
+    <!-- On the settings screen, the row that opens the list of open source software and fonts the app is built with. [CHAR LIMIT=NONE] -->
+    <string name="settings_licenses">오픈소스 라이선스</string>
+    <!-- On the settings screen, the row that opens the app's privacy policy in the browser. [CHAR LIMIT=NONE] -->
+    <string name="settings_privacy_policy">개인정보처리방침</string>
+    <!-- The web address of the privacy policy that the privacy policy row opens. Not translated: use the address of the policy written in this language. [CHAR LIMIT=NONE] -->
+    <string name="settings_privacy_policy_url">https://m1n9yu23.github.io/kongi/ko/privacy/</string>
+    <!-- Message at the bottom of the settings screen when no app could open the privacy policy page. It says what to do. [CHAR LIMIT=NONE] -->
+    <string name="settings_link_open_failed">페이지를 열지 못했어요. 웹 브라우저를 켠 뒤 다시 시도해 주세요.</string>
+    <!-- At the bottom of the settings screen, the version of the app. %1$s is the version, such as 1.0.0. [CHAR LIMIT=NONE] -->
+    <string name="settings_version">버전 <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <!-- Message shown at the bottom of the settings screen when a changed setting could not be saved. It says what to do. [CHAR LIMIT=NONE] -->
+    <string name="settings_save_failed">설정을 저장하지 못했어요. 다시 시도해 주세요.</string>
+    <!-- Heading of the watch section on the settings screen. [CHAR LIMIT=30] -->
+    <string name="settings_watch">워치</string>
+    <!-- In the watch section of the settings, while the app looks for a connected watch. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_checking">워치를 찾고 있어요…</string>
+    <!-- In the watch section of the settings, when no Wear OS watch is connected to the phone right now: either the user has no watch, or a paired watch is out of range. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_none">가까이 있는 워치가 없어요</string>
+    <!-- Line under settings_watch_none. It has to fit both a user with no watch and one whose paired watch is away. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_none_description">연결한 Wear OS 워치를 가까이 두면 손목에서 습관을 체크할 수 있어요.</string>
+    <!-- In the watch section of the settings, when the app could not find out whether a watch is connected. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_check_failed">워치 상태를 확인하지 못했어요</string>
+    <!-- Line under settings_watch_check_failed. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_check_failed_description">이 화면에 다시 들어오면 한 번 더 확인해요.</string>
+    <!-- Line under a connected watch's name in the settings, when the app is installed on that watch. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_has_app">연결돼 있어요. 이 워치에서 습관을 볼 수 있어요.</string>
+    <!-- Line under a connected watch's name in the settings, when the app is not installed on that watch. Above the settings_watch_install button. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_no_app">연결돼 있지만 이 워치에는 아직 앱이 없어요.</string>
+    <!-- Button under settings_watch_no_app that opens the app's store page on the watch. [CHAR LIMIT=30] -->
+    <string name="settings_watch_install">워치에 설치</string>
+    <!-- Message at the bottom of the settings screen after the app's store page opened on the watch. The user finishes installing there. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_install_opened">워치에서 설치를 마무리해 주세요.</string>
+    <!-- Message at the bottom of the settings screen when the app's store page could not be opened on the watch. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_install_failed">워치에서 스토어를 열지 못했어요. 다시 시도해 주세요.</string>
+    <!-- Heading of the account section on the settings screen, where the user signs in to back up their data. [CHAR LIMIT=30] -->
+    <string name="settings_account">계정과 백업</string>
+    <!-- In the account section of the settings, when nobody is signed in. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_signed_out">로그인하지 않았어요</string>
+    <!-- Line under settings_account_signed_out saying what signing in is for. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_signed_out_description">Google 계정으로 로그인하면 습관과 기록을 백업할 수 있어요.</string>
+    <!-- Button in the account section of the settings that opens the Google account picker. Keep the wording Google uses for its sign-in button in your language. [CHAR LIMIT=30] -->
+    <string name="settings_account_sign_in">Google 계정으로 로그인</string>
+    <!-- In the account section of the settings, in place of the account's email address when Google gives none. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_google">Google 계정</string>
+    <!-- Line under the signed-in account's email address in the settings. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_signed_in">Google 계정으로 로그인했어요</string>
+    <!-- Line under settings_account_signed_in saying when the habits and Kongi were last backed up to the account. The time reads like "Dec 14, 2:05 PM". [CHAR LIMIT=NONE] -->
+    <string name="settings_account_last_backup">마지막 백업 <xliff:g id="time" example="12월 14일 오후 2:05">%1$s</xliff:g></string>
+    <!-- Line under settings_account_signed_in, in place of settings_account_last_backup, before the first backup has finished, such as while offline right after signing in. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_not_backed_up">아직 백업하지 않았어요</string>
+    <!-- Message at the bottom of the settings screen when signing in failed because the device is offline. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_in_offline">로그인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.</string>
+    <!-- Message at the bottom of the settings screen when signing in failed for another reason. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_in_failed">로그인하지 못했어요. 다시 시도해 주세요.</string>
+    <!-- Message at the bottom of the settings screen when the device has no Google account to sign in with. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_in_no_account">이 기기에 Google 계정을 추가한 뒤 로그인해 주세요.</string>
+    <!-- Message at the bottom of the settings screen when the device cannot sign in with Google, for example without Google Play services. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_in_unavailable">이 기기에서는 Google 로그인을 쓸 수 없어요.</string>
+    <!-- Button in the account section of the settings that signs out. [CHAR LIMIT=30] -->
+    <string name="settings_account_sign_out">로그아웃</string>
+    <!-- Label of settings_account_sign_out while signing out. [CHAR LIMIT=30] -->
+    <string name="settings_account_signing_out">로그아웃하는 중…</string>
+    <!-- Button in the account section of the settings that deletes the account, its backup and the data on this device. [CHAR LIMIT=30] -->
+    <string name="settings_account_delete">계정 삭제</string>
+    <!-- Label of settings_account_delete, settings_delete_all_data while the deletion runs. [CHAR LIMIT=30] -->
+    <string name="settings_deleting">지우는 중…</string>
+    <!-- Title of the dialog that asks before signing out. [CHAR LIMIT=40] -->
+    <string name="settings_sign_out_title">로그아웃할까요?</string>
+    <!-- Body of the sign-out dialog. The panda is the user's pet, named by the user, so the text does not name it. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_out_message">이 기기에서 키우던 판다와 습관, 기록이 지워져요. 백업된 내용은 다시 로그인하면 돌아와요. 아직 백업하지 못한 변경은 사라져요.</string>
+    <!-- Confirm button of the sign-out dialog. [CHAR LIMIT=20] -->
+    <string name="settings_sign_out_confirm">로그아웃</string>
+    <!-- Title of the dialog that asks before deleting the account. [CHAR LIMIT=40] -->
+    <string name="settings_delete_account_title">계정을 삭제할까요?</string>
+    <!-- Body of the account deletion dialog. After it, the Google account picker opens so the user confirms who they are. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_account_message">계정과 백업, 이 기기의 판다와 습관, 기록이 모두 지워지고 되돌릴 수 없어요. 확인을 위해 다음 화면에서 Google 계정을 한 번 더 골라 주세요.</string>
+    <!-- Confirm button of the account deletion dialog. [CHAR LIMIT=20] -->
+    <string name="settings_delete_account_confirm">삭제</string>
+    <!-- Line above the button that deletes all data, near the end of the settings. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_all_data_description">새 판다를 데려와 처음부터 시작해요. 설정은 그대로 남아요.</string>
+    <!-- Button near the end of the settings that deletes the pet, the habits and their records. [CHAR LIMIT=30] -->
+    <string name="settings_delete_all_data">모든 데이터 삭제</string>
+    <!-- Title of the dialog that asks before deleting all data. [CHAR LIMIT=40] -->
+    <string name="settings_delete_all_data_title">모든 데이터를 지울까요?</string>
+    <!-- Body of the delete-all-data dialog when nobody is signed in. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_all_data_message">이 기기에서 키우던 판다와 모든 습관, 기록이 지워지고 되돌릴 수 없어요.</string>
+    <!-- Body of the delete-all-data dialog when signed in: the backup is deleted too, the account stays. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_all_data_message_backup">이 기기와 백업에서 키우던 판다와 모든 습관, 기록이 지워지고 되돌릴 수 없어요. 로그인은 그대로예요.</string>
+    <!-- Confirm button of the delete-all-data dialog. [CHAR LIMIT=20] -->
+    <string name="settings_delete_all_data_confirm">모두 삭제</string>
+    <!-- Dismiss button of the sign-out and deletion dialogs. [CHAR LIMIT=20] -->
+    <string name="settings_confirmation_dismiss">취소</string>
+    <!-- Message at the bottom of the settings screen when signing out failed. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_out_failed">로그아웃하지 못했어요. 다시 시도해 주세요.</string>
+    <!-- Message at the bottom of the settings screen when a deletion failed because the device is offline. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_offline">지우지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.</string>
+    <!-- Message at the bottom of the settings screen when a deletion failed for another reason. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_failed">지우지 못했어요. 다시 시도해 주세요.</string>
+    <!-- Message at the bottom of the settings screen when the data on this device could not be deleted. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_storage_failed">이 기기의 데이터를 지우지 못했어요. 다시 시도해 주세요.</string>
+    <!-- Message at the bottom of the settings screen when the account picked to confirm the deletion is not the signed-in one. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_wrong_account">로그인한 계정과 다른 계정이에요. 로그인한 계정을 골라 주세요.</string>
+    <!-- Message at the bottom of the settings screen when the Google account could not be confirmed for the deletion. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_unconfirmed">계정을 확인하지 못했어요. 다시 시도해 주세요.</string>
+</resources>

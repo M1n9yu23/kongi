@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources>
+    <!-- Title of the screen that lists every habit, archived ones included. [CHAR LIMIT=24] -->
+    <string name="habit_list_title">모든 습관</string>
+    <!-- Screen reader label of the button in the top bar of the habit list that goes back to the previous screen. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_back">뒤로</string>
+    <!-- Screen reader label of the button in the top bar of the habit list that opens the form for a new habit. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_add_habit">습관 추가</string>
+    <!-- Screen reader name of what tapping a habit in the habit list does: it opens the habit's detail screen with its streaks. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_open_habit">기록 보기</string>
+    <!-- Heading on the habit list when the user has no habit at all. [CHAR LIMIT=40] -->
+    <string name="habit_list_empty_title">아직 습관이 없어요</string>
+    <!-- Text under habit_list_empty_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_empty_message">습관을 만들면 무슨 요일에 하든 여기에 모여요.</string>
+    <!-- Heading on the habit list when every habit the user has is archived. [CHAR LIMIT=40] -->
+    <string name="habit_list_none_kept_title">지금 지키는 습관이 없어요</string>
+    <!-- Text under habit_list_none_kept_title. The archived habits are listed further down. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_none_kept_message">새 습관을 만들거나, 아래 보관한 습관을 열어 다시 꺼내 보세요.</string>
+    <!-- Button on the habit list when no habit is kept; opens the form for a new habit. [CHAR LIMIT=24] -->
+    <string name="habit_list_empty_action">습관 만들기</string>
+    <!-- Heading above the archived habits at the bottom of the habit list. [CHAR LIMIT=32] -->
+    <string name="habit_list_archived_heading">보관한 습관</string>
+    <!-- Text under habit_list_archived_heading saying what archiving a habit means. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_archived_message">오늘 화면에는 나오지 않고, 기록은 그대로 남아 있어요.</string>
+    <!-- Heading on the habit list when the habits could not be read from storage. [CHAR LIMIT=40] -->
+    <string name="habit_list_load_failed_title">습관을 불러오지 못했어요</string>
+    <!-- Text under habit_list_load_failed_title. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_load_failed_message">앱을 닫았다가 다시 열어 주세요.</string>
+</resources>

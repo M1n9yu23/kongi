@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Title of the settings screen. [CHAR LIMIT=NONE] -->
+    <string name="settings_title">Settings</string>
+    <!-- Screen reader label of the button in the top bar of the settings screen that goes back to the previous screen. [CHAR LIMIT=NONE] -->
+    <string name="settings_back">Back</string>
+    <!-- Heading on the settings screen over the three choices of light or dark look for the app. [CHAR LIMIT=NONE] -->
+    <string name="settings_theme">Theme</string>
+    <!-- On the settings screen, the theme choice that follows the device's dark theme setting. Shown in a narrow square tile, one of three in a row. [CHAR LIMIT=10] -->
+    <string name="settings_theme_system">Device</string>
+    <!-- On the settings screen, the theme choice that always uses the light look. Shown in a narrow square tile, one of three in a row. [CHAR LIMIT=10] -->
+    <string name="settings_theme_light">Light</string>
+    <!-- On the settings screen, the theme choice that always uses the dark look. Shown in a narrow square tile, one of three in a row. [CHAR LIMIT=10] -->
+    <string name="settings_theme_dark">Dark</string>
+    <!-- Label of the switch on the settings screen that turns vibration on or off when buttons are pressed. [CHAR LIMIT=NONE] -->
+    <string name="settings_haptics">Vibration</string>
+    <!-- Line under settings_haptics saying when the phone vibrates. [CHAR LIMIT=NONE] -->
+    <string name="settings_haptics_description">A short buzz when you switch or pick something, or check off a habit</string>
+    <!-- Label of the switch on the settings screen that turns every habit's reminder on or off at once. [CHAR LIMIT=NONE] -->
+    <string name="settings_reminders">Reminders</string>
+    <!-- Line under settings_reminders saying what the switch does. Each habit has its own reminder time, set on the habit's form. [CHAR LIMIT=NONE] -->
+    <string name="settings_reminders_description">A notification at the time you set for each habit</string>
+    <!-- On the settings screen, under the reminder switch, when reminders are on but the app has not been allowed to send notifications yet. Above the settings_notifications_allow button. [CHAR LIMIT=NONE] -->
+    <string name="settings_notifications_needed">Allow notifications so your reminders can reach you.</string>
+    <!-- Button under settings_notifications_needed that opens the system's dialog asking to allow notifications. [CHAR LIMIT=30] -->
+    <string name="settings_notifications_allow">Allow notifications</string>
+    <!-- On the settings screen, under the reminder switch, when notifications for the app are turned off and only the device settings can turn them on. Above the settings_notifications_open_settings button. [CHAR LIMIT=NONE] -->
+    <string name="settings_notifications_blocked">Notifications are off for this app, so reminders can\'t arrive. You can turn them on in your device settings.</string>
+    <!-- Button under settings_notifications_blocked that opens the device's notification settings for the app. [CHAR LIMIT=30] -->
+    <string name="settings_notifications_open_settings">Open settings</string>
+    <!-- Label of the switch on the settings screen that allows or stops sending a report to the developer when the app crashes. [CHAR LIMIT=NONE] -->
+    <string name="settings_crash_reporting">Send crash reports</string>
+    <!-- Line under settings_crash_reporting saying what is sent and what is not. "Habit names" are the names the user gave their habits. [CHAR LIMIT=NONE] -->
+    <string name="settings_crash_reporting_description">If the app crashes, send what went wrong so it can be fixed. Nothing you wrote, like habit names, is sent.</string>
+    <!-- On the settings screen, the row that opens the list of open source software and fonts the app is built with. [CHAR LIMIT=NONE] -->
+    <string name="settings_licenses">Open source licenses</string>
+    <!-- On the settings screen, the row that opens the app's privacy policy in the browser. [CHAR LIMIT=NONE] -->
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <!-- The web address of the privacy policy that the privacy policy row opens. Not translated: use the address of the policy written in this language. [CHAR LIMIT=NONE] -->
+    <string name="settings_privacy_policy_url">https://m1n9yu23.github.io/kongi/privacy/</string>
+    <!-- Message at the bottom of the settings screen when no app could open the privacy policy page. It says what to do. [CHAR LIMIT=NONE] -->
+    <string name="settings_link_open_failed">Couldn\'t open the page. Turn on a web browser and try again.</string>
+    <!-- At the bottom of the settings screen, the version of the app. %1$s is the version, such as 1.0.0. [CHAR LIMIT=NONE] -->
+    <string name="settings_version">Version <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <!-- Message shown at the bottom of the settings screen when a changed setting could not be saved. It says what to do. [CHAR LIMIT=NONE] -->
+    <string name="settings_save_failed">Couldn\'t save the setting. Please try again.</string>
+    <!-- Heading of the watch section on the settings screen. [CHAR LIMIT=30] -->
+    <string name="settings_watch">Watch</string>
+    <!-- In the watch section of the settings, while the app looks for a connected watch. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_checking">Looking for your watch…</string>
+    <!-- In the watch section of the settings, when no Wear OS watch is connected to the phone right now: either the user has no watch, or a paired watch is out of range. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_none">No watch nearby</string>
+    <!-- Line under settings_watch_none. It has to fit both a user with no watch and one whose paired watch is away. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_none_description">Keep a paired Wear OS watch close by to check off your habits from your wrist.</string>
+    <!-- In the watch section of the settings, when the app could not find out whether a watch is connected. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_check_failed">Couldn\'t check your watch</string>
+    <!-- Line under settings_watch_check_failed. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_check_failed_description">Come back to this screen to check again.</string>
+    <!-- Line under a connected watch's name in the settings, when the app is installed on that watch. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_has_app">Connected. Your habits show on this watch.</string>
+    <!-- Line under a connected watch's name in the settings, when the app is not installed on that watch. Above the settings_watch_install button. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_no_app">Connected, but the app isn\'t on this watch yet.</string>
+    <!-- Button under settings_watch_no_app that opens the app's store page on the watch. [CHAR LIMIT=30] -->
+    <string name="settings_watch_install">Install on watch</string>
+    <!-- Message at the bottom of the settings screen after the app's store page opened on the watch. The user finishes installing there. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_install_opened">Finish installing on your watch.</string>
+    <!-- Message at the bottom of the settings screen when the app's store page could not be opened on the watch. [CHAR LIMIT=NONE] -->
+    <string name="settings_watch_install_failed">Couldn\'t open the store on your watch. Please try again.</string>
+    <!-- Heading of the account section on the settings screen, where the user signs in to back up their data. [CHAR LIMIT=30] -->
+    <string name="settings_account">Account and backup</string>
+    <!-- In the account section of the settings, when nobody is signed in. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_signed_out">Not signed in</string>
+    <!-- Line under settings_account_signed_out saying what signing in is for. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_signed_out_description">Sign in with Google to back up your habits and records.</string>
+    <!-- Button in the account section of the settings that opens the Google account picker. Keep the wording Google uses for its sign-in button in your language. [CHAR LIMIT=30] -->
+    <string name="settings_account_sign_in">Sign in with Google</string>
+    <!-- In the account section of the settings, in place of the account's email address when Google gives none. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_google">Google account</string>
+    <!-- Line under the signed-in account's email address in the settings. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_signed_in">Signed in with Google</string>
+    <!-- Line under settings_account_signed_in saying when the habits and Kongi were last backed up to the account. The time reads like "Dec 14, 2:05 PM". [CHAR LIMIT=NONE] -->
+    <string name="settings_account_last_backup">Last backed up <xliff:g id="time" example="Dec 14, 2:05 PM">%1$s</xliff:g></string>
+    <!-- Line under settings_account_signed_in, in place of settings_account_last_backup, before the first backup has finished, such as while offline right after signing in. [CHAR LIMIT=NONE] -->
+    <string name="settings_account_not_backed_up">Not backed up yet</string>
+    <!-- Message at the bottom of the settings screen when signing in failed because the device is offline. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_in_offline">Couldn\'t sign in. Check your internet connection and try again.</string>
+    <!-- Message at the bottom of the settings screen when signing in failed for another reason. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_in_failed">Couldn\'t sign in. Please try again.</string>
+    <!-- Message at the bottom of the settings screen when the device has no Google account to sign in with. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_in_no_account">Add a Google account to this device, then sign in.</string>
+    <!-- Message at the bottom of the settings screen when the device cannot sign in with Google, for example without Google Play services. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_in_unavailable">Google sign-in isn\'t available on this device.</string>
+    <!-- Button in the account section of the settings that signs out. [CHAR LIMIT=30] -->
+    <string name="settings_account_sign_out">Sign out</string>
+    <!-- Label of settings_account_sign_out while signing out. [CHAR LIMIT=30] -->
+    <string name="settings_account_signing_out">Signing out…</string>
+    <!-- Button in the account section of the settings that deletes the account, its backup and the data on this device. [CHAR LIMIT=30] -->
+    <string name="settings_account_delete">Delete account</string>
+    <!-- Label of settings_account_delete, settings_delete_all_data while the deletion runs. [CHAR LIMIT=30] -->
+    <string name="settings_deleting">Deleting…</string>
+    <!-- Title of the dialog that asks before signing out. [CHAR LIMIT=40] -->
+    <string name="settings_sign_out_title">Sign out?</string>
+    <!-- Body of the sign-out dialog. The panda is the user's pet, named by the user, so the text does not name it. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_out_message">Your panda, habits and records will be removed from this device. Sign in again to bring back what was backed up. Changes that haven\'t been backed up yet will be lost.</string>
+    <!-- Confirm button of the sign-out dialog. [CHAR LIMIT=20] -->
+    <string name="settings_sign_out_confirm">Sign out</string>
+    <!-- Title of the dialog that asks before deleting the account. [CHAR LIMIT=40] -->
+    <string name="settings_delete_account_title">Delete your account?</string>
+    <!-- Body of the account deletion dialog. After it, the Google account picker opens so the user confirms who they are. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_account_message">Your account, your backup, and the panda, habits and records on this device will all be deleted. This can\'t be undone. Next, choose your Google account once more to confirm.</string>
+    <!-- Confirm button of the account deletion dialog. [CHAR LIMIT=20] -->
+    <string name="settings_delete_account_confirm">Delete</string>
+    <!-- Line above the button that deletes all data, near the end of the settings. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_all_data_description">Start over with a new panda. Your settings stay as they are.</string>
+    <!-- Button near the end of the settings that deletes the pet, the habits and their records. [CHAR LIMIT=30] -->
+    <string name="settings_delete_all_data">Delete all data</string>
+    <!-- Title of the dialog that asks before deleting all data. [CHAR LIMIT=40] -->
+    <string name="settings_delete_all_data_title">Delete all data?</string>
+    <!-- Body of the delete-all-data dialog when nobody is signed in. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_all_data_message">Your panda and every habit and record will be deleted from this device. This can\'t be undone.</string>
+    <!-- Body of the delete-all-data dialog when signed in: the backup is deleted too, the account stays. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_all_data_message_backup">Your panda and every habit and record will be deleted from this device and from your backup. This can\'t be undone. You stay signed in.</string>
+    <!-- Confirm button of the delete-all-data dialog. [CHAR LIMIT=20] -->
+    <string name="settings_delete_all_data_confirm">Delete all</string>
+    <!-- Dismiss button of the sign-out and deletion dialogs. [CHAR LIMIT=20] -->
+    <string name="settings_confirmation_dismiss">Cancel</string>
+    <!-- Message at the bottom of the settings screen when signing out failed. [CHAR LIMIT=NONE] -->
+    <string name="settings_sign_out_failed">Couldn\'t sign out. Please try again.</string>
+    <!-- Message at the bottom of the settings screen when a deletion failed because the device is offline. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_offline">Couldn\'t delete. Check your internet connection and try again.</string>
+    <!-- Message at the bottom of the settings screen when a deletion failed for another reason. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_failed">Couldn\'t delete. Please try again.</string>
+    <!-- Message at the bottom of the settings screen when the data on this device could not be deleted. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_storage_failed">Couldn\'t delete the data on this device. Please try again.</string>
+    <!-- Message at the bottom of the settings screen when the account picked to confirm the deletion is not the signed-in one. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_wrong_account">That\'s a different account. Choose the account you\'re signed in with.</string>
+    <!-- Message at the bottom of the settings screen when the Google account could not be confirmed for the deletion. [CHAR LIMIT=NONE] -->
+    <string name="settings_delete_unconfirmed">Couldn\'t confirm your account. Please try again.</string>
+</resources>

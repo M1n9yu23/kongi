@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Name of the today screen, the app's home, read by screen readers when it opens. [CHAR LIMIT=12] -->
+    <string name="today_title">Today</string>
+    <!-- Message at the bottom of the today screen when the habits or the pet could not be read from storage. [CHAR LIMIT=NONE] -->
+    <string name="today_load_failed">Couldn\'t load today\'s records. Close the app and open it again.</string>
+
+    <!-- Line under the pet on the today screen while no habit due today is done yet. %1$d is the number of habits due today. [CHAR LIMIT=NONE] -->
+    <plurals name="today_progress_none">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> habit to keep today</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> habits to keep today</item>
+    </plurals>
+    <!-- Line under the pet on the today screen once some habits due today are done. %1$d is how many are done, %2$d how many are due today. [CHAR LIMIT=NONE] -->
+    <plurals name="today_progress_some">
+        <item quantity="one"><xliff:g id="done" example="1">%1$d</xliff:g> of <xliff:g id="count" example="1">%2$d</xliff:g> habit kept today</item>
+        <item quantity="other"><xliff:g id="done" example="2">%1$d</xliff:g> of <xliff:g id="count" example="3">%2$d</xliff:g> habits kept today</item>
+    </plurals>
+    <!-- Line under the pet on the today screen once every habit due today is done. [CHAR LIMIT=NONE] -->
+    <string name="today_progress_all">Every habit kept today</string>
+
+    <!-- Heading on the today screen when no habit is due today. [CHAR LIMIT=40] -->
+    <string name="today_empty_title">No habits for today</string>
+    <!-- Text under today_empty_title. Explains where habits come from and that a habit set to some weekdays only shows up on those days. [CHAR LIMIT=NONE] -->
+    <string name="today_empty_message">Habits you make show up here. A habit set to certain days shows up only on those days.</string>
+
+    <!-- Button under today_empty_message that opens the form for a new habit. [CHAR LIMIT=24] -->
+    <string name="today_empty_action">Make a habit</string>
+    <!-- What a screen reader says for the gear button in the top bar of the today screen; opens the settings. [CHAR LIMIT=NONE] -->
+    <string name="today_settings">Settings</string>
+    <!-- What a screen reader says for the list button in the top bar of the today screen; opens the list of every habit, archived ones included. [CHAR LIMIT=NONE] -->
+    <string name="today_habit_list">All habits</string>
+    <!-- What tapping the pet at the top of the today screen does, read by screen readers: opens the pet's room with its growth and growth journal. Avoid the pet's name: the user may have renamed it. [CHAR LIMIT=24] -->
+    <string name="today_open_kongi_room">See growth</string>
+
+    <!-- On a habit row of the today screen, how many times the habit is done today out of its daily target, for habits done more than once a day. %1$d is done, %2$d the target. [CHAR LIMIT=8] -->
+    <string name="today_habit_count"><xliff:g id="done" example="1">%1$d</xliff:g>/<xliff:g id="target" example="3">%2$d</xliff:g></string>
+    <!-- What a screen reader says about a habit row once the habit is done for today. [CHAR LIMIT=NONE] -->
+    <string name="today_habit_done">Done</string>
+    <!-- What a screen reader says about a habit row before the habit is done today. [CHAR LIMIT=NONE] -->
+    <string name="today_habit_not_done">Not done yet</string>
+    <!-- What a screen reader says about a habit done more than once a day, part way through. %1$d is how many times it is done today, %2$d its daily target. [CHAR LIMIT=NONE] -->
+    <plurals name="today_habit_partly_done">
+        <item quantity="one">Done <xliff:g id="done" example="1">%1$d</xliff:g> of <xliff:g id="target" example="1">%2$d</xliff:g> time</item>
+        <item quantity="other">Done <xliff:g id="done" example="1">%1$d</xliff:g> of <xliff:g id="target" example="3">%2$d</xliff:g> times</item>
+    </plurals>
+    <!-- What tapping a habit row that is not done does, read by screen readers: records one completion, which gives the pet, a panda, a bamboo leaf to eat. [CHAR LIMIT=24] -->
+    <string name="today_action_feed">Give a leaf</string>
+    <!-- What tapping a done habit row, or long-pressing any row, does, read by screen readers: takes back one completion. [CHAR LIMIT=24] -->
+    <string name="today_action_undo">Undo</string>
+</resources>

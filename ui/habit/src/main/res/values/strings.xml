@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Name of a habit icon that shows a bamboo stalk, for habits that fit no other icon. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_bamboo">Bamboo</string>
+    <!-- Name of a habit icon that shows a glass of water. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_water">Glass of water</string>
+    <!-- Name of a habit icon that shows an open book. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_book">Book</string>
+    <!-- Name of a habit icon that shows a pencil, for writing and study. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_pencil">Pencil</string>
+    <!-- Name of a habit icon that shows a running shoe. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_run">Running shoe</string>
+    <!-- Name of a habit icon that shows a dumbbell, for working out. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_dumbbell">Dumbbell</string>
+    <!-- Name of a habit icon that shows a person stretching. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_stretch">Stretching</string>
+    <!-- Name of a habit icon that shows a crescent moon, for going to bed on time. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_moon">Moon</string>
+    <!-- Name of a habit icon that shows the sun, for getting up early. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_sun">Sun</string>
+    <!-- Name of a habit icon that shows a pill, for medicine and supplements. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_pill">Pill</string>
+    <!-- Name of a habit icon that shows an apple, for eating well. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_apple">Apple</string>
+    <!-- Name of a habit icon that shows a toothbrush. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_toothbrush">Toothbrush</string>
+    <!-- Name of a habit icon that shows a broom, for tidying up. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_broom">Broom</string>
+    <!-- Name of a habit icon that shows a coin, for saving money. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_coin">Coin</string>
+    <!-- Name of a habit icon that shows a musical note, for practising an instrument. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_music">Music note</string>
+    <!-- Name of a habit icon that shows a heart, for looking after someone or oneself. Read by screen readers in the icon picker of the habit form. [CHAR LIMIT=24] -->
+    <string name="habit_icon_heart">Heart</string>
+    <!-- How often a habit repeats when it is due every day and done once a day. Shown under the habit's name in the habit list and on its detail screen. [CHAR LIMIT=24] -->
+    <string name="habit_schedule_every_day">Every day</string>
+    <!-- How often a habit repeats when it is due every day and done more than once a day. Shown under the habit's name in the habit list and on its detail screen. %1$d is the number of times a day. [CHAR LIMIT=32] -->
+    <plurals name="habit_schedule_every_day_times">
+        <item quantity="one"><xliff:g id="times" example="1">%1$d</xliff:g> time a day</item>
+        <item quantity="other"><xliff:g id="times" example="3">%1$d</xliff:g> times a day</item>
+    </plurals>
+    <!-- How often a habit repeats when it is due on some days of the week and done more than once a day. Shown under the habit's name in the habit list and on its detail screen. %1$s is the short names of the days, such as "Mon, Wed, Fri"; %2$d is the number of times a day. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_schedule_days_times">
+        <item quantity="one"><xliff:g id="times" example="1">%2$d</xliff:g> time a day on <xliff:g id="days" example="Mon, Wed, Fri">%1$s</xliff:g></item>
+        <item quantity="other"><xliff:g id="times" example="3">%2$d</xliff:g> times a day on <xliff:g id="days" example="Mon, Wed, Fri">%1$s</xliff:g></item>
+    </plurals>
+    <!-- Put between the short names of the days a habit repeats on, as in "Mon, Wed, Fri". Keep the quotes so that spaces are not trimmed. [CHAR LIMIT=4] -->
+    <string name="habit_schedule_day_separator">", "</string>
+</resources>

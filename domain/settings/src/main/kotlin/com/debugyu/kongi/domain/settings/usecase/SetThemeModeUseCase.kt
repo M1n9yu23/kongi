@@ -1,0 +1,35 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.domain.settings.usecase
+
+import com.debugyu.kongi.core.domain.EmptyOutcome
+import com.debugyu.kongi.core.domain.mapError
+import com.debugyu.kongi.domain.settings.error.SettingsError
+import com.debugyu.kongi.domain.settings.error.toSettingsError
+import com.debugyu.kongi.domain.settings.model.ThemeMode
+import com.debugyu.kongi.domain.settings.repository.SettingsRepository
+import javax.inject.Inject
+
+/**
+ * Stores which theme the app draws. The app's window follows the new mode as soon as it is
+ * stored. Fails with [SettingsError.STORAGE] and keeps the previous mode if it cannot be saved.
+ */
+class SetThemeModeUseCase @Inject constructor(private val repository: SettingsRepository) {
+
+    suspend operator fun invoke(mode: ThemeMode): EmptyOutcome<SettingsError> =
+        repository.setThemeMode(mode).mapError { it.toSettingsError() }
+}

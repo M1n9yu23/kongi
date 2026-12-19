@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Heading of the first onboarding page, where the user names the pet, a panda cub, and adopts it. [CHAR LIMIT=30] -->
+    <string name="onboarding_adopt_title">Let\'s bring your panda home</string>
+    <!-- Text under the heading of the first onboarding page. "Kongi" is the pet's name and is not translated. [CHAR LIMIT=NONE] -->
+    <string name="onboarding_adopt_message">Kongi is a panda that gets a bamboo leaf and grows each time you keep a habit. Give it a name before you bring it home.</string>
+    <!-- Label above the field for the pet's name on the first onboarding page. "Kongi" is the pet's name and is not translated. [CHAR LIMIT=20] -->
+    <string name="onboarding_kongi_name_label">Kongi\'s name</string>
+    <!-- Button on the first onboarding page that saves the name and adopts the pet. [CHAR LIMIT=20] -->
+    <string name="onboarding_adopt_action">Bring it home</string>
+    <!-- Error under the pet's name field when it is empty. [CHAR LIMIT=NONE] -->
+    <string name="onboarding_kongi_name_blank">Type a name for your panda.</string>
+    <!-- Error under a name field during onboarding when the name is too long. %1$d is the most characters allowed. [CHAR LIMIT=NONE] -->
+    <string name="onboarding_name_too_long">Names can be up to <xliff:g id="max" example="10">%1$d</xliff:g> characters.</string>
+    <!-- Heading of the second onboarding page, where the user names a first habit. [CHAR LIMIT=30] -->
+    <string name="onboarding_habit_title">Pick a first habit</string>
+    <!-- Text under the heading of the second onboarding page. [CHAR LIMIT=NONE] -->
+    <string name="onboarding_habit_message">Write down one thing you want to do every day. Each day you keep it, your panda gets a bamboo leaf. You can change the days and how many times a day later.</string>
+    <!-- Label above the field for the first habit's name during onboarding. [CHAR LIMIT=20] -->
+    <string name="onboarding_habit_name_label">Habit name</string>
+    <!-- Example shown in the empty habit name field during onboarding. [CHAR LIMIT=30] -->
+    <string name="onboarding_habit_name_placeholder">Drink a glass of water</string>
+    <!-- Button on the second onboarding page that creates the habit. [CHAR LIMIT=20] -->
+    <string name="onboarding_habit_action">Make habit</string>
+    <!-- Button on the second onboarding page that moves on without creating a habit. [CHAR LIMIT=20] -->
+    <string name="onboarding_habit_skip">Do it later</string>
+    <!-- Error under the habit name field during onboarding when it is empty. "Do it later" must match the skip button's text. [CHAR LIMIT=NONE] -->
+    <string name="onboarding_habit_name_blank">Type a habit name, or tap Do it later to skip this step.</string>
+    <!-- Heading of the last onboarding page, which explains reminders. [CHAR LIMIT=30] -->
+    <string name="onboarding_reminders_title">Reminders come per habit</string>
+    <!-- Text under the heading of the last onboarding page. The app asks for the notification permission only when the user turns on a reminder. [CHAR LIMIT=NONE] -->
+    <string name="onboarding_reminders_message">Set a reminder time when you edit a habit, and you\'ll get a notification at that time. You\'ll be asked for permission to send notifications the first time you turn one on.</string>
+    <!-- Button on the last onboarding page that ends onboarding and opens the today screen. [CHAR LIMIT=20] -->
+    <string name="onboarding_reminders_action">Get started</string>
+</resources>

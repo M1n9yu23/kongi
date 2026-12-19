@@ -1,0 +1,111 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.data.habit
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThan
+import assertk.assertions.matches
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Instant
+
+@RunWith(AndroidJUnit4::class)
+internal class HabitMigrationTest {
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        HabitDatabase::class.java,
+    )
+
+    @Test
+    fun migrate1To2_keepsEveryRowAndMarksItPendingWithItsOwnSyncId() {
+        helper.createDatabase(NAME, 1).use { db ->
+            db.execSQL(
+                "INSERT INTO habits (id, name, icon, schedule_days, daily_target, " +
+                    "reminder_time, archived, created_on) VALUES " +
+                    "(1, 'Read', 'BOOK', NULL, 1, '21:00', 0, '2026-12-01'), " +
+                    "(2, 'Walk', 'WALK', 5, 2, NULL, 1, '2026-12-02')",
+            )
+            db.execSQL("INSERT INTO check_ins VALUES (1, '2026-12-10', 1, 1)")
+        }
+
+        val db = helper.runMigrationsAndValidate(NAME, 2, true, MIGRATION_1_2)
+
+        db.query("SELECT name, sync_id, pending, deleted, updated_at FROM habits ORDER BY id")
+            .use { cursor ->
+                val syncIds = mutableListOf<String>()
+                val names = mutableListOf<String>()
+                while (cursor.moveToNext()) {
+                    names += cursor.getString(0)
+                    syncIds += cursor.getString(1)
+                    assertThat(cursor.getInt(2)).isEqualTo(1)
+                    assertThat(cursor.getInt(3)).isEqualTo(0)
+                    assertThat(cursor.getLong(4)).isGreaterThan(0L)
+                }
+                assertThat(names).containsExactly("Read", "Walk")
+                syncIds.forEach { assertThat(it).matches(Regex("[0-9a-f]{32}")) }
+                assertThat(syncIds.distinct().size).isEqualTo(2)
+            }
+        db.query("SELECT count, pending FROM check_ins").use { cursor ->
+            cursor.moveToFirst()
+            assertThat(cursor.getInt(0)).isEqualTo(1)
+            assertThat(cursor.getInt(1)).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun migrate2To3_makesEachHabitAtTheStartOfItsCreationDayInUtcAndLeavesItSent() {
+        helper.createDatabase(NAME, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO habits (id, name, icon, schedule_days, daily_target, reminder_time, " +
+                    "archived, created_on, sync_id, updated_at, pending, deleted) VALUES " +
+                    "(1, 'Read', 'BOOK', NULL, 1, NULL, 0, '2026-12-02', " +
+                    "'0123456789abcdef0123456789abcdef', 1765000000000, 0, 0), " +
+                    "(2, 'Walk', 'WALK', NULL, 1, NULL, 0, '2026-12-01', " +
+                    "'fedcba9876543210fedcba9876543210', 1765000000000, 0, 0)",
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(NAME, 3, true, MIGRATION_2_3)
+
+        db.query("SELECT name, created_at, pending, updated_at FROM habits ORDER BY created_at")
+            .use { cursor ->
+                val rows = buildList {
+                    while (cursor.moveToNext()) {
+                        add(cursor.getString(0) to cursor.getLong(1))
+                        assertThat(cursor.getInt(2)).isEqualTo(0)
+                        assertThat(cursor.getLong(3)).isEqualTo(1765000000000)
+                    }
+                }
+                assertThat(rows).containsExactly(
+                    "Walk" to Instant.parse("2026-12-01T00:00:00Z").toEpochMilli(),
+                    "Read" to Instant.parse("2026-12-02T00:00:00Z").toEpochMilli(),
+                )
+            }
+    }
+
+    private companion object {
+        const val NAME = "migration-test.db"
+    }
+}

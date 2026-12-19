@@ -1,0 +1,148 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.data.habit.sync
+
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
+import org.junit.jupiter.api.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+
+internal class HabitDocumentFieldsTest {
+
+    @Test
+    fun savedHabitWithDays_readsBackAsWritten() {
+        val upload = HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), listOf(DAY))
+
+        val document = habitDocumentOf(SYNC_ID, upload.toFields())
+
+        assertThat(document).isEqualTo(
+            HabitDocument(SYNC_ID, RECORD, deleted = false, UPDATED_AT, listOf(DAY)),
+        )
+    }
+
+    @Test
+    fun habitWithoutOptionalFields_readsBackAsWritten() {
+        val record = RECORD.copy(scheduleDays = null, reminderTime = null)
+        val upload = HabitUpload(SYNC_ID, HabitChange.Saved(record, UPDATED_AT), emptyList())
+
+        assertThat(habitDocumentOf(SYNC_ID, upload.toFields()).habit).isEqualTo(record)
+    }
+
+    @Test
+    fun habitWithoutCreationTime_wasMadeAtTheStartOfItsCreationDayInUtc() {
+        val fields = HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), emptyList())
+            .toFields() - HabitFields.CREATED_AT
+
+        assertThat(habitDocumentOf(SYNC_ID, fields).habit?.createdAt)
+            .isEqualTo(Instant.parse("2026-12-01T00:00:00Z"))
+    }
+
+    @Test
+    fun deletion_replacesTheDocumentWithAMarkOnly() {
+        val upload = HabitUpload(SYNC_ID, HabitChange.Deleted(UPDATED_AT), listOf(DAY))
+
+        assertThat(upload.replacesDocument).isTrue()
+        assertThat(upload.toFields()).isEqualTo(
+            mapOf(HabitFields.DELETED to true, HabitFields.UPDATED_AT to UPDATED_AT.toEpochMilli()),
+        )
+    }
+
+    @Test
+    fun daysOnly_mergeIntoTheDocumentWithoutHabitFields() {
+        val upload = HabitUpload(SYNC_ID, change = null, days = listOf(DAY))
+
+        assertThat(upload.replacesDocument).isFalse()
+        assertThat(upload.toFields().keys).isEqualTo(setOf(HabitFields.DAYS))
+    }
+
+    @Test
+    fun deletionMark_readsAsDeletedWithoutHabitOrDays() {
+        val fields = mapOf(
+            HabitFields.DELETED to true,
+            HabitFields.UPDATED_AT to UPDATED_AT.toEpochMilli(),
+            HabitFields.DAYS to mapOf("2026-12-14" to dayFields()),
+        )
+
+        val document = habitDocumentOf(SYNC_ID, fields)
+
+        assertThat(document.deleted).isTrue()
+        assertThat(document.habit).isNull()
+        assertThat(document.days).isEmpty()
+        assertThat(document.updatedAt).isEqualTo(UPDATED_AT)
+    }
+
+    @Test
+    fun missingHabitField_readsWithoutHabitButKeepsDays() {
+        val fields = HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), listOf(DAY))
+            .toFields() - HabitFields.NAME
+
+        val document = habitDocumentOf(SYNC_ID, fields)
+
+        assertThat(document.habit).isNull()
+        assertThat(document.days).containsExactly(DAY)
+    }
+
+    @Test
+    fun unreadableDays_areLeftOut() {
+        val fields = mapOf(
+            HabitFields.DAYS to mapOf(
+                "not-a-date" to dayFields(),
+                "2026-12-13" to dayFields() - HabitFields.COUNT,
+                "2026-12-14" to dayFields(),
+            ),
+        )
+
+        assertThat(habitDocumentOf(SYNC_ID, fields).days).containsExactly(DAY)
+    }
+
+    @Test
+    fun unreadableReminderTime_readsWithoutHabit() {
+        val fields = HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), emptyList())
+            .toFields() + (HabitFields.REMINDER_TIME to "7 o'clock")
+
+        assertThat(habitDocumentOf(SYNC_ID, fields).habit).isNull()
+    }
+
+    private fun dayFields(): Map<String, Any> = mapOf(
+        HabitFields.COUNT to DAY.count.toLong(),
+        HabitFields.TARGET to DAY.target.toLong(),
+        HabitFields.UPDATED_AT to DAY.updatedAt.toEpochMilli(),
+    )
+
+    private companion object {
+        const val SYNC_ID = "0123456789abcdef0123456789abcdef"
+        val UPDATED_AT: Instant = Instant.parse("2026-12-14T05:00:00.123Z")
+        val RECORD = HabitRecord(
+            name = "Stretch",
+            icon = "STRETCH",
+            scheduleDays = 0b1000101,
+            dailyTarget = 3,
+            reminderTime = LocalTime.of(7, 30),
+            archived = true,
+            createdOn = LocalDate.of(2026, 12, 1),
+            createdAt = Instant.parse("2026-12-01T08:15:30.456Z"),
+        )
+        val DAY = DayRecord(LocalDate.of(2026, 12, 14), count = 2, target = 3, UPDATED_AT)
+    }
+}

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Screen reader label of the button in the top bar of the pet's room that goes back to the previous screen. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_back">Back</string>
+
+    <!-- In the pet's room, under the pet's stage name, how the pet feels when every habit due today is done. Do not use the pet's name: the user may have renamed it. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_mood_sparkling">Beaming, with a leaf from every habit today</string>
+    <!-- In the pet's room, how the pet feels when most habits of the last three days were done. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_mood_cheerful">Smiling, well fed these last few days</string>
+    <!-- In the pet's room, how the pet feels when some habits of the last three days were done: neither happy nor sad. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_mood_calm">Taking it easy</string>
+    <!-- In the pet's room, how the pet feels when few habits of the last three days were done. Gentle, never a scolding, and says that one habit done today lifts the mood. Each habit done gives the pet, a panda, a bamboo leaf to eat. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_mood_gloomy">A little glum after a few hungry days. One leaf today will perk it up.</string>
+    <!-- In the pet's room, how the pet is at night: asleep until it wakes up in the morning. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_mood_asleep">Fast asleep until morning</string>
+
+    <!-- In the pet's room, how many bamboo leaves the pet, a panda, has been given so far. Each habit done for a day is one leaf. %1$d is the number. [CHAR LIMIT=NONE] -->
+    <plurals name="kongi_room_bamboo_leaves">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> bamboo leaf so far</item>
+        <item quantity="other"><xliff:g id="count" example="23">%1$d</xliff:g> bamboo leaves so far</item>
+    </plurals>
+    <!-- In the pet's room, in place of kongi_room_bamboo_leaves before the pet has been given any bamboo leaf, that is before any habit was done for a day. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_bamboo_leaves_none">No bamboo leaves yet</string>
+    <!-- In the pet's room, under a bar, how many bamboo leaves the pet still needs to grow into its next stage. %1$d is the number of leaves, %2$s the next stage's name (for example "Young Kongi"). [CHAR LIMIT=NONE] -->
+    <plurals name="kongi_room_next_stage">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> more leaf to <xliff:g id="stage" example="Young Kongi">%2$s</xliff:g></item>
+        <item quantity="other"><xliff:g id="count" example="7">%1$d</xliff:g> more leaves to <xliff:g id="stage" example="Young Kongi">%2$s</xliff:g></item>
+    </plurals>
+    <!-- In the pet's room, once the pet has reached its last stage, a grown panda, and cannot grow further. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_fully_grown">All grown up, a full-sized panda</string>
+
+    <!-- Heading above the pet's growth journal: the day the pet was adopted and the days it first reached each stage. [CHAR LIMIT=32] -->
+    <string name="kongi_room_journal">Growth journal</string>
+    <!-- Growth journal line for the day the user adopted the pet, a newborn panda cub, and brought it home. The date stands beside it. [CHAR LIMIT=32] -->
+    <string name="kongi_room_journal_adopted">Came home</string>
+    <!-- Growth journal line for the day the pet grew into a baby panda that sits up on its own. [CHAR LIMIT=32] -->
+    <string name="kongi_room_journal_baby">Sat up for the first time</string>
+    <!-- Growth journal line for the day the pet grew into a small panda whose body now shows below its head. [CHAR LIMIT=32] -->
+    <string name="kongi_room_journal_little">Grew a little bigger</string>
+    <!-- Growth journal line for the day the pet grew into a young panda, taller and with longer arms. [CHAR LIMIT=32] -->
+    <string name="kongi_room_journal_young">Grew tall, with long arms</string>
+    <!-- Growth journal line for the day the pet became a grown panda, its last stage. [CHAR LIMIT=32] -->
+    <string name="kongi_room_journal_grown">All grown up</string>
+
+    <!-- Heading in the pet's room when the pet's growth or journal could not be read from storage. [CHAR LIMIT=40] -->
+    <string name="kongi_room_load_failed_title">Couldn\'t load the growth record</string>
+    <!-- Text under kongi_room_load_failed_title saying what the user can do. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_load_failed_message">Close the app and open it again.</string>
+    <!-- Button under kongi_room_load_failed_message that goes back to the previous screen. [CHAR LIMIT=24] -->
+    <string name="kongi_room_go_back">Go back</string>
+</resources>
