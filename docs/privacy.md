@@ -8,9 +8,9 @@ lang: en
 
 [한국어](../ko/privacy/)
 
-Effective December 20, 2026
+Effective December 22, 2026
 
-Kongi is a habit app for Android phones and Wear OS, made by MinGyu Son, an individual developer. This policy explains what Kongi stores and where, when it sends anything off your device, and how you can delete it.
+Kongi is a habit app for Android phones and Wear OS, made by Debugyu (MinGyu Son), an individual developer. This policy explains what Kongi stores and where, when it sends anything off your device, and how you can delete it.
 
 ## Summary
 
@@ -24,7 +24,7 @@ Kongi is a habit app for Android phones and Wear OS, made by MinGyu Son, an indi
 | Data | When | Why | How long it is kept |
 |---|---|---|---|
 | Google account details: name, email address, profile photo address, Firebase user ID | When you sign in with Google | To know who is signed in and to tie the backup to that account | Until you delete the account |
-| Backup: habits (name, icon, days of the week, daily goal, reminder time, when it was created), the count for each day, and Kongi (name, the day you brought it home, the day it first reached each stage) | When you sign in, and whenever a habit or record changes while you are signed in | So you can keep going on a new phone or after reinstalling | Until you delete your account or all data |
+| Backup: habits (name, icon, days of the week, daily goal, reminder time, whether it is archived, when it was created), the count for each day, and Kongi (name, the day you brought it home, the day it first reached each stage) | When you sign in, and whenever a habit or record changes while you are signed in | So you can keep going on a new phone or after reinstalling | Until you delete your account or all data |
 | IP address at sign-in | When you sign in with Google | Firebase uses it to stop abuse and fraudulent sign-ins | A few weeks |
 | Crash reports: where in the code the crash happened, device model, OS version, app version, the device's technical state at the time (memory, storage and so on), Crashlytics installation ID, and the error log the app keeps | When the app crashes, unless you turned crash reports off | To find and fix the crash | 90 days |
 | Install details: Firebase installation ID, app version, the device's language and country settings, time zone, OS version | When you open the app | To switch backup off remotely for a while if the server has a problem | Until the developer deletes them |
@@ -99,7 +99,7 @@ Anyone can use Kongi, whatever their age. Signing in with Google and backing up 
 
 ## 9. Contact
 
-- Name: MinGyu Son
+- Name: Debugyu (MinGyu Son)
 - Email: [debugyu.dev@gmail.com](mailto:debugyu.dev@gmail.com)
 
 ## 10. Changes to this policy
