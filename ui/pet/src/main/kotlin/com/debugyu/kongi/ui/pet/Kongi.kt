@@ -27,7 +27,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.pixelart.PixelSprite
-import com.debugyu.kongi.core.pixelart.SpriteSheet
 import com.debugyu.kongi.core.pixelart.play
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
@@ -53,12 +52,9 @@ fun Kongi(
     feedings: Int = 0,
     contentDescription: String? = kongiDescription(stage, mood),
 ) {
-    val sheet = remember(stage, mood) {
-        SpriteSheet.of(frames = KongiFrames.of(stage, mood), palette = KongiArt.palette)
-    }
     val frame by rememberKongiFrame(mood = mood, feedings = feedings)
     PixelSprite(
-        sheet = sheet,
+        sheet = KongiSheets.of(stage, mood),
         artPixelSize = artPixelSize,
         contentDescription = contentDescription,
         modifier = modifier,

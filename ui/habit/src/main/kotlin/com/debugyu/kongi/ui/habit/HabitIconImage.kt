@@ -17,7 +17,6 @@
 package com.debugyu.kongi.ui.habit
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -40,16 +39,19 @@ fun HabitIconImage(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
 ) {
-    val sheet = remember(icon) {
-        SpriteSheet.of(frames = listOf(HabitIconArt.of(icon)), palette = HabitIconArt.palette)
-    }
     PixelSprite(
-        sheet = sheet,
+        sheet = IconSheets.getValue(icon).value,
         artPixelSize = artPixelSize,
         contentDescription = contentDescription,
         modifier = modifier,
     )
 }
+
+/** Each icon's picture, drawn the first time a row shows it and then shared by every row. */
+private val IconSheets: Map<HabitIcon, Lazy<SpriteSheet>> =
+    HabitIcon.entries.associateWith { icon ->
+        lazy { SpriteSheet.of(listOf(HabitIconArt.of(icon)), HabitIconArt.palette) }
+    }
 
 @Preview
 @Composable

@@ -94,6 +94,8 @@ dependencies {
     implementation(projects.feature.onboarding.impl)
     implementation(projects.feature.settings.impl)
     implementation(projects.feature.today.impl)
+    // Kongi's pictures are drawn at startup, before a screen asks for them.
+    implementation(projects.ui.pet)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     // Installs the Baseline Profile on devices where the Play Store does not, such as sideloads.
@@ -106,6 +108,7 @@ dependencies {
     // The activity the compose rule launches in device tests; debug only, never in a release.
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(projects.domain.habit.testing)
     testImplementation(projects.domain.pet.testing)
     testImplementation(projects.domain.settings.testing)
 
