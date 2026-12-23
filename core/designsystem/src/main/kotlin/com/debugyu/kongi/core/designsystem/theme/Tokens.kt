@@ -17,11 +17,11 @@
 package com.debugyu.kongi.core.designsystem.theme
 
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.debugyu.kongi.core.pixelart.SteppedEasing
 
 /**
  * One pixel of the UI's pixel art: the width of a border and of a corner stair. It is drawn as
@@ -48,8 +48,8 @@ data class Spacing(
 )
 
 /**
- * Durations in milliseconds and easings. Movement is cut into a few steps, like a sprite at a
- * low frame rate, rather than gliding.
+ * Durations in milliseconds and easings. The interface itself moves on every frame the display
+ * draws; only the pictures in it, such as Kongi, play at a sprite's low frame rate.
  */
 @Immutable
 data class Motion(
@@ -58,9 +58,9 @@ data class Motion(
     /** Returning a control to its size when released. */
     val pressOut: Int = 120,
     /** Moving between screens, or showing and hiding a part of one. */
-    val transition: Int = 200,
-    /** Easing for UI movement: four even jumps. */
-    val steppedEasing: Easing = SteppedEasing(steps = 4),
+    val transition: Int = 250,
+    /** Easing for UI movement: sets off quickly and settles gently. */
+    val easing: Easing = FastOutSlowInEasing,
     /** Frame rate of looping sprite animations, such as Kongi idling. */
     val spriteFramesPerSecond: Int = 8,
 )

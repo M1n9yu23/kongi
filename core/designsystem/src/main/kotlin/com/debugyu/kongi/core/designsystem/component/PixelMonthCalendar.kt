@@ -54,6 +54,7 @@ import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.pixelart.PixelScale
 import com.debugyu.kongi.core.pixelart.SteppedFrame
+import com.debugyu.kongi.core.pixelart.drawRects
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -153,6 +154,11 @@ private fun DayGrid(
     locale: Locale,
 ) {
     val unit = AppTheme.spacing.uiPixel
+    // Looked up once for the whole month: the system's pattern lookup is slow for each day.
+    val dayFormat = remember(locale) {
+        val pattern = DateFormat.getBestDateTimePattern(locale, DAY_SKELETON)
+        DateTimeFormatter.ofPattern(pattern, locale)
+    }
     val leading = (month.atDay(1).dayOfWeek.value - firstDayOfWeek.value + DAYS_IN_WEEK) %
         DAYS_IN_WEEK
     Layout(
@@ -164,7 +170,7 @@ private fun DayGrid(
             }
             marks.forEachIndexed { index, mark ->
                 val date = month.atDay(index + 1)
-                DayCell(date = date, mark = mark, isToday = date == today, locale = locale)
+                DayCell(date = date, mark = mark, isToday = date == today, format = dayFormat)
             }
         },
     ) { measurables, constraints ->
@@ -212,13 +218,15 @@ private fun WeekdayLabel(day: DayOfWeek, style: TextStyle, locale: Locale) {
 }
 
 @Composable
-private fun DayCell(date: LocalDate, mark: PixelCalendarMark, isToday: Boolean, locale: Locale) {
+private fun DayCell(
+    date: LocalDate,
+    mark: PixelCalendarMark,
+    isToday: Boolean,
+    format: DateTimeFormatter,
+) {
     val scheme = AppTheme.colorScheme
     val unit = AppTheme.spacing.uiPixel
-    val dateText = remember(date, locale) {
-        val pattern = DateFormat.getBestDateTimePattern(locale, DAY_SKELETON)
-        DateTimeFormatter.ofPattern(pattern, locale).format(date)
-    }
+    val dateText = remember(date, format) { format.format(date) }
     val dayText = if (isToday) stringResource(R.string.calendar_today, dateText) else dateText
     val markText = markLabel(mark)
     val description =
@@ -232,7 +240,7 @@ private fun DayCell(date: LocalDate, mark: PixelCalendarMark, isToday: Boolean, 
                 if (isToday) {
                     val unitPx = PixelScale.unitPx(unit, this)
                     val steps = CalendarTokens.TODAY_FRAME_STEPS
-                    drawPath(SteppedFrame.border(size, steps, unitPx), scheme.primary)
+                    drawRects(SteppedFrame.border(size, steps, unitPx), scheme.primary)
                 }
             }
             .padding(vertical = unit * CalendarTokens.CELL_PADDING_UNITS),
@@ -292,8 +300,8 @@ private fun DrawScope.drawMark(
     val steps = CalendarTokens.MARK_STEPS
     when (mark) {
         PixelCalendarMark.DONE -> {
-            drawPath(SteppedFrame.inside(size, steps, unitPx), fill)
-            drawPath(SteppedFrame.border(size, steps, unitPx), line)
+            drawRects(SteppedFrame.inside(size, steps, unitPx), fill)
+            drawRects(SteppedFrame.border(size, steps, unitPx), line)
         }
 
         PixelCalendarMark.PARTLY_DONE -> {
@@ -304,10 +312,10 @@ private fun DrawScope.drawMark(
                 topLeft = Offset(u, u * (1 + empty)),
                 size = Size(u * inner, u * (inner / 2)),
             )
-            drawPath(SteppedFrame.border(size, steps, unitPx), line)
+            drawRects(SteppedFrame.border(size, steps, unitPx), line)
         }
 
-        PixelCalendarMark.MISSED -> drawPath(SteppedFrame.border(size, steps, unitPx), line)
+        PixelCalendarMark.MISSED -> drawRects(SteppedFrame.border(size, steps, unitPx), line)
 
         PixelCalendarMark.PLANNED -> {
             // Every other cell of the border, leaving out the cut corners.

@@ -30,7 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,6 +39,7 @@ import com.debugyu.kongi.core.designsystem.interaction.rememberHapticToggle
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.pixelart.PixelScale
 import com.debugyu.kongi.core.pixelart.SteppedFrame
+import com.debugyu.kongi.core.pixelart.drawRects
 
 /**
  * A box to tick, such as a habit done today. Ticked, it fills with colour and shows a check mark
@@ -88,22 +89,20 @@ fun PixelCheckbox(
                 val unitPx = PixelScale.unitPx(shape.unit, this)
                 val border = SteppedFrame.border(size, shape.steps, unitPx)
                 val inside = SteppedFrame.inside(size, shape.steps, unitPx)
-                val checkMark = checkMarkPath(unitPx)
+                val checkMark = checkMarkRects(unitPx)
                 onDrawBehind {
-                    drawPath(inside, fill)
-                    drawPath(border, frame)
-                    if (checked) drawPath(checkMark, mark)
+                    drawRects(inside, fill)
+                    drawRects(border, frame)
+                    if (checked) drawRects(checkMark, mark)
                 }
             },
     )
 }
 
-/** The check mark's cells, a path of one square per cell of [CheckboxTokens.CheckMark]. */
-private fun checkMarkPath(unitPx: Int): Path = Path().apply {
+/** Returns the check mark's cells, one square per cell of [CheckboxTokens.CheckMarkCells]. */
+private fun checkMarkRects(unitPx: Int): List<Rect> {
     val u = unitPx.toFloat()
-    CheckboxTokens.CheckMarkCells.forEach { cell ->
-        addRect(Rect(Offset(cell.x * u, cell.y * u), Offset((cell.x + 1) * u, (cell.y + 1) * u)))
-    }
+    return CheckboxTokens.CheckMarkCells.map { cell -> Rect(cell * u, Size(u, u)) }
 }
 
 private object CheckboxTokens {

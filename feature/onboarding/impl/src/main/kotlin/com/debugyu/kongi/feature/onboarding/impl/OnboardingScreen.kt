@@ -170,7 +170,7 @@ private fun OnboardingPages(
         targetState = state.step,
         modifier = modifier,
         transitionSpec = {
-            val spec = tween<IntOffset>(motion.transition, easing = motion.steppedEasing)
+            val spec = tween<IntOffset>(motion.transition, easing = motion.easing)
             slideIntoContainer(SlideDirection.Start, spec) togetherWith
                 slideOutOfContainer(SlideDirection.Start, spec)
         },

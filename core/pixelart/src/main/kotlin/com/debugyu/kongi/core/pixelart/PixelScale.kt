@@ -54,15 +54,6 @@ object PixelScale {
     }
 
     /**
-     * Rounds [px] to the nearest multiple of [unitPx], so that something moving across the
-     * screen advances one whole art pixel at a time instead of gliding between them.
-     */
-    fun snap(px: Float, unitPx: Int): Int {
-        require(unitPx > 0) { "A unit is at least 1 px" }
-        return (px / unitPx).roundToInt() * unitPx
-    }
-
-    /**
      * Returns how many of [widthPx] device pixels a bar fills for [progress], from 0 to 1: a
      * whole number of [unitPx] cells, or all of [widthPx] when done. Anything started fills at
      * least one cell and anything unfinished leaves at least one empty, so the bar never rounds a

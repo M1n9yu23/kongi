@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystemwear.theme.WearAppTheme
 import com.debugyu.kongi.core.pixelart.PixelScale
 import com.debugyu.kongi.core.pixelart.SteppedFrame
+import com.debugyu.kongi.core.pixelart.drawRects
 
 private object WearProgressBarTokens {
     /** The watch's UI pixel, the grid its stepped corners and pixel font sit on. */
@@ -80,7 +81,7 @@ fun WearProgressBar(progress: Float, modifier: Modifier = Modifier) {
                 val insideWidth = (size.width - 2 * u).toInt()
                 val filled = PixelScale.fillPx(clamped, insideWidth, unitPx).toFloat()
                 onDrawBehind {
-                    drawPath(inside, scheme.surfaceContainer)
+                    drawRects(inside, scheme.surfaceContainer)
                     if (filled > 0f) {
                         drawRect(
                             color = scheme.secondary,
@@ -88,7 +89,7 @@ fun WearProgressBar(progress: Float, modifier: Modifier = Modifier) {
                             size = Size(filled, size.height - 2 * u),
                         )
                     }
-                    drawPath(border, scheme.outline)
+                    drawRects(border, scheme.outline)
                 }
             },
     )

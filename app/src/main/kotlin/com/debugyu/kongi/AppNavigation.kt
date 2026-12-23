@@ -19,6 +19,8 @@ package com.debugyu.kongi
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
@@ -44,8 +46,9 @@ import com.debugyu.kongi.feature.today.api.TodayRoute
  * A fresh start opens [startDestination]; after a process death the saved back stack comes back
  * instead. Each screen comes from [entryInstallers], the set the screen modules contribute. Every entry gets
  * its own saved state and its own ViewModels, which are cleared when the entry leaves the stack.
- * A new screen slides in from the end in steps, and going back, by button or by the predictive back
- * gesture, slides it out again. Back on the first screen is left to the system, which closes the app.
+ * A new screen slides in from the end, and going back slides it out again; with the predictive back
+ * gesture it stays under the finger. Back on the first screen is left to the system, which closes
+ * the app.
  */
 @Composable
 internal fun AppNavigation(
@@ -70,8 +73,9 @@ internal fun AppNavigation(
             rememberViewModelStoreNavEntryDecorator(),
         ),
         transitionSpec = { forwardTransition(motion) },
-        popTransitionSpec = { backTransition(motion) },
-        predictivePopTransitionSpec = { backTransition(motion) },
+        popTransitionSpec = { backTransition(motion, motion.easing) },
+        // The gesture sets the pace, so the screen has to move in proportion to it.
+        predictivePopTransitionSpec = { backTransition(motion, LinearEasing) },
         entryProvider = remember(entryInstallers, navigator) {
             entryProvider {
                 entryInstallers.forEach { installer ->
@@ -86,7 +90,7 @@ internal fun AppNavigation(
 private fun AnimatedContentTransitionScope<Scene<NavKey>>.forwardTransition(
     motion: Motion,
 ): ContentTransform {
-    val spec = tween<IntOffset>(durationMillis = motion.transition, easing = motion.steppedEasing)
+    val spec = tween<IntOffset>(durationMillis = motion.transition, easing = motion.easing)
     return slideIntoContainer(SlideDirection.Start, spec) togetherWith
         slideOutOfContainer(SlideDirection.Start, spec) { fullWidth ->
             fullWidth /
@@ -97,8 +101,9 @@ private fun AnimatedContentTransitionScope<Scene<NavKey>>.forwardTransition(
 /** The top screen leaves towards the end, uncovering the one below, which is drawn underneath. */
 private fun AnimatedContentTransitionScope<Scene<NavKey>>.backTransition(
     motion: Motion,
+    easing: Easing,
 ): ContentTransform {
-    val spec = tween<IntOffset>(durationMillis = motion.transition, easing = motion.steppedEasing)
+    val spec = tween<IntOffset>(durationMillis = motion.transition, easing = easing)
     return ContentTransform(
         targetContentEnter = slideIntoContainer(SlideDirection.End, spec) { fullWidth ->
             fullWidth / Tokens.BEHIND_SHIFT_DIVISOR
@@ -109,7 +114,7 @@ private fun AnimatedContentTransitionScope<Scene<NavKey>>.backTransition(
 }
 
 private object Tokens {
-    /** The screen underneath moves a quarter of the width, one step of the stepped easing. */
+    /** The screen underneath moves a quarter of the width. */
     const val BEHIND_SHIFT_DIVISOR = 4
 
     const val BELOW = -1f

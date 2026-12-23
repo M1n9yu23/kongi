@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.offset
 import com.debugyu.kongi.core.pixelart.PixelScale
 import com.debugyu.kongi.core.pixelart.SteppedCornerShape
 import com.debugyu.kongi.core.pixelart.SteppedFrame
+import com.debugyu.kongi.core.pixelart.drawRects
 
 /**
  * Paints the box in [face] with a one UI pixel border in [line], both cut to [shape]'s stairs.
@@ -39,8 +40,8 @@ internal fun Modifier.pixelFrame(shape: SteppedCornerShape, face: Color, line: C
         val border = SteppedFrame.border(size, shape.steps, unitPx)
         val inside = SteppedFrame.inside(size, shape.steps, unitPx)
         onDrawBehind {
-            drawPath(inside, face)
-            drawPath(border, line)
+            drawRects(inside, face)
+            drawRects(border, line)
         }
     }
 
@@ -58,7 +59,7 @@ internal fun Modifier.pixelLedge(shape: SteppedCornerShape, line: Color): Modifi
         unitPx = unitPx,
         topLeft = Offset(0f, unitPx.toFloat()),
     )
-    onDrawBehind { drawPath(ledge, line) }
+    onDrawBehind { drawRects(ledge, line) }
 }.layout { measurable, constraints ->
     val unitPx = PixelScale.unitPx(shape.unit, this)
     val placeable = measurable.measure(constraints.offset(vertical = -unitPx))

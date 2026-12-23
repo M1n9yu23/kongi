@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.pixelart.PixelScale
 import com.debugyu.kongi.core.pixelart.SteppedFrame
+import com.debugyu.kongi.core.pixelart.drawRects
 
 /**
  * How much of something is done, such as today's habits, as a framed bar that fills from the
@@ -60,7 +61,7 @@ fun PixelProgressBar(progress: Float, modifier: Modifier = Modifier) {
                 val insideWidth = (size.width - 2 * u).toInt()
                 val filled = PixelScale.fillPx(clamped, insideWidth, unitPx).toFloat()
                 onDrawBehind {
-                    drawPath(inside, scheme.surface)
+                    drawRects(inside, scheme.surface)
                     if (filled > 0f) {
                         drawRect(
                             color = scheme.secondary,
@@ -68,7 +69,7 @@ fun PixelProgressBar(progress: Float, modifier: Modifier = Modifier) {
                             size = Size(filled, size.height - 2 * u),
                         )
                     }
-                    drawPath(border, scheme.outline)
+                    drawRects(border, scheme.outline)
                 }
             },
     )

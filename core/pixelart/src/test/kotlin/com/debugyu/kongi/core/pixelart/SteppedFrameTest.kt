@@ -17,9 +17,11 @@
 package com.debugyu.kongi.core.pixelart
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import org.junit.jupiter.api.Test
@@ -66,5 +68,64 @@ class SteppedFrameTest {
         assertThat(
             inner.take(3),
         ).containsExactly(Offset(5f, 10f), Offset(10f, 10f), Offset(10f, 5f))
+    }
+
+    @Test
+    fun border_twoSteps_isOneUnitThinAlongTheStairs() {
+        val drawn = paint(SteppedFrame.border(Size(8f, 6f), steps = 2, unitPx = 1))
+
+        assertThat(drawn).containsExactly(
+            "..####..",
+            ".#....#.",
+            "#......#",
+            "#......#",
+            ".#....#.",
+            "..####..",
+        )
+    }
+
+    @Test
+    fun fill_isTheBorderAndTheInsideWithoutOverlap() {
+        for (steps in 0..3) {
+            for (height in 1..9) {
+                val size = Size(12f, height.toFloat())
+                val parts = SteppedFrame.border(size, steps, unitPx = 1) +
+                    SteppedFrame.inside(size, steps, unitPx = 1)
+
+                assertThat(
+                    paint(parts),
+                ).isEqualTo(paint(SteppedFrame.fill(size, steps, unitPx = 1)))
+            }
+        }
+    }
+
+    @Test
+    fun fill_topLeft_movesEveryRectangle() {
+        val moved = SteppedFrame.fill(Size(20f, 20f), steps = 1, unitPx = 5, Offset(3f, 7f))
+
+        assertThat(moved.first()).isEqualTo(Rect(8f, 7f, 18f, 12f))
+    }
+
+    @Test
+    fun fill_noSpace_isEmpty() {
+        assertThat(SteppedFrame.fill(Size.Zero, steps = 2, unitPx = 5)).isEmpty()
+    }
+
+    /** Draws [rects] on a grid of whole pixels, failing where two of them overlap. */
+    private fun paint(rects: List<Rect>): List<String> {
+        val width = rects.maxOf { it.right }.toInt()
+        val height = rects.maxOf { it.bottom }.toInt()
+        return List(height) { y ->
+            List(width) { x ->
+                val covering = rects.count { it.contains(Offset(x + HALF, y + HALF)) }
+                check(covering <= 1) { "$covering rectangles cover ($x, $y)" }
+                if (covering == 1) '#' else '.'
+            }.joinToString("")
+        }
+    }
+
+    private companion object {
+        /** From a pixel's corner to its middle. */
+        const val HALF = 0.5f
     }
 }

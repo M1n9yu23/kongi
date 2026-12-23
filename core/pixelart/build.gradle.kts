@@ -19,8 +19,7 @@ plugins {
 }
 
 dependencies {
-    // Public signatures name Modifier, Dp, Color and ImageBitmap (compose-ui re-exports the
-    // graphics and unit artifacts) and Easing (animation-core).
-    api(libs.androidx.compose.animation.core)
+    // Public signatures name Modifier, Dp, Color and Rect (compose-ui re-exports the graphics,
+    // geometry and unit artifacts).
     api(libs.androidx.compose.ui)
 }

@@ -24,25 +24,33 @@ class PixelSwitchTest {
 
     @Test
     fun knob_off_sitsOneUnitInsideTheLeftBorder() {
-        assertThat(switchKnobLeftUnits(0f)).isEqualTo(SwitchTokens.KNOB_INSET_UNITS)
+        assertThat(switchKnobLeftPx(0f, UNIT_PX))
+            .isEqualTo(SwitchTokens.KNOB_INSET_UNITS * UNIT_PX)
     }
 
     @Test
     fun knob_on_sitsOneUnitInsideTheRightBorder() {
-        val right = switchKnobLeftUnits(1f) + SwitchTokens.KNOB_UNITS
+        val right = switchKnobLeftPx(1f, UNIT_PX) + SwitchTokens.KNOB_UNITS * UNIT_PX
 
-        assertThat(right).isEqualTo(SwitchTokens.WIDTH_UNITS - SwitchTokens.KNOB_INSET_UNITS)
+        assertThat(right)
+            .isEqualTo((SwitchTokens.WIDTH_UNITS - SwitchTokens.KNOB_INSET_UNITS) * UNIT_PX)
     }
 
     @Test
-    fun knob_midway_standsOnAWholeUnit() {
-        // A quarter of 8 units of travel is 2 units.
-        assertThat(switchKnobLeftUnits(0.25f)).isEqualTo(SwitchTokens.KNOB_INSET_UNITS + 2)
+    fun knob_midway_standsOnTheNearestDevicePixel() {
+        // 0.33 of 8 units of travel is 13.2 px, between two and three whole units.
+        assertThat(switchKnobLeftPx(0.33f, UNIT_PX))
+            .isEqualTo(SwitchTokens.KNOB_INSET_UNITS * UNIT_PX + 13)
     }
 
     @Test
     fun knob_outOfRange_staysOnTheTrack() {
-        assertThat(switchKnobLeftUnits(-1f)).isEqualTo(switchKnobLeftUnits(0f))
-        assertThat(switchKnobLeftUnits(2f)).isEqualTo(switchKnobLeftUnits(1f))
+        assertThat(switchKnobLeftPx(-1f, UNIT_PX)).isEqualTo(switchKnobLeftPx(0f, UNIT_PX))
+        assertThat(switchKnobLeftPx(2f, UNIT_PX)).isEqualTo(switchKnobLeftPx(1f, UNIT_PX))
+    }
+
+    private companion object {
+        /** A UI pixel on a Pixel 6a. */
+        const val UNIT_PX = 5
     }
 }

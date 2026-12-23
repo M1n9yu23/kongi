@@ -28,13 +28,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.pixelart.PixelScale
+import kotlin.math.roundToInt
 
 /**
  * Returns how far a control is pushed in while [interactionSource] reports a press, from 0 at rest
  * to 1 when fully pushed.
  *
- * It moves in the theme's stepped easing, over the `pressIn` duration going down and the longer
- * `pressOut` coming back, so a quick tap still shows. With system animations off it jumps. The value is
+ * It moves in the theme's easing, over the `pressIn` duration going down and the longer `pressOut`
+ * coming back, so a quick tap still shows. With system animations off it jumps. The value is
  * read through the returned lambda, in the layout phase of [pressOffset], so pressing does not
  * recompose the control.
  */
@@ -46,7 +47,7 @@ internal fun rememberPressDepth(interactionSource: InteractionSource): () -> Flo
         targetValue = if (pressed) 1f else 0f,
         animationSpec = tween(
             durationMillis = if (pressed) motion.pressIn else motion.pressOut,
-            easing = motion.steppedEasing,
+            easing = motion.easing,
         ),
         label = "pressDepth",
     )
@@ -54,11 +55,11 @@ internal fun rememberPressDepth(interactionSource: InteractionSource): () -> Flo
 }
 
 /**
- * Moves the content down by [depth] times [travel], in whole steps of [travel] rounded down to
- * device pixels. A control pushes in by one UI pixel instead of shrinking: shrinking by a few
- * percent puts its border between device pixels and blurs it.
+ * Moves the content down by [depth] times [travel], where [travel] is rounded down to device pixels
+ * and the content always stands on a whole one. A control pushes in by one UI pixel instead of
+ * shrinking: shrinking by a few percent puts its border between device pixels and blurs it.
  */
 internal fun Modifier.pressOffset(depth: () -> Float, travel: Dp): Modifier = offset {
     val unitPx = PixelScale.unitPx(travel, this)
-    IntOffset(x = 0, y = PixelScale.snap(depth() * unitPx, unitPx))
+    IntOffset(x = 0, y = (depth() * unitPx).roundToInt())
 }

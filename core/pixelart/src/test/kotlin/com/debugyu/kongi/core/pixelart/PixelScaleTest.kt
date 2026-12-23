@@ -84,23 +84,6 @@ class PixelScaleTest {
             .isInstanceOf<IllegalArgumentException>()
     }
 
-    @ParameterizedTest(name = "{0} px snaps to {2} with a {1} px unit")
-    @CsvSource(
-        "0.0, 5, 0",
-        "2.4, 5, 0",
-        "2.6, 5, 5",
-        "12.4, 5, 10",
-        "-7.6, 5, -10",
-    )
-    fun snap_roundsToNearestUnit(px: Float, unitPx: Int, expected: Int) {
-        assertThat(PixelScale.snap(px, unitPx)).isEqualTo(expected)
-    }
-
-    @Test
-    fun snap_zeroUnit_throws() {
-        assertFailure { PixelScale.snap(1f, 0) }.isInstanceOf<IllegalArgumentException>()
-    }
-
     @Test
     fun fillPx_zero_isEmpty() {
         assertThat(PixelScale.fillPx(progress = 0f, widthPx = 100, unitPx = 5)).isEqualTo(0)

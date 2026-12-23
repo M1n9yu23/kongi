@@ -48,8 +48,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Shows the message [hostState] holds as a panel in the inverse colours, for the `snackbarHost`
- * slot of a `Scaffold`. It slides up in the stepped screen transition and back down when it
- * times out or is dismissed.
+ * slot of a `Scaffold`. It slides up and back down when it times out or is dismissed.
  *
  * A message stays as long as its `SnackbarDuration` asks, longer when the user's accessibility
  * settings ask for more time to read, and screen readers announce it without interrupting. Only
@@ -71,7 +70,7 @@ fun PixelSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifie
         targetState = current,
         modifier = modifier,
         transitionSpec = {
-            val spec = tween<IntOffset>(motion.transition, easing = motion.steppedEasing)
+            val spec = tween<IntOffset>(motion.transition, easing = motion.easing)
             (slideInVertically(spec) { it } togetherWith slideOutVertically(spec) { it })
                 .using(SizeTransform(clip = false) { _, _ -> snap() })
         },

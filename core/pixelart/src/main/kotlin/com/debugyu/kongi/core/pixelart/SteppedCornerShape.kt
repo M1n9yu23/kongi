@@ -70,7 +70,7 @@ class SteppedCornerShape(val steps: Int, val unit: Dp) : Shape {
  */
 internal fun steppedCornerOutline(size: Size, steps: Int, unitPx: Int): List<Offset> {
     val u = unitPx.toFloat()
-    val fitting = minOf(steps, (minOf(size.width, size.height) / (2 * u)).toInt())
+    val fitting = fittingSteps(size, steps, unitPx)
     val w = size.width
     val h = size.height
     if (fitting <= 0) return listOf(Offset(0f, 0f), Offset(w, 0f), Offset(w, h), Offset(0f, h))
@@ -90,7 +90,11 @@ internal fun steppedCornerOutline(size: Size, steps: Int, unitPx: Int): List<Off
         topLeft.asReversed().map { Offset(it.x, h - it.y) }
 }
 
-internal fun List<Offset>.toClosedPath(): Path = Path().apply {
+/** Returns how many of [steps] stairs of [unitPx] fit on every corner of a [size] box. */
+internal fun fittingSteps(size: Size, steps: Int, unitPx: Int): Int =
+    minOf(steps, (minOf(size.width, size.height) / (2f * unitPx)).toInt())
+
+private fun List<Offset>.toClosedPath(): Path = Path().apply {
     moveTo(first().x, first().y)
     for (point in drop(1)) lineTo(point.x, point.y)
     close()

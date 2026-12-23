@@ -45,6 +45,7 @@ import com.debugyu.kongi.core.designsystem.interaction.rememberHapticToggle
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.pixelart.PixelScale
 import com.debugyu.kongi.core.pixelart.SteppedFrame
+import com.debugyu.kongi.core.pixelart.drawRects
 import kotlin.math.roundToInt
 
 /**
@@ -52,9 +53,10 @@ import kotlin.math.roundToInt
  * off and on the right, over the primary colour, when on; the position tells the state, not only
  * the colour.
  *
- * The knob crosses in the theme's stepped easing, one whole UI pixel at a time, and jumps when
- * system animations are off. Plays the toggle on or toggle off haptic for the new value. A switch
- * needs a label, so usually the whole setting row toggles with `Modifier.toggleable` and
+ * The knob glides across in the theme's easing and jumps when system animations are off. Plays the
+ * toggle on or toggle off haptic for the new value.
+ *
+ * A switch needs a label, so usually the whole setting row toggles with `Modifier.toggleable` and
  * `Role.Switch`, and passes a null [onCheckedChange]: the switch then only draws, and the row owns
  * the touch target, the semantics and the haptic. With a callback, the switch takes at least a
  * 48 dp touch target itself and is announced as a switch that says its new state when it changes;
@@ -91,7 +93,7 @@ fun PixelSwitch(
     }
     val position = animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = tween(durationMillis = motion.transition, easing = motion.steppedEasing),
+        animationSpec = tween(durationMillis = motion.transition, easing = motion.easing),
         label = "switchKnob",
     )
     // Disabled, the knob keeps a readable colour so its position still tells on from off.
@@ -116,15 +118,15 @@ fun PixelSwitch(
                 val border = SteppedFrame.border(size, shape.steps, unitPx)
                 val inside = SteppedFrame.inside(size, shape.steps, unitPx)
                 val knobSide = SwitchTokens.KNOB_UNITS * u
-                val knobPath = SteppedFrame.fill(Size(knobSide, knobSide), shape.steps, unitPx)
+                val knobRects = SteppedFrame.fill(Size(knobSide, knobSide), shape.steps, unitPx)
                 onDrawBehind {
-                    drawPath(inside, track)
-                    drawPath(border, frame)
+                    drawRects(inside, track)
+                    drawRects(border, frame)
                     translate(
-                        left = switchKnobLeftUnits(position.value) * u,
+                        left = switchKnobLeftPx(position.value, unitPx).toFloat(),
                         top = SwitchTokens.KNOB_INSET_UNITS * u,
                     ) {
-                        drawPath(knobPath, knob)
+                        drawRects(knobRects, knob)
                     }
                 }
             },
@@ -144,11 +146,12 @@ internal fun switchStateDescription(checked: Boolean): String =
     stringResource(if (checked) R.string.switch_state_on else R.string.switch_state_off)
 
 /**
- * Returns the knob's left edge in UI pixels for [position], from 0 (off) to 1 (on), rounded to
- * whole UI pixels so the knob never stands between two.
+ * Returns the knob's left edge in device pixels for [position], from 0 (off) to 1 (on), with UI
+ * pixels of [unitPx]. Always a whole device pixel, so the knob's edges stay sharp as it moves.
  */
-internal fun switchKnobLeftUnits(position: Float): Int = SwitchTokens.KNOB_INSET_UNITS +
-    (position.coerceIn(0f, 1f) * SwitchTokens.KNOB_TRAVEL_UNITS).roundToInt()
+internal fun switchKnobLeftPx(position: Float, unitPx: Int): Int =
+    SwitchTokens.KNOB_INSET_UNITS * unitPx +
+        (position.coerceIn(0f, 1f) * SwitchTokens.KNOB_TRAVEL_UNITS * unitPx).roundToInt()
 
 internal object SwitchTokens {
     /** The track, border included. */
