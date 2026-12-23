@@ -65,6 +65,7 @@ import com.debugyu.kongi.core.designsystem.component.PixelSwitchRow
 import com.debugyu.kongi.core.designsystem.component.PixelTextField
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
 import com.debugyu.kongi.core.designsystem.component.PrimaryActionButton
+import com.debugyu.kongi.core.designsystem.component.ScreenLoading
 import com.debugyu.kongi.core.designsystem.component.SecondaryActionButton
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
@@ -236,7 +237,7 @@ internal fun HabitEditScreen(
             },
         )
         when (state.content) {
-            HabitEditContent.LOADING -> Unit
+            HabitEditContent.LOADING -> ScreenLoading()
 
             HabitEditContent.FORM -> HabitForm(state, name, onAction)
 

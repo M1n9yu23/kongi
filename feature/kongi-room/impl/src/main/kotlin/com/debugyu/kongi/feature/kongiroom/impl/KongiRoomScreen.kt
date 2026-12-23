@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.debugyu.kongi.core.designsystem.component.PixelEmptyState
 import com.debugyu.kongi.core.designsystem.component.PixelIconButton
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
+import com.debugyu.kongi.core.designsystem.component.ScreenLoading
 import com.debugyu.kongi.core.designsystem.component.SecondaryActionButton
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
@@ -93,7 +94,7 @@ internal fun KongiRoomScreen(
             },
         )
         when (state.content) {
-            KongiRoomContent.LOADING -> Unit
+            KongiRoomContent.LOADING -> ScreenLoading()
 
             KongiRoomContent.READY -> state.growth?.let { Room(state, it) }
 

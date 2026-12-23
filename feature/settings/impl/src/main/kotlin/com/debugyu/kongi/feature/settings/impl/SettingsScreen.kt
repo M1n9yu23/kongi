@@ -62,6 +62,7 @@ import com.debugyu.kongi.core.designsystem.component.PixelIconButton
 import com.debugyu.kongi.core.designsystem.component.PixelSnackbarHost
 import com.debugyu.kongi.core.designsystem.component.PixelSwitchRow
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
+import com.debugyu.kongi.core.designsystem.component.ScreenLoading
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.permissions.Permission
@@ -213,7 +214,9 @@ internal fun SettingsScreen(
                 )
             },
         )
-        if (!state.isLoading) {
+        if (state.isLoading) {
+            ScreenLoading()
+        } else {
             Settings(state = state, versionName = versionName, onAction = onAction)
         }
     }

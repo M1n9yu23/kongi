@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.debugyu.kongi.core.designsystem.component.PixelEmptyState
 import com.debugyu.kongi.core.designsystem.component.PixelIconButton
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
+import com.debugyu.kongi.core.designsystem.component.ScreenLoading
 import com.debugyu.kongi.core.designsystem.component.SecondaryActionButton
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
@@ -93,7 +94,7 @@ internal fun LicensesScreen(
             },
         )
         when (state.content) {
-            LicensesContent.LOADING -> Unit
+            LicensesContent.LOADING -> ScreenLoading()
 
             LicensesContent.READY -> NoticeList(state, onAction)
 

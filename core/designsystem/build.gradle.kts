@@ -26,4 +26,6 @@ dependencies {
     api(projects.core.pixelart)
     // The confirm dialog sets its window's status bar icon colour.
     implementation(libs.androidx.core.ktx)
+    // ScreenLoading marks how long a screen stands empty in system traces.
+    implementation(libs.androidx.tracing)
 }

@@ -46,6 +46,7 @@ import com.debugyu.kongi.core.designsystem.component.PixelEmptyState
 import com.debugyu.kongi.core.designsystem.component.PixelIconButton
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
 import com.debugyu.kongi.core.designsystem.component.PrimaryActionButton
+import com.debugyu.kongi.core.designsystem.component.ScreenLoading
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.habit.model.HabitIcon
@@ -128,7 +129,7 @@ internal fun HabitListScreen(
             verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
         ) {
             when (state.content) {
-                HabitListContent.LOADING -> Unit
+                HabitListContent.LOADING -> item(key = KEY_MESSAGE) { ScreenLoading() }
 
                 HabitListContent.LOAD_FAILED -> item(key = KEY_MESSAGE) {
                     PixelEmptyState(

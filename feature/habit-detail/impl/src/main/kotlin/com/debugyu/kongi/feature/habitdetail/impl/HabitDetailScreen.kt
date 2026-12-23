@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.debugyu.kongi.core.designsystem.component.PixelEmptyState
 import com.debugyu.kongi.core.designsystem.component.PixelIconButton
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
+import com.debugyu.kongi.core.designsystem.component.ScreenLoading
 import com.debugyu.kongi.core.designsystem.component.SecondaryActionButton
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
@@ -121,7 +122,7 @@ internal fun HabitDetailScreen(
             },
         )
         when (state.content) {
-            HabitDetailContent.LOADING -> Unit
+            HabitDetailContent.LOADING -> ScreenLoading()
 
             HabitDetailContent.FOUND -> if (habit != null) HabitRecord(habit, state, onAction)
 
