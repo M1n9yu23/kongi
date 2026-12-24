@@ -20,16 +20,28 @@
     <!-- Message at the bottom of the today screen when the habits or the pet could not be read from storage. [CHAR LIMIT=NONE] -->
     <string name="today_load_failed">오늘 기록을 불러오지 못했어요. 앱을 닫았다가 다시 열어 주세요.</string>
 
-    <!-- Line under the pet on the today screen while no habit due today is done yet. %1$d is the number of habits due today. [CHAR LIMIT=NONE] -->
+    <!-- Line under the date on the today screen while no habit due today is done yet. %1$d is the number of habits due today. [CHAR LIMIT=NONE] -->
     <plurals name="today_progress_none">
         <item quantity="other">오늘 지킬 습관이 <xliff:g id="count" example="3">%1$d</xliff:g>개 있어요</item>
     </plurals>
-    <!-- Line under the pet on the today screen once some habits due today are done. %1$d is how many are done, %2$d how many are due today. [CHAR LIMIT=NONE] -->
+    <!-- Line under the date on the today screen once some habits due today are done. %1$d is how many are done, %2$d how many are due today. [CHAR LIMIT=NONE] -->
     <plurals name="today_progress_some">
         <item quantity="other">오늘 습관 <xliff:g id="count" example="3">%2$d</xliff:g>개 중 <xliff:g id="done" example="2">%1$d</xliff:g>개를 지켰어요</item>
     </plurals>
-    <!-- Line under the pet on the today screen once every habit due today is done. [CHAR LIMIT=NONE] -->
+    <!-- Line under the date on the today screen once every habit due today is done. [CHAR LIMIT=NONE] -->
     <string name="today_progress_all">오늘 습관을 모두 지켰어요</string>
+
+    <!-- Tab over the picture of the pet's house on the today screen that shows the room inside it. [CHAR LIMIT=8] -->
+    <string name="today_place_cabin">방</string>
+    <!-- Tab over the picture of the pet's house on the today screen that shows the yard outside it. [CHAR LIMIT=8] -->
+    <string name="today_place_yard">마당</string>
+
+    <!-- On the today screen, beside a picture of a bamboo leaf: how many leaves the user has earned and not spent yet. [CHAR LIMIT=6] -->
+    <string name="today_leaves"><xliff:g id="count" example="128">%1$d</xliff:g></string>
+    <!-- What a screen reader says for today_leaves and the leaf beside it. [CHAR LIMIT=NONE] -->
+    <plurals name="today_leaves_description">
+        <item quantity="other">가진 대나무 잎 <xliff:g id="count" example="128">%1$d</xliff:g>장</item>
+    </plurals>
 
     <!-- Heading on the today screen when no habit is due today. [CHAR LIMIT=40] -->
     <string name="today_empty_title">오늘은 지킬 습관이 없어요</string>
@@ -38,11 +50,11 @@
 
     <!-- Button under today_empty_message that opens the form for a new habit. [CHAR LIMIT=24] -->
     <string name="today_empty_action">습관 만들기</string>
-    <!-- What a screen reader says for the gear button in the top bar of the today screen; opens the settings. [CHAR LIMIT=NONE] -->
+    <!-- What a screen reader says for the gear button beside the date on the today screen; opens the settings. [CHAR LIMIT=NONE] -->
     <string name="today_settings">설정</string>
-    <!-- What a screen reader says for the list button in the top bar of the today screen; opens the list of every habit, archived ones included. [CHAR LIMIT=NONE] -->
+    <!-- What a screen reader says for the list button beside the date on the today screen; opens the list of every habit, archived ones included. [CHAR LIMIT=NONE] -->
     <string name="today_habit_list">모든 습관</string>
-    <!-- What tapping the pet at the top of the today screen does, read by screen readers: opens the pet's room with its growth and growth journal. Avoid the pet's name: the user may have renamed it. [CHAR LIMIT=24] -->
+    <!-- What tapping the pet in its house on the today screen does, read by screen readers: opens the pet's growth and growth journal. Avoid the pet's name: the user may have renamed it. [CHAR LIMIT=24] -->
     <string name="today_open_kongi_room">성장 기록 보기</string>
 
     <!-- On a habit row of the today screen, how many times the habit is done today out of its daily target, for habits done more than once a day. %1$d is done, %2$d the target. [CHAR LIMIT=8] -->

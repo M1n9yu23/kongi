@@ -29,6 +29,8 @@ import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
+import com.debugyu.kongi.ui.house.SceneConditions
+import com.debugyu.kongi.ui.house.SceneLight
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,11 +58,13 @@ class TodayScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "+night")
-    fun habits_night() = capture(SOME_DONE)
+    fun habits_night() = capture(
+        SOME_DONE.copy(mood = KongiMood.Asleep, conditions = SceneConditions(SceneLight.Night)),
+    )
 
     @Test
     @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
-    fun habits_largeFont_scrollsUnderKongi() = capture(SOME_DONE)
+    fun habits_largeFont_wrapsBesideTheLeaves() = capture(SOME_DONE)
 
     @Test
     fun allDone_kongiSparkles() = capture(
@@ -77,10 +81,19 @@ class TodayScreenScreenshotTest {
     )
 
     @Test
-    @Config(qualifiers = "+night")
-    fun loading_showsOnlyKongi() = capture(
-        TodayState(date = DATE, kongiName = "콩이", mood = KongiMood.Asleep),
-    )
+    fun loading_staysEmpty() = capture(TodayState(date = DATE))
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land")
+    fun phoneOnItsSide_showsTheHouseBesideEverythingElse() = capture(SOME_DONE)
+
+    @Test
+    @Config(qualifiers = "w851dp-h883dp")
+    fun unfolded_keepsTheHouseAndTheDayOnTheLeft() = capture(SOME_DONE)
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun tablet_keepsTheHouseAndTheDayOnTheLeft() = capture(SOME_DONE)
 
     @Test
     @Config(qualifiers = "+en")
@@ -98,6 +111,7 @@ class TodayScreenScreenshotTest {
             kongiName = "콩이",
             stage = KongiStage.Little,
             mood = KongiMood.Cheerful,
+            leaves = 128,
             habits = listOf(
                 TodayHabitUi(
                     id = 1,

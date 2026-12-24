@@ -28,6 +28,9 @@ import com.debugyu.kongi.domain.habit.model.HabitProgress
 import com.debugyu.kongi.domain.habit.usecase.CheckInHabitUseCase
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitsOnUseCase
 import com.debugyu.kongi.domain.habit.usecase.UndoCheckInUseCase
+import com.debugyu.kongi.domain.house.model.House
+import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
+import com.debugyu.kongi.domain.house.usecase.ObserveLeafBalanceUseCase
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
@@ -35,6 +38,7 @@ import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
+import com.debugyu.kongi.ui.house.toSceneConditions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -50,15 +54,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /**
- * Today's habits and Kongi, kept on the current day: the list moves to the next day at midnight,
- * Kongi falls asleep at its bedtime and wakes up in the morning, and both follow the user when
- * they change the time or the time zone.
+ * Today's habits and Kongi at home, kept on the current day: the list moves to the next day at
+ * midnight, the light in the house follows the hour, Kongi falls asleep at its bedtime and wakes up
+ * in the morning, and all of them follow the user when they change the time or the time zone.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -69,6 +72,8 @@ internal class TodayViewModel @Inject constructor(
     observeKongiMood: ObserveKongiMoodUseCase,
     observeKongiGrowth: ObserveKongiGrowthUseCase,
     observePet: ObservePetUseCase,
+    observeHouse: ObserveHouseUseCase,
+    observeLeafBalance: ObserveLeafBalanceUseCase,
     private val checkInHabit: CheckInHabitUseCase,
     private val undoCheckIn: UndoCheckInUseCase,
 ) : ViewModel() {
@@ -80,18 +85,17 @@ internal class TodayViewModel @Inject constructor(
     private val writing = MutableStateFlow(emptySet<HabitId>())
 
     /**
-     * The wall clock's hour, read on every tick. A day starts at midnight and Kongi's bedtime and
-     * wake-up fall on the hour, so the habits and the mood are asked for again only when it
-     * changes, not every minute.
+     * The wall clock's hour, read on every tick. A day starts at midnight, and Kongi's bedtime and
+     * wake-up and every change of light fall on the hour, so the habits and the mood are asked for
+     * again only when it changes, not every minute.
      */
     private val hour: Flow<LocalDateTime> = clockTicks.ticks()
         .map { clock.localNow().truncatedTo(ChronoUnit.HOURS) }
         .distinctUntilChanged()
 
     private val day: Flow<Day> = hour.flatMapLatest { hour ->
-        val date = hour.toLocalDate()
         combine(
-            observeHabitsOn(date).catch { e ->
+            observeHabitsOn(hour.toLocalDate()).catch { e ->
                 loadFailed(e)
                 emit(emptyList())
             },
@@ -99,11 +103,18 @@ internal class TodayViewModel @Inject constructor(
                 loadFailed(e)
                 emit(KongiMood.Calm)
             },
-        ) { habits, mood -> Day(date, habits, mood) }
+        ) { habits, mood -> Day(hour, habits, mood) }
     }
 
-    val state: StateFlow<TodayState> = combine(
-        day,
+    private val home: Flow<Home> = combine(
+        observeHouse().catch { e ->
+            loadFailed(e)
+            emit(House.Default)
+        },
+        observeLeafBalance().catch { e ->
+            loadFailed(e)
+            emit(0)
+        },
         observeKongiGrowth().map { it.stage }.catch { e ->
             loadFailed(e)
             emit(KongiStage.Newborn)
@@ -112,15 +123,24 @@ internal class TodayViewModel @Inject constructor(
             loadFailed(e)
             emit(null)
         },
+        ::Home,
+    )
+
+    val state: StateFlow<TodayState> = combine(
+        day,
+        home,
         feedings,
         userMessage,
-    ) { day, stage, kongiName, feedings, message ->
+    ) { day, home, feedings, message ->
         TodayState(
-            date = day.date,
-            kongiName = kongiName,
-            stage = stage,
+            date = day.hour.toLocalDate(),
+            house = home.house,
+            conditions = home.house.ambience.toSceneConditions(day.hour),
+            kongiName = home.kongiName,
+            stage = home.stage,
             mood = day.mood,
             feedings = feedings,
+            leaves = home.leaves,
             habits = day.habits.map { it.toUi() },
             progress = progressOf(day.habits),
             isLoading = false,
@@ -171,11 +191,19 @@ internal class TodayViewModel @Inject constructor(
         userMessage.value = UiText.StringResource(R.string.today_load_failed)
     }
 
-    /** The habits due on [date] with their counts, and Kongi's mood in the hour they were read. */
+    /** The habits due in [hour] of the user's clock with their counts, and Kongi's mood then. */
     private data class Day(
-        val date: LocalDate,
+        val hour: LocalDateTime,
         val habits: List<HabitProgress>,
         val mood: KongiMood,
+    )
+
+    /** Kongi and its house: everything on the screen that does not change with the hour. */
+    private data class Home(
+        val house: House,
+        val leaves: Int,
+        val stage: KongiStage,
+        val kongiName: String?,
     )
 
     private companion object {

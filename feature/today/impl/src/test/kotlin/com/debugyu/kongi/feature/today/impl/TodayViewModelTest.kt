@@ -37,6 +37,15 @@ import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import com.debugyu.kongi.domain.habit.usecase.CheckInHabitUseCase
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitsOnUseCase
 import com.debugyu.kongi.domain.habit.usecase.UndoCheckInUseCase
+import com.debugyu.kongi.domain.house.model.Ambience
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.EffectStrength
+import com.debugyu.kongi.domain.house.model.House
+import com.debugyu.kongi.domain.house.model.HouseEffect
+import com.debugyu.kongi.domain.house.model.YardBackdrop
+import com.debugyu.kongi.domain.house.repository.FakeHouseRepository
+import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
+import com.debugyu.kongi.domain.house.usecase.ObserveLeafBalanceUseCase
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.pet.model.Pet
@@ -46,6 +55,8 @@ import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
+import com.debugyu.kongi.ui.house.SceneConditions
+import com.debugyu.kongi.ui.house.SceneLight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -71,6 +82,7 @@ internal class TodayViewModelTest {
     private val ticks = FakeClockTicks()
     private val habits = FakeHabitRepository(initialHabits = listOf(WATER, STRETCH, READING))
     private val pets = FakePetRepository(initialPet = Pet(name = "바오", adoptedOn = CREATED))
+    private val houses = FakeHouseRepository()
 
     @BeforeEach
     fun setUp() {
@@ -90,6 +102,8 @@ internal class TodayViewModelTest {
             observeKongiMood = ObserveKongiMoodUseCase(habits),
             observeKongiGrowth = ObserveKongiGrowthUseCase(habits, pets),
             observePet = ObservePetUseCase(pets),
+            observeHouse = ObserveHouseUseCase(houses),
+            observeLeafBalance = ObserveLeafBalanceUseCase(habits, houses),
             checkInHabit = CheckInHabitUseCase(habits, clock),
             undoCheckIn = UndoCheckInUseCase(habits, clock),
         )
@@ -154,6 +168,55 @@ internal class TodayViewModelTest {
         pets.pet.value = null
 
         assertThat(viewModel().state.value.kongiName).isNull()
+    }
+
+    @Test
+    fun state_houseRearranged_showsItAsSaved() = runTest {
+        val viewModel = viewModel()
+        val emptyRoom = House.Default.copy(
+            cabin = Cabin(YardBackdrop.SummerSea, furniture = emptyList()),
+        )
+
+        houses.house.value = emptyRoom
+
+        assertThat(viewModel.state.value.house).isEqualTo(emptyRoom)
+    }
+
+    @Test
+    fun light_followsTheHour() = runTest {
+        val viewModel = viewModel()
+        assertThat(viewModel.state.value.conditions.light).isEqualTo(SceneLight.Day)
+
+        moveTo(SATURDAY.atTime(17, 0))
+        assertThat(viewModel.state.value.conditions.light).isEqualTo(SceneLight.Dusk)
+
+        moveTo(SATURDAY.atTime(20, 0))
+        assertThat(viewModel.state.value.conditions.light).isEqualTo(SceneLight.Night)
+    }
+
+    @Test
+    fun light_rainChosen_cloudsTheSkyOver() = runTest {
+        houses.house.value = House.Default.copy(
+            ambience = Ambience(setOf(HouseEffect.Rain), EffectStrength.Strong),
+        )
+
+        val conditions = viewModel().state.value.conditions
+
+        assertThat(conditions).isEqualTo(
+            SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Rain), EffectStrength.Strong),
+        )
+    }
+
+    @Test
+    fun leaves_checkInAndUndo_earnsOneAndKeepsIt() = runTest {
+        val viewModel = viewModel()
+        assertThat(viewModel.state.value.leaves).isEqualTo(0)
+
+        viewModel.onAction(TodayAction.OnCheckInClick(habitId = 1))
+        assertThat(viewModel.state.value.leaves).isEqualTo(1)
+
+        viewModel.onAction(TodayAction.OnUndoClick(habitId = 1))
+        assertThat(viewModel.state.value.leaves).isEqualTo(1)
     }
 
     @Test

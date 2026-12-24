@@ -28,14 +28,19 @@ dependencies {
     implementation(projects.feature.kongiRoom.api)
     implementation(projects.feature.settings.api)
     implementation(projects.domain.habit)
+    implementation(projects.domain.house)
     implementation(projects.domain.pet)
     implementation(projects.ui.habit)
+    implementation(projects.ui.house)
     implementation(projects.ui.pet)
     // ReportDrawn: tells the system when the first screen is complete, for startup timing.
     implementation(libs.androidx.activity.compose)
+    // WindowCompat: the scene behind the status bar decides the colour of its icons.
+    implementation(libs.androidx.core.ktx)
     implementation(libs.timber)
 
     testImplementation(projects.core.testing)
     testImplementation(projects.domain.habit.testing)
+    testImplementation(projects.domain.house.testing)
     testImplementation(projects.domain.pet.testing)
 }
