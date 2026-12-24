@@ -19,8 +19,8 @@ package com.debugyu.kongi.core.pixelart
 import androidx.compose.ui.graphics.Color
 
 /**
- * Marks the raw screen colours, which only the phone and watch design systems and the painted
- * scenes of Kongi's house may read.
+ * Marks the raw screen and scene colours, which only the phone and watch design systems, the
+ * painted scenes of Kongi's house and the art of Kongi itself may read.
  *
  * Every other module reaches a colour through its role in a theme, so a screen cannot pick a
  * shade the theme did not give it. A scene is a picture and has no roles: its night is painted in

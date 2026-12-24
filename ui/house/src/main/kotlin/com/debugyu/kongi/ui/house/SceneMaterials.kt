@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.debugyu.kongi.core.pixelart.ArtColors
 import com.debugyu.kongi.core.pixelart.InternalPaletteApi
 import com.debugyu.kongi.core.pixelart.PixelGrid
+import com.debugyu.kongi.core.pixelart.SceneColors
 import com.debugyu.kongi.core.pixelart.ScreenColors
 
 /**

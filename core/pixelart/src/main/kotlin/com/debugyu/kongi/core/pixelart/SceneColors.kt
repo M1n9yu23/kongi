@@ -14,18 +14,18 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.ui.house
+package com.debugyu.kongi.core.pixelart
 
 import androidx.compose.ui.graphics.Color
 
 /**
- * The colours only the scenes of Kongi's house are painted in, on top of the art colours that
- * sprites use and the night theme's colours.
+ * The colours only pictures are painted in, on top of the [ArtColors]: the wood, stone and weather
+ * of the scenes of Kongi's house, and of what Kongi holds in them.
  *
- * Kept apart from the design system's palette because no component may use them: they are the wood,
- * stone and weather of a picture.
+ * Kept apart from [ScreenColors] because no component may use them.
  */
-internal object SceneColors {
+@InternalPaletteApi
+object SceneColors {
     val Wood = Color(0xFFA8703F)
     val WoodDark = Color(0xFF7A4B2E)
     val Moss = Color(0xFFC6CF9F)
