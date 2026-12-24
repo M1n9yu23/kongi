@@ -53,7 +53,10 @@ class KongiSheetsTest {
             prepareKongi(stage)
 
             KongiMood.entries.forEach { mood ->
-                assertThat(KongiSheets.of(stage, mood).frameCount).isEqualTo(KongiFrames.COUNT)
+                listOf(true, false).forEach { onGrass ->
+                    assertThat(KongiSheets.of(stage, mood, onGrass).frameCount)
+                        .isEqualTo(KongiFrames.COUNT)
+                }
             }
         }
     }

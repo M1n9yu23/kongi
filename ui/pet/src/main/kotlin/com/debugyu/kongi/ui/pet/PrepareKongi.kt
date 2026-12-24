@@ -20,12 +20,15 @@ import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 
 /**
- * Draws Kongi at [stage] in every mood ahead of time, so that neither the first screen that shows
- * Kongi nor a change of mood has to.
+ * Draws Kongi at [stage] in every mood ahead of time, with and without its grass, so that neither
+ * the first screen that shows Kongi nor a change of mood has to.
  *
  * Runs on the calling thread; call it off the main one. Pictures already drawn are kept, so
  * calling it again costs nothing.
  */
 fun prepareKongi(stage: KongiStage) {
-    KongiMood.entries.forEach { mood -> KongiSheets.of(stage, mood) }
+    KongiMood.entries.forEach { mood ->
+        KongiSheets.of(stage, mood, onGrass = false)
+        KongiSheets.of(stage, mood, onGrass = true)
+    }
 }
