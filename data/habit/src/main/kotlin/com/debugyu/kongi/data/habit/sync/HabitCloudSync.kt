@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.habit.sync
 
+import com.debugyu.kongi.core.database.writeTransaction
 import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.AppInitializer
 import com.debugyu.kongi.core.domain.ApplicationScope
@@ -25,7 +26,6 @@ import com.debugyu.kongi.data.habit.dao.HabitSyncDao
 import com.debugyu.kongi.data.habit.entity.HabitEntity
 import com.debugyu.kongi.data.habit.mapper.toHabit
 import com.debugyu.kongi.data.habit.nowInMillis
-import com.debugyu.kongi.data.habit.writeTransaction
 import com.debugyu.kongi.domain.account.CloudBackupParticipant
 import com.debugyu.kongi.domain.account.error.AccountError
 import com.debugyu.kongi.domain.account.model.BackupSyncState

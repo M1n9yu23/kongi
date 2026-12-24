@@ -16,6 +16,8 @@
 
 package com.debugyu.kongi.data.habit.repository
 
+import com.debugyu.kongi.core.database.storageCall
+import com.debugyu.kongi.core.database.writeTransaction
 import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.EmptyOutcome
@@ -28,8 +30,6 @@ import com.debugyu.kongi.data.habit.mapper.toEntity
 import com.debugyu.kongi.data.habit.mapper.toHabit
 import com.debugyu.kongi.data.habit.mapper.toNewEntity
 import com.debugyu.kongi.data.habit.nowInMillis
-import com.debugyu.kongi.data.habit.storageCall
-import com.debugyu.kongi.data.habit.writeTransaction
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitDraft
@@ -81,7 +81,7 @@ internal class RoomHabitRepository @Inject constructor(
     override suspend fun addHabit(
         draft: HabitDraft,
         createdOn: LocalDate,
-    ): Outcome<Habit, DataError.Local> = storageCall {
+    ): Outcome<Habit, DataError.Local> = storageCall(SUBJECT) {
         val entity = draft.toNewEntity(createdOn, createdAt = clock.nowInMillis())
         val id = dao.insertHabit(entity)
         Outcome.Success(entity.copy(id = id).toHabit())
@@ -109,14 +109,15 @@ internal class RoomHabitRepository @Inject constructor(
         archived: Boolean,
     ): Outcome<Habit, DataError.Local> = replace(id) { it.copy(archived = archived) }
 
-    override suspend fun deleteHabit(id: HabitId): EmptyOutcome<DataError.Local> = storageCall {
-        database.writeTransaction {
-            dao.getHabit(id.value)?.let { stored ->
-                dao.markHabitDeleted(stored.id, at = clock.changeTimeAfter(stored.updatedAt))
+    override suspend fun deleteHabit(id: HabitId): EmptyOutcome<DataError.Local> =
+        storageCall(SUBJECT) {
+            database.writeTransaction {
+                dao.getHabit(id.value)?.let { stored ->
+                    dao.markHabitDeleted(stored.id, at = clock.changeTimeAfter(stored.updatedAt))
+                }
+                Outcome.Success(Unit)
             }
-            Outcome.Success(Unit)
         }
-    }
 
     override suspend fun checkIn(
         habitId: HabitId,
@@ -140,7 +141,7 @@ internal class RoomHabitRepository @Inject constructor(
         id: HabitId,
         afterWrite: suspend (Habit) -> Unit = {},
         transform: (Habit) -> Habit,
-    ): Outcome<Habit, DataError.Local> = storageCall {
+    ): Outcome<Habit, DataError.Local> = storageCall(SUBJECT) {
         database.writeTransaction {
             val stored = dao.getHabit(id.value)
                 ?: return@writeTransaction Outcome.Failure(DataError.Local.NOT_FOUND)
@@ -175,7 +176,7 @@ internal class RoomHabitRepository @Inject constructor(
         habitId: HabitId,
         date: LocalDate,
         newCount: (Habit, Int) -> Int,
-    ): Outcome<CheckIn, DataError.Local> = storageCall {
+    ): Outcome<CheckIn, DataError.Local> = storageCall(SUBJECT) {
         database.writeTransaction {
             val habit = dao.getHabit(habitId.value)?.toHabit()
                 ?: return@writeTransaction Outcome.Failure(DataError.Local.NOT_FOUND)
@@ -188,5 +189,9 @@ internal class RoomHabitRepository @Inject constructor(
             }
             Outcome.Success(day)
         }
+    }
+
+    private companion object {
+        const val SUBJECT = "습관"
     }
 }

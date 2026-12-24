@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.pet
 
+import com.debugyu.kongi.core.database.storageCall
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.core.domain.Outcome
@@ -34,7 +35,7 @@ internal class PetUserDataParticipant @Inject constructor(
     private val dao: PetDao,
 ) : UserDataParticipant {
 
-    override suspend fun clearUserData(): EmptyOutcome<DataError.Local> = storageCall {
+    override suspend fun clearUserData(): EmptyOutcome<DataError.Local> = storageCall("콩이") {
         sync.whileStopped { dao.deleteAll() }
         Timber.i("기기의 콩이를 지웠어요")
         Outcome.Success(Unit)

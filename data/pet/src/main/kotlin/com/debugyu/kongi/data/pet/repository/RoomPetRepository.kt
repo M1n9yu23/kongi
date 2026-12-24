@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.pet.repository
 
+import com.debugyu.kongi.core.database.storageCall
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.core.domain.Outcome
@@ -23,7 +24,6 @@ import com.debugyu.kongi.data.pet.dao.PetDao
 import com.debugyu.kongi.data.pet.mapper.toEntity
 import com.debugyu.kongi.data.pet.mapper.toMilestoneOrNull
 import com.debugyu.kongi.data.pet.mapper.toPet
-import com.debugyu.kongi.data.pet.storageCall
 import com.debugyu.kongi.domain.pet.model.GrowthMilestone
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.pet.model.Pet
@@ -46,7 +46,7 @@ internal class RoomPetRepository @Inject constructor(private val dao: PetDao) : 
     override fun observePet(): Flow<Pet?> =
         dao.observePet().map { it?.toPet() }.distinctUntilChanged()
 
-    override suspend fun adopt(pet: Pet): EmptyOutcome<DataError.Local> = storageCall {
+    override suspend fun adopt(pet: Pet): EmptyOutcome<DataError.Local> = storageCall(SUBJECT) {
         dao.upsertPet(pet.toEntity())
         Timber.i("콩이를 데려왔어요")
         Outcome.Success(Unit)
@@ -60,7 +60,7 @@ internal class RoomPetRepository @Inject constructor(private val dao: PetDao) : 
     override suspend fun recordMilestones(
         stage: KongiStage,
         reachedOn: LocalDate,
-    ): EmptyOutcome<DataError.Local> = storageCall {
+    ): EmptyOutcome<DataError.Local> = storageCall(SUBJECT) {
         val milestones = KongiStage.entries
             .filter { it > KongiStage.Newborn && it <= stage }
             .map { GrowthMilestone(it, reachedOn).toEntity() }
@@ -74,5 +74,7 @@ internal class RoomPetRepository @Inject constructor(private val dao: PetDao) : 
     private companion object {
         /** The row id Room returns for a row the `IGNORE` strategy skipped. */
         const val SKIPPED_ROW = -1L
+
+        const val SUBJECT = "콩이"
     }
 }

@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.habit
 
+import com.debugyu.kongi.core.database.storageCall
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.core.domain.Outcome
@@ -40,7 +41,7 @@ internal class HabitUserDataParticipant @Inject constructor(
     private val reminders: HabitReminderScheduler,
 ) : UserDataParticipant {
 
-    override suspend fun clearUserData(): EmptyOutcome<DataError.Local> = storageCall {
+    override suspend fun clearUserData(): EmptyOutcome<DataError.Local> = storageCall("습관") {
         sync.whileStopped {
             val habitIds = dao.getAllHabitIds()
             dao.deleteAll()

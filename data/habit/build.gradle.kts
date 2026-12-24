@@ -28,6 +28,7 @@ dependencies {
     implementation(projects.domain.account)
     // The one Firestore instance, with the cache policy every backup shares.
     implementation(projects.core.firestore)
+    implementation(projects.core.database)
     implementation(projects.core.notifications)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)

@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.data.habit
+package com.debugyu.kongi.core.database
 
+import androidx.room.RoomDatabase
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 
@@ -28,5 +29,5 @@ import androidx.room.useWriterConnection
  * replaces the [android.database.sqlite.SQLiteFullException]. This one rethrows the original, so
  * [storageCall] can still report [com.debugyu.kongi.core.domain.DataError.Local.DISK_FULL].
  */
-internal suspend fun <T> HabitDatabase.writeTransaction(block: suspend () -> T): T =
+suspend fun <T> RoomDatabase.writeTransaction(block: suspend () -> T): T =
     useWriterConnection { connection -> connection.immediateTransaction { block() } }

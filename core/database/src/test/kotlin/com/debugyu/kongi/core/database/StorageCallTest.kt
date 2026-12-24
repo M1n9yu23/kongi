@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.data.habit
+package com.debugyu.kongi.core.database
 
 import assertk.assertFailure
 import assertk.assertThat
@@ -31,21 +31,27 @@ internal class StorageCallTest {
 
     @Test
     fun storageCall_blockSucceeds_returnsItsOutcome() = runTest {
-        val outcome = storageCall { Outcome.Success(42) }
+        val outcome = storageCall(SUBJECT) { Outcome.Success(42) }
 
         assertThat(outcome).isEqualTo(Outcome.Success(42))
     }
 
     @Test
     fun storageCall_blockThrowsOtherException_failsUnknown() = runTest {
-        val outcome = storageCall<Int> { throw IOException("disk I/O error") }
+        val outcome = storageCall<Int>(SUBJECT) { throw IOException("disk I/O error") }
 
         assertThat(outcome).isEqualTo(Outcome.Failure(DataError.Local.UNKNOWN))
     }
 
     @Test
     fun storageCall_blockIsCancelled_rethrowsCancellation() = runTest {
-        assertFailure { storageCall<Int> { throw CancellationException("left the screen") } }
+        assertFailure {
+            storageCall<Int>(SUBJECT) { throw CancellationException("left the screen") }
+        }
             .isInstanceOf<CancellationException>()
+    }
+
+    private companion object {
+        const val SUBJECT = "시험"
     }
 }
