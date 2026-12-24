@@ -24,11 +24,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
+import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.onFailure
 import com.debugyu.kongi.core.domain.onSuccess
 import com.debugyu.kongi.core.permissions.PermissionState
 import com.debugyu.kongi.core.permissions.mergeRechecked
 import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.core.presentation.toUiText
 import com.debugyu.kongi.domain.habit.error.HabitError
 import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitDraft
@@ -40,7 +42,9 @@ import com.debugyu.kongi.domain.habit.usecase.DeleteHabitUseCase
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitUseCase
 import com.debugyu.kongi.domain.habit.usecase.SetHabitArchivedUseCase
 import com.debugyu.kongi.domain.habit.usecase.UpdateHabitUseCase
+import com.debugyu.kongi.domain.settings.model.AppSettings
 import com.debugyu.kongi.domain.settings.usecase.ObserveSettingsUseCase
+import com.debugyu.kongi.domain.settings.usecase.SetExactRemindersUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -72,10 +76,11 @@ import java.time.LocalTime
  * or the days shows under that field until the field changes, and any other failure in a
  * snackbar.
  *
- * A reminder needs the notification permission. Turning one on asks for it unless only the system
- * settings can give it, and while it is missing the form says so. The reminder is saved either
- * way, and starts arriving once notifications are allowed. The form also says when the settings
- * have turned every reminder off.
+ * Reminders need the notification permission. Turning them on asks for it unless only the system
+ * settings can give it, and while it is missing the form says so. The reminders are saved either
+ * way, and start arriving once notifications are allowed. The form also says when the settings
+ * have turned every reminder off, and how close to their times they come. Asking for the exact
+ * minute changes the settings at once, for every habit, whether or not the form is saved.
  *
  * Archiving applies at once and closes the form without saving other edits. Deleting asks first,
  * and so does leaving while the form differs from what is saved: the defaults for a new habit, or
@@ -92,6 +97,7 @@ internal class HabitEditViewModel @AssistedInject constructor(
     private val updateHabit: UpdateHabitUseCase,
     private val setHabitArchived: SetHabitArchivedUseCase,
     private val deleteHabit: DeleteHabitUseCase,
+    private val setExactReminders: SetExactRemindersUseCase,
 ) : ViewModel() {
 
     val name: TextFieldState =
@@ -104,11 +110,11 @@ internal class HabitEditViewModel @AssistedInject constructor(
     private val isConfirmingDelete = savedStateHandle.getStateFlow(KEY_CONFIRMING_DELETE, false)
     private val isConfirmingDiscard = savedStateHandle.getStateFlow(KEY_CONFIRMING_DISCARD, false)
     private val hasReminder = savedStateHandle.getStateFlow(KEY_HAS_REMINDER, false)
-    private val reminderMinute = savedStateHandle.getStateFlow(
-        KEY_REMINDER_MINUTE,
-        HabitEditState.DEFAULT_REMINDER_TIME.toMinuteOfDay(),
+    private val reminderTimes = savedStateHandle.getStateFlow(
+        KEY_REMINDER_TIMES,
+        listOf(HabitEditState.DEFAULT_REMINDER).toArray(),
     )
-    private val permission = MutableStateFlow(NotificationPermission())
+    private val permission = MutableStateFlow(ReminderPermissions())
     private val form = MutableStateFlow(Form())
 
     /** The stored habit, which archiving needs to know whether to archive or bring back. */
@@ -147,16 +153,14 @@ internal class HabitEditViewModel @AssistedInject constructor(
 
     private val reminder: Flow<Reminder> = combine(
         hasReminder,
-        reminderMinute,
-        observeSettings()
-            .map { !it.remindersEnabled }
-            .catch { e ->
-                Timber.e(e, "리마인더 설정을 읽지 못해서 켜진 것으로 봐요")
-                emit(false)
-            },
+        reminderTimes,
+        observeSettings().catch { e ->
+            Timber.e(e, "리마인더 설정을 읽지 못해서 켜진 것으로 봐요")
+            emit(AppSettings())
+        },
         permission,
-    ) { hasReminder, minute, switchedOff, permission ->
-        Reminder(hasReminder, minute.toLocalTime(), switchedOff, permission)
+    ) { hasReminder, times, settings, permission ->
+        Reminder(hasReminder, times.toReminders(), settings, permission)
     }
 
     val state: StateFlow<HabitEditState> = combine(
@@ -173,8 +177,10 @@ internal class HabitEditViewModel @AssistedInject constructor(
             days = fields.days,
             dailyTarget = fields.dailyTarget,
             hasReminder = reminder.isOn,
-            reminderTime = reminder.time,
-            areRemindersSwitchedOff = reminder.areSwitchedOff,
+            reminderTimes = reminder.times,
+            areRemindersSwitchedOff = !reminder.settings.remindersEnabled,
+            wantsExactReminders = reminder.settings.exactReminders,
+            areExactAlarmsAllowed = reminder.permission.areExactAlarmsAllowed,
             notificationPermission = reminder.permission.state,
             isPermissionRequestPending = reminder.permission.isRequestPending,
             isRequestingPermission = reminder.permission.isRequesting,
@@ -213,15 +219,24 @@ internal class HabitEditViewModel @AssistedInject constructor(
                 if (action.enabled) askForPermission()
             }
 
-            HabitEditAction.OnReminderHourDecreaseClick -> changeReminder { it.minusHours(1) }
-
-            HabitEditAction.OnReminderHourIncreaseClick -> changeReminder { it.plusHours(1) }
-
-            HabitEditAction.OnReminderMinuteDecreaseClick -> changeReminder {
-                it.previousMinuteStep()
+            is HabitEditAction.OnReminderTimeChange -> changeReminders { reminders ->
+                reminders.map { if (it.id == action.id) it.copy(time = action.time) else it }
             }
 
-            HabitEditAction.OnReminderMinuteIncreaseClick -> changeReminder { it.nextMinuteStep() }
+            HabitEditAction.OnReminderAddClick -> changeReminders { reminders ->
+                reminders + ReminderTime(
+                    id = reminders.maxOf { it.id } + 1,
+                    time = reminders.last().time.plusHours(1),
+                )
+            }
+
+            is HabitEditAction.OnReminderRemoveClick -> removeReminder(action.id)
+
+            HabitEditAction.OnAskExactRemindersClick -> askForExactReminders()
+
+            is HabitEditAction.OnExactAlarmsRechecked -> permission.update {
+                it.copy(areExactAlarmsAllowed = action.allowed)
+            }
 
             HabitEditAction.OnAllowNotificationsClick -> askForPermission()
 
@@ -259,7 +274,9 @@ internal class HabitEditViewModel @AssistedInject constructor(
 
             HabitEditAction.OnMessageShown -> form.update { it.copy(userMessage = null) }
 
-            HabitEditAction.OnOpenNotificationSettingsClick -> Unit
+            HabitEditAction.OnOpenNotificationSettingsClick,
+            HabitEditAction.OnOpenExactAlarmSettingsClick,
+            -> Unit
         }
     }
 
@@ -276,8 +293,12 @@ internal class HabitEditViewModel @AssistedInject constructor(
             is Schedule.Weekly -> schedule.days.toArray()
         }
         savedStateHandle[KEY_TARGET] = habit.dailyTarget
-        habit.reminderTime?.let { savedStateHandle[KEY_REMINDER_MINUTE] = it.toMinuteOfDay() }
-        savedStateHandle[KEY_HAS_REMINDER] = habit.reminderTime != null
+        if (habit.reminderTimes.isNotEmpty()) {
+            savedStateHandle[KEY_REMINDER_TIMES] = habit.reminderTimes
+                .mapIndexed { index, time -> ReminderTime(id = index, time) }
+                .toArray()
+        }
+        savedStateHandle[KEY_HAS_REMINDER] = habit.reminderTimes.isNotEmpty()
         savedStateHandle[KEY_SEEDED] = true
     }
 
@@ -291,9 +312,26 @@ internal class HabitEditViewModel @AssistedInject constructor(
         savedStateHandle[KEY_TARGET] = (dailyTarget.value + by).coerceIn(Habit.DAILY_TARGETS)
     }
 
-    private fun changeReminder(change: (LocalTime) -> LocalTime) {
-        savedStateHandle[KEY_REMINDER_MINUTE] =
-            change(reminderMinute.value.toLocalTime()).toMinuteOfDay()
+    private fun changeReminders(change: (List<ReminderTime>) -> List<ReminderTime>) {
+        savedStateHandle[KEY_REMINDER_TIMES] = change(reminderTimes.value.toReminders()).toArray()
+    }
+
+    /** Removing the last reminder turns them off instead, so turning them on brings it back. */
+    private fun removeReminder(id: Int) {
+        if (reminderTimes.value.size == 1) {
+            savedStateHandle[KEY_HAS_REMINDER] = false
+        } else {
+            changeReminders { reminders -> reminders.filterNot { it.id == id } }
+        }
+    }
+
+    private fun askForExactReminders() {
+        viewModelScope.launch {
+            setExactReminders(true).onFailure { error ->
+                Timber.w("제시간에 받기 설정을 저장하지 못했어요 (오류=%s)", error)
+                form.update { it.copy(userMessage = DataError.Local.UNKNOWN.toUiText()) }
+            }
+        }
     }
 
     /**
@@ -323,7 +361,11 @@ internal class HabitEditViewModel @AssistedInject constructor(
                 Schedule.Weekly(chosenDays)
             },
             dailyTarget = dailyTarget.value,
-            reminderTime = if (hasReminder.value) reminderMinute.value.toLocalTime() else null,
+            reminderTimes = if (hasReminder.value) {
+                reminderTimes.value.toReminders().map { it.time }
+            } else {
+                emptyList()
+            },
         )
         form.update { it.copy(isSaving = true, nameError = null, daysError = null) }
         viewModelScope.launch {
@@ -438,21 +480,26 @@ internal class HabitEditViewModel @AssistedInject constructor(
 
     /**
      * What saving the form would store, to tell whether the user changed anything. The name is
-     * trimmed as saving trims it, and the reminder's time counts only while the reminder is on.
+     * trimmed as saving trims it. The reminders count only while they are on, in the order saving
+     * puts them.
      */
     private data class FormValues(
         val name: String,
         val icon: HabitIcon,
         val days: Set<DayOfWeek>,
         val dailyTarget: Int,
-        val reminderTime: LocalTime?,
+        val reminderTimes: List<LocalTime>,
     ) {
         constructor(name: String, fields: Fields, reminder: Reminder) : this(
             name = name.trim(),
             icon = fields.icon,
             days = fields.days,
             dailyTarget = fields.dailyTarget,
-            reminderTime = reminder.time.takeIf { reminder.isOn },
+            reminderTimes = if (reminder.isOn) {
+                reminder.times.map { it.time }.distinct().sorted()
+            } else {
+                emptyList()
+            },
         )
 
         companion object {
@@ -461,7 +508,7 @@ internal class HabitEditViewModel @AssistedInject constructor(
                 icon = HabitIcon.BAMBOO,
                 days = DayOfWeek.entries.toSet(),
                 dailyTarget = Habit.DAILY_TARGETS.first,
-                reminderTime = null,
+                reminderTimes = emptyList(),
             )
 
             fun of(habit: Habit) = FormValues(
@@ -472,22 +519,26 @@ internal class HabitEditViewModel @AssistedInject constructor(
                     is Schedule.Weekly -> schedule.days
                 },
                 dailyTarget = habit.dailyTarget,
-                reminderTime = habit.reminderTime,
+                reminderTimes = habit.reminderTimes,
             )
         }
     }
 
-    /** The reminder's values and what stands in its way. */
+    /** The reminders' values and what stands in their way. */
     private data class Reminder(
         val isOn: Boolean,
-        val time: LocalTime,
-        val areSwitchedOff: Boolean,
-        val permission: NotificationPermission,
+        val times: List<ReminderTime>,
+        val settings: AppSettings,
+        val permission: ReminderPermissions,
     )
 
-    /** The notification permission and the request for it, as [HabitEditState] shows them. */
-    private data class NotificationPermission(
+    /**
+     * The notification permission and the request for it, and whether exact alarms are allowed, as
+     * [HabitEditState] shows them.
+     */
+    private data class ReminderPermissions(
         val state: PermissionState? = null,
+        val areExactAlarmsAllowed: Boolean? = null,
         val isRequestPending: Boolean = false,
         val isRequesting: Boolean = false,
     )
@@ -533,11 +584,10 @@ internal class HabitEditViewModel @AssistedInject constructor(
         const val KEY_CONFIRMING_DELETE = "confirming_delete"
         const val KEY_CONFIRMING_DISCARD = "confirming_discard"
         const val KEY_HAS_REMINDER = "has_reminder"
-        const val KEY_REMINDER_MINUTE = "reminder_minute"
+        const val KEY_REMINDER_TIMES = "reminder_times"
 
-        /** The minute buttons move the reminder to the next or previous multiple of this. */
-        const val MINUTE_STEP = 5
         const val MINUTES_PER_HOUR = 60
+        const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 
         /** Keeps the state through a configuration change. */
         const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -549,24 +599,17 @@ internal class HabitEditViewModel @AssistedInject constructor(
 
         fun Set<DayOfWeek>.toArray(): IntArray = map { it.value }.sorted().toIntArray()
 
-        /** The reminder time in the handle is its minute of the day, 0 to 1439. */
-        fun LocalTime.toMinuteOfDay(): Int = hour * MINUTES_PER_HOUR + minute
+        /** A reminder in the handle is its id times the minutes in a day, plus its minute. */
+        fun List<ReminderTime>.toArray(): IntArray =
+            map { it.id * MINUTES_PER_DAY + it.time.hour * MINUTES_PER_HOUR + it.time.minute }
+                .toIntArray()
 
-        fun Int.toLocalTime(): LocalTime =
-            LocalTime.of(this / MINUTES_PER_HOUR, this % MINUTES_PER_HOUR)
-
-        /** The next multiple of five minutes within the same hour, wrapping from :55 to :00. */
-        fun LocalTime.nextMinuteStep(): LocalTime =
-            withMinute((minute / MINUTE_STEP + 1) * MINUTE_STEP % MINUTES_PER_HOUR)
-
-        /**
-         * The previous multiple of five minutes within the same hour, wrapping from :00 to :55. A
-         * time off the steps, kept from an older habit, first moves down onto one.
-         */
-        fun LocalTime.previousMinuteStep(): LocalTime {
-            val offStep = minute % MINUTE_STEP
-            val previous = if (offStep != 0) minute - offStep else minute - MINUTE_STEP
-            return withMinute(Math.floorMod(previous, MINUTES_PER_HOUR))
+        fun IntArray.toReminders(): List<ReminderTime> = map { stored ->
+            val minute = stored % MINUTES_PER_DAY
+            ReminderTime(
+                id = stored / MINUTES_PER_DAY,
+                time = LocalTime.of(minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR),
+            )
         }
     }
 }

@@ -26,12 +26,14 @@ import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import assertk.assertions.single
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
 import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
@@ -46,7 +48,7 @@ internal class AndroidReminderAlarmsTest {
 
     @Test
     fun set_schedulesWakingWindowAtTheTime() {
-        alarms.set(1, eight)
+        alarms.set(1, eight, exact = false)
 
         val alarm = alarmManager.scheduledAlarms.single()
         assertThat(alarm.type).isEqualTo(AlarmManager.RTC_WAKEUP)
@@ -56,8 +58,8 @@ internal class AndroidReminderAlarmsTest {
 
     @Test
     fun set_sameIdTwice_keepsOnlyTheLatest() {
-        alarms.set(1, eight)
-        alarms.set(1, eight.plusSeconds(60))
+        alarms.set(1, eight, exact = false)
+        alarms.set(1, eight.plusSeconds(60), exact = false)
 
         assertThat(alarmManager.scheduledAlarms.map { it.triggerAtMs })
             .containsExactlyInAnyOrder(eight.plusSeconds(60).toEpochMilli())
@@ -65,8 +67,8 @@ internal class AndroidReminderAlarmsTest {
 
     @Test
     fun set_differentIds_keepsOnePerId() {
-        alarms.set(1, eight)
-        alarms.set(2, eight)
+        alarms.set(1, eight, exact = false)
+        alarms.set(2, eight, exact = false)
 
         assertThat(alarmManager.scheduledAlarms.map { AndroidReminderAlarms.idOf(it.intent()) })
             .containsExactlyInAnyOrder(1L, 2L)
@@ -74,13 +76,59 @@ internal class AndroidReminderAlarmsTest {
 
     @Test
     fun cancel_removesOnlyThatId() {
-        alarms.set(1, eight)
-        alarms.set(2, eight)
+        alarms.set(1, eight, exact = false)
+        alarms.set(2, eight, exact = false)
 
         alarms.cancel(1)
 
         assertThat(alarmManager.scheduledAlarms.map { AndroidReminderAlarms.idOf(it.intent()) })
             .containsExactlyInAnyOrder(2L)
+    }
+
+    @Test
+    fun setExact_allowed_isExactWithAWindowAMinuteBehind() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+
+        alarms.set(1, eight, exact = true)
+
+        assertThat(alarmManager.scheduledAlarms.map { it.triggerAtMs to it.windowLengthMs })
+            .containsExactlyInAnyOrder(
+                eight.toEpochMilli() to 0L,
+                eight.plusSeconds(60).toEpochMilli() to TEN_MINUTES,
+            )
+        assertThat(alarmManager.scheduledAlarms.single { it.windowLengthMs == 0L }.isAllowWhileIdle)
+            .isTrue()
+    }
+
+    @Test
+    fun setExact_notAllowed_isAWindowAtTheTime() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+
+        alarms.set(1, eight, exact = true)
+
+        assertThat(alarmManager.scheduledAlarms.map { it.triggerAtMs to it.windowLengthMs })
+            .containsExactlyInAnyOrder(eight.toEpochMilli() to TEN_MINUTES)
+    }
+
+    @Test
+    fun set_noLongerExact_removesTheExactAlarm() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        alarms.set(1, eight, exact = true)
+
+        alarms.set(1, eight, exact = false)
+
+        assertThat(alarmManager.scheduledAlarms.map { it.triggerAtMs to it.windowLengthMs })
+            .containsExactlyInAnyOrder(eight.toEpochMilli() to TEN_MINUTES)
+    }
+
+    @Test
+    fun cancel_exact_removesTheWindowBehindItToo() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        alarms.set(1, eight, exact = true)
+
+        alarms.cancel(1)
+
+        assertThat(alarmManager.scheduledAlarms).isEmpty()
     }
 
     @Test
@@ -95,8 +143,7 @@ internal class AndroidReminderAlarmsTest {
         assertThat(AndroidReminderAlarms.idOf(Intent(Intent.ACTION_BOOT_COMPLETED))).isNull()
     }
 
-    private fun org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm.intent(): Intent =
-        shadowOf(operation).savedIntent
+    private fun ShadowAlarmManager.ScheduledAlarm.intent(): Intent = shadowOf(operation).savedIntent
 
     internal companion object {
         const val SDK = 35

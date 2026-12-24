@@ -94,7 +94,7 @@ internal class HabitMapperTest {
             icon = HabitIcon.BOOK,
             schedule = Schedule.Daily,
             dailyTarget = 2,
-            reminderTime = LocalTime.of(21, 0),
+            reminderTimes = listOf(LocalTime.of(21, 0)),
         )
 
         val entity = draft.toNewEntity(CREATED_ON, CREATED_AT)
@@ -106,7 +106,7 @@ internal class HabitMapperTest {
                 icon = "BOOK",
                 scheduleDays = null,
                 dailyTarget = 2,
-                reminderTime = LocalTime.of(21, 0),
+                reminderTimes = listOf(LocalTime.of(21, 0)),
                 archived = false,
                 createdOn = CREATED_ON,
                 createdAt = CREATED_AT,
@@ -120,7 +120,8 @@ internal class HabitMapperTest {
 
     @Test
     fun toNewEntity_twoDrafts_getDifferentSyncIdsOf32HexDigits() {
-        val draft = HabitDraft("Read", HabitIcon.BOOK, Schedule.Daily, 1, reminderTime = null)
+        val draft =
+            HabitDraft("Read", HabitIcon.BOOK, Schedule.Daily, 1, reminderTimes = emptyList())
 
         val first = draft.toNewEntity(CREATED_ON, CREATED_AT).syncId
         val second = draft.toNewEntity(CREATED_ON, CREATED_AT).syncId
@@ -135,7 +136,7 @@ internal class HabitMapperTest {
         icon = HabitIcon.STRETCH,
         schedule = schedule,
         dailyTarget = 3,
-        reminderTime = LocalTime.of(7, 30),
+        reminderTimes = listOf(LocalTime.of(7, 30)),
         archived = true,
         createdOn = CREATED_ON,
     )
@@ -153,7 +154,7 @@ internal class HabitMapperTest {
             icon = "BOOK",
             scheduleDays = null,
             dailyTarget = 1,
-            reminderTime = null,
+            reminderTimes = emptyList(),
             archived = false,
             createdOn = CREATED_ON,
             createdAt = CREATED_AT,

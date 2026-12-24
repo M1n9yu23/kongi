@@ -131,7 +131,7 @@ internal class OnboardingViewModel @Inject constructor(
             icon = HabitIcon.BAMBOO,
             schedule = Schedule.Daily,
             dailyTarget = 1,
-            reminderTime = null,
+            reminderTimes = emptyList(),
         )
         form.update { it.copy(isSaving = true, habitNameError = null) }
         viewModelScope.launch {

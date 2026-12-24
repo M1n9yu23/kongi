@@ -43,6 +43,12 @@
     <string name="settings_notifications_blocked">이 앱의 알림이 꺼져 있어서 리마인더가 오지 않아요. 기기 설정에서 켤 수 있어요.</string>
     <!-- Button under settings_notifications_blocked that opens the device's notification settings for the app. [CHAR LIMIT=30] -->
     <string name="settings_notifications_open_settings">설정 열기</string>
+    <!-- Label of the switch on the settings screen, under settings_reminders, that has every reminder come at its exact minute. [CHAR LIMIT=NONE] -->
+    <string name="settings_exact_reminders">제시간에 받기</string>
+    <!-- Line under settings_exact_reminders saying what happens while the switch is off. [CHAR LIMIT=NONE] -->
+    <string name="settings_exact_reminders_description">꺼 두면 정한 시간부터 10분 안에 와요</string>
+    <!-- On the settings screen, under settings_exact_reminders, when it is on but the device does not allow it. "Alarms &amp; reminders" is the name of the page in the device settings. Above a button that opens it. [CHAR LIMIT=NONE] -->
+    <string name="settings_exact_reminders_not_allowed">제시간에 받으려면 기기 설정에서 콩이의 \"알람 및 리마인더\"를 켜 주세요. 켜기 전에는 10분 안에 와요.</string>
     <!-- Label of the switch on the settings screen that allows or stops sending a report to the developer when the app crashes. [CHAR LIMIT=NONE] -->
     <string name="settings_crash_reporting">크래시 리포트 보내기</string>
     <!-- Line under settings_crash_reporting saying what is sent and what is not. "Habit names" are the names the user gave their habits. [CHAR LIMIT=NONE] -->

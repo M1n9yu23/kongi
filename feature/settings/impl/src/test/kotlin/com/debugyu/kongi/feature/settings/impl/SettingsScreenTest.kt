@@ -94,6 +94,17 @@ internal class SettingsScreenTest {
     }
 
     @Test
+    fun exactRemindersRow_tapped_asksForThem() {
+        show(SettingsState(isLoading = false))
+        val row = composeRule.onNode(switchNamed("제시간에 받기")).performScrollTo()
+        row.assertIsOff()
+
+        row.performClick()
+
+        assertThat(actions).containsExactly(SettingsAction.OnExactRemindersChange(enabled = true))
+    }
+
+    @Test
     fun crashReportRow_tapped_asksToStopThem() {
         show(SettingsState(isLoading = false, crashReportingEnabled = true))
         val row = composeRule.onNode(switchNamed("크래시 리포트 보내기")).performScrollTo()

@@ -57,7 +57,7 @@ internal class GrowthJournalInitializerTest {
         icon = HabitIcon.WATER,
         schedule = Schedule.Daily,
         dailyTarget = 1,
-        reminderTime = null,
+        reminderTimes = emptyList(),
         archived = false,
         createdOn = today.minusDays(30),
     )

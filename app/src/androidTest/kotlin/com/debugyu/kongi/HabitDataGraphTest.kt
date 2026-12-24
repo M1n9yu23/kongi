@@ -65,7 +65,7 @@ class HabitDataGraphTest {
             icon = HabitIcon.BAMBOO,
             schedule = Schedule.Daily,
             dailyTarget = 1,
-            reminderTime = null,
+            reminderTimes = emptyList(),
         )
 
         val habit = repository.addHabit(draft, LocalDate.of(2026, 12, 10)).getOrNull()

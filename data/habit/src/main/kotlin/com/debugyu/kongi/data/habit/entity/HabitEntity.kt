@@ -33,6 +33,8 @@ import java.time.LocalTime
  *   survive constants being appended; ordinals would not survive a reorder.
  * @property scheduleDays null for a habit due every day, otherwise a bit mask of the days it is
  *   due, bit 0 being Monday.
+ * @property reminderTimes the times of day the habit reminds at, or null for none. The column is
+ *   named for the single time it held at first, and one time is stored the same way as before.
  * @property createdAt when the habit was made, on whichever device made it. Lists show habits in
  *   this order, so a habit restored from the backup keeps its place among the ones made here.
  * @property syncId the habit's id in the cloud backup, random so habits made on two devices never
@@ -50,7 +52,7 @@ internal data class HabitEntity(
     val icon: String,
     @ColumnInfo(name = "schedule_days") val scheduleDays: Int?,
     @ColumnInfo(name = "daily_target") val dailyTarget: Int,
-    @ColumnInfo(name = "reminder_time") val reminderTime: LocalTime?,
+    @ColumnInfo(name = "reminder_time") val reminderTimes: List<LocalTime>?,
     val archived: Boolean,
     @ColumnInfo(name = "created_on") val createdOn: LocalDate,
     @ColumnInfo(name = "created_at") val createdAt: Instant,

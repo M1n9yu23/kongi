@@ -58,6 +58,7 @@ import com.debugyu.kongi.domain.settings.repository.FakeSettingsRepository
 import com.debugyu.kongi.domain.settings.repository.SettingsRepository
 import com.debugyu.kongi.domain.settings.usecase.ObserveSettingsUseCase
 import com.debugyu.kongi.domain.settings.usecase.SetCrashReportingEnabledUseCase
+import com.debugyu.kongi.domain.settings.usecase.SetExactRemindersUseCase
 import com.debugyu.kongi.domain.settings.usecase.SetHapticsEnabledUseCase
 import com.debugyu.kongi.domain.settings.usecase.SetRemindersEnabledUseCase
 import com.debugyu.kongi.domain.settings.usecase.SetThemeModeUseCase
@@ -119,6 +120,7 @@ internal class SettingsViewModelTest {
         setThemeMode = SetThemeModeUseCase(repository),
         setHapticsEnabled = SetHapticsEnabledUseCase(repository),
         setRemindersEnabled = SetRemindersEnabledUseCase(repository),
+        setExactReminders = SetExactRemindersUseCase(repository),
         setCrashReportingEnabled = SetCrashReportingEnabledUseCase(repository),
         watchConnection = watchConnection,
         observeAccount = ObserveAccountUseCase(accounts),
@@ -319,6 +321,32 @@ internal class SettingsViewModelTest {
 
         assertThat(viewModel.state.value.isPermissionRequestPending).isFalse()
         assertThat(viewModel.state.value.isNotificationNoticeVisible).isTrue()
+    }
+
+    @Test
+    fun exactRemindersChange_deviceDoesNotAllow_storesItAndSaysSo() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(SettingsAction.OnExactAlarmsRechecked(allowed = false))
+        assertThat(viewModel.state.value.isExactAlarmNoticeVisible).isFalse()
+
+        viewModel.onAction(SettingsAction.OnExactRemindersChange(enabled = true))
+        assertThat(settings.settings.value.exactReminders).isTrue()
+        assertThat(viewModel.state.value.isExactAlarmNoticeVisible).isTrue()
+
+        viewModel.onAction(SettingsAction.OnExactAlarmsRechecked(allowed = true))
+        assertThat(viewModel.state.value.isExactAlarmNoticeVisible).isFalse()
+    }
+
+    @Test
+    fun exactAlarmNotice_notificationsNotAllowed_waitsBehindThatNotice() = runTest {
+        settings.settings.value = AppSettings(exactReminders = true)
+        val viewModel = viewModel()
+        viewModel.onAction(SettingsAction.OnExactAlarmsRechecked(allowed = false))
+
+        viewModel.onAction(SettingsAction.OnPermissionRechecked(PermissionState.DENIED))
+
+        assertThat(viewModel.state.value.isNotificationNoticeVisible).isTrue()
+        assertThat(viewModel.state.value.isExactAlarmNoticeVisible).isFalse()
     }
 
     @Test

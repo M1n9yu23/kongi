@@ -338,7 +338,7 @@ internal class TodayViewModelTest {
             icon = HabitIcon.BAMBOO,
             schedule = schedule,
             dailyTarget = dailyTarget,
-            reminderTime = null,
+            reminderTimes = emptyList(),
             archived = false,
             createdOn = CREATED,
         )

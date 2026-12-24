@@ -259,7 +259,7 @@ internal class KongiRoomViewModelTest {
             icon = HabitIcon.WATER,
             schedule = Schedule.Daily,
             dailyTarget = 1,
-            reminderTime = null,
+            reminderTimes = emptyList(),
             archived = false,
             createdOn = ADOPTED,
         )

@@ -56,6 +56,13 @@ internal class SetSettingUseCasesTest {
     }
 
     @Test
+    fun setExactReminders_true_changesOnlyExactReminders() = runTest {
+        SetExactRemindersUseCase(repository)(true)
+
+        assertThat(repository.settings.value).isEqualTo(AppSettings(exactReminders = true))
+    }
+
+    @Test
     fun setCrashReportingEnabled_false_changesOnlyCrashReporting() = runTest {
         SetCrashReportingEnabledUseCase(repository)(false)
 
@@ -73,6 +80,7 @@ internal class SetSettingUseCasesTest {
             assertThat(SetThemeModeUseCase(repository)(ThemeMode.LIGHT)).isEqualTo(storageFailure)
             assertThat(SetHapticsEnabledUseCase(repository)(false)).isEqualTo(storageFailure)
             assertThat(SetRemindersEnabledUseCase(repository)(false)).isEqualTo(storageFailure)
+            assertThat(SetExactRemindersUseCase(repository)(true)).isEqualTo(storageFailure)
             assertThat(SetCrashReportingEnabledUseCase(repository)(false))
                 .isEqualTo(storageFailure)
             assertThat(repository.settings.value).isEqualTo(AppSettings())

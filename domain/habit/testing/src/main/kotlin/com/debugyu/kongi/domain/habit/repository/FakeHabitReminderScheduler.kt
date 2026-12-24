@@ -23,24 +23,21 @@ import java.time.LocalTime
 /**
  * A [HabitReminderScheduler] that remembers which reminders are set instead of posting them.
  *
- * [scheduled] maps each habit with a live reminder to its time, the way the real scheduler would
+ * [scheduled] maps each habit with live reminders to their times, the way the real scheduler would
  * after the same calls.
  */
 class FakeHabitReminderScheduler : HabitReminderScheduler {
 
-    /** The reminder time of every habit that currently has one. */
-    val scheduled: Map<HabitId, LocalTime> get() = reminders
+    /** The reminder times of every habit that currently has any. */
+    val scheduled: Map<HabitId, List<LocalTime>> get() = reminders
 
-    private val reminders = mutableMapOf<HabitId, LocalTime>()
+    private val reminders = mutableMapOf<HabitId, List<LocalTime>>()
 
     override suspend fun schedule(habit: Habit) {
-        val time = habit.reminderTime
-        if (time == null ||
-            habit.archived
-        ) {
+        if (habit.archived || habit.reminderTimes.isEmpty()) {
             reminders.remove(habit.id)
         } else {
-            reminders[habit.id] = time
+            reminders[habit.id] = habit.reminderTimes
         }
     }
 

@@ -26,7 +26,7 @@ internal fun habit(
     id: Long = 1,
     schedule: Schedule = Schedule.Daily,
     dailyTarget: Int = 1,
-    reminderTime: LocalTime? = null,
+    reminderTimes: List<LocalTime> = emptyList(),
     archived: Boolean = false,
     createdOn: LocalDate = TODAY.minusDays(30),
 ): Habit = Habit(
@@ -35,7 +35,7 @@ internal fun habit(
     icon = HabitIcon.BAMBOO,
     schedule = schedule,
     dailyTarget = dailyTarget,
-    reminderTime = reminderTime,
+    reminderTimes = reminderTimes,
     archived = archived,
     createdOn = createdOn,
 )
@@ -44,11 +44,11 @@ internal fun draft(
     name: String = "Drink water",
     schedule: Schedule = Schedule.Daily,
     dailyTarget: Int = 1,
-    reminderTime: LocalTime? = null,
+    reminderTimes: List<LocalTime> = emptyList(),
 ): HabitDraft = HabitDraft(
     name = name,
     icon = HabitIcon.WATER,
     schedule = schedule,
     dailyTarget = dailyTarget,
-    reminderTime = reminderTime,
+    reminderTimes = reminderTimes,
 )

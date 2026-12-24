@@ -19,6 +19,7 @@ package com.debugyu.kongi.feature.habitedit.impl
 import com.debugyu.kongi.core.permissions.PermissionState
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import java.time.DayOfWeek
+import java.time.LocalTime
 
 /** What the user does on the habit form. */
 internal sealed interface HabitEditAction {
@@ -32,16 +33,25 @@ internal sealed interface HabitEditAction {
 
     data object OnTargetIncreaseClick : HabitEditAction
 
-    /** Turns the habit's reminder on or off; turning it on asks for notifications if needed. */
+    /** Turns the habit's reminders on or off; turning them on asks for notifications if needed. */
     data class OnReminderChange(val enabled: Boolean) : HabitEditAction
 
-    data object OnReminderHourDecreaseClick : HabitEditAction
+    /** Moves the reminder with [id] to [time]. */
+    data class OnReminderTimeChange(val id: Int, val time: LocalTime) : HabitEditAction
 
-    data object OnReminderHourIncreaseClick : HabitEditAction
+    data object OnReminderAddClick : HabitEditAction
 
-    data object OnReminderMinuteDecreaseClick : HabitEditAction
+    /** Takes the reminder with [id] away; without the last one, reminders are off. */
+    data class OnReminderRemoveClick(val id: Int) : HabitEditAction
 
-    data object OnReminderMinuteIncreaseClick : HabitEditAction
+    /** Asks for every habit's reminders at their exact minute; applies at once. */
+    data object OnAskExactRemindersClick : HabitEditAction
+
+    /** Opens the system settings that allow exact alarms; the Root opens them. */
+    data object OnOpenExactAlarmSettingsClick : HabitEditAction
+
+    /** Whether the device allows exact alarms, as checked when the screen came to the front. */
+    data class OnExactAlarmsRechecked(val allowed: Boolean) : HabitEditAction
 
     /** Asks the system for the notification permission. */
     data object OnAllowNotificationsClick : HabitEditAction

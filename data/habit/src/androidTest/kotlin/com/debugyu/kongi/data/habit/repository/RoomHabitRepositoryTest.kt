@@ -79,7 +79,7 @@ internal class RoomHabitRepositoryTest {
         val draft = draft(
             schedule = Schedule.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)),
             dailyTarget = 3,
-            reminderTime = LocalTime.of(7, 30),
+            reminderTimes = listOf(LocalTime.of(7, 30), LocalTime.of(21, 5)),
         )
 
         val added = repository.addHabit(draft, TODAY).requireValue()
@@ -91,12 +91,23 @@ internal class RoomHabitRepositoryTest {
                 icon = draft.icon,
                 schedule = draft.schedule,
                 dailyTarget = 3,
-                reminderTime = LocalTime.of(7, 30),
+                reminderTimes = listOf(LocalTime.of(7, 30), LocalTime.of(21, 5)),
                 archived = false,
                 createdOn = TODAY,
             ),
         )
         assertThat(repository.observeHabit(added.id).first()).isEqualTo(added)
+    }
+
+    @Test
+    fun observeHabit_reminderStoredByVersion010_isAListOfOne() = runTest {
+        val habit = repository.addHabit(draft(), TODAY).requireValue()
+
+        database.openHelper.writableDatabase
+            .execSQL("UPDATE habits SET reminder_time = '21:00' WHERE id = ${habit.id.value}")
+
+        assertThat(repository.observeHabit(habit.id).first()?.reminderTimes)
+            .isEqualTo(listOf(LocalTime.of(21, 0)))
     }
 
     @Test
@@ -546,13 +557,13 @@ internal class RoomHabitRepositoryTest {
         name: String = "Drink water",
         schedule: Schedule = Schedule.Daily,
         dailyTarget: Int = 1,
-        reminderTime: LocalTime? = null,
+        reminderTimes: List<LocalTime> = emptyList(),
     ): HabitDraft = HabitDraft(
         name = name,
         icon = HabitIcon.WATER,
         schedule = schedule,
         dailyTarget = dailyTarget,
-        reminderTime = reminderTime,
+        reminderTimes = reminderTimes,
     )
 
     private companion object {

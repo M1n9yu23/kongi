@@ -28,7 +28,8 @@ import java.time.LocalTime
  *
  * @property dailyTarget how many completions fill the habit on one day; filling it feeds Kongi
  *   once.
- * @property reminderTime the local time of the daily reminder, or null for none.
+ * @property reminderTimes the local times of the reminders on each day the habit is due, in time
+ *   order without repeats; empty for none.
  * @property archived whether the user put the habit away. An archived habit keeps its history
  *   but is due on no day and sends no reminder.
  * @property createdOn the local date the habit was created. Days before it are never due, so
@@ -40,7 +41,7 @@ data class Habit(
     val icon: HabitIcon,
     val schedule: Schedule,
     val dailyTarget: Int,
-    val reminderTime: LocalTime?,
+    val reminderTimes: List<LocalTime>,
     val archived: Boolean,
     val createdOn: LocalDate,
 ) {
@@ -50,22 +51,20 @@ data class Habit(
         !archived && !date.isBefore(createdOn) && schedule.isScheduledOn(date)
 
     /**
-     * Returns when the habit's next reminder is due after [now], both in local time: its
-     * [reminderTime] on the first day from [now] on that the habit [isDueOn], counting today only
-     * while that time is still ahead. Returns null when there is nothing to remind of: no reminder
-     * time, or an archived habit.
+     * Returns when the habit's next reminder is due after [now], both in local time: the
+     * first of its [reminderTimes] still ahead on a day the habit [isDueOn]. Returns null when
+     * there is nothing to remind of: no reminder time, or an archived habit.
      */
     fun nextReminderAfter(now: LocalDateTime): LocalDateTime? {
-        val time = reminderTime ?: return null
-        if (archived) return null
-        val today = now.toLocalDate()
-        val firstDay = if (today.atTime(time).isAfter(now)) today else today.plusDays(1)
-        val start = maxOf(firstDay, createdOn)
-        // Every schedule has a due day in any seven days in a row.
-        return (0L until DAYS_PER_WEEK)
-            .map { start.plusDays(it) }
-            .firstOrNull { isDueOn(it) }
-            ?.atTime(time)
+        if (archived || reminderTimes.isEmpty()) return null
+        val firstDay = maxOf(now.toLocalDate(), createdOn)
+        // Every schedule has a due day in any seven days in a row, and the first day's times may
+        // all have passed.
+        return (0L..DAYS_PER_WEEK).asSequence()
+            .map { firstDay.plusDays(it) }
+            .filter { isDueOn(it) }
+            .flatMap { day -> reminderTimes.asSequence().map { day.atTime(it) } }
+            .firstOrNull { it.isAfter(now) }
     }
 
     /**

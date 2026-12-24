@@ -67,10 +67,12 @@ import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.permissions.Permission
 import com.debugyu.kongi.core.permissions.PermissionState
+import com.debugyu.kongi.core.permissions.rememberExactAlarmAccess
 import com.debugyu.kongi.core.permissions.rememberPermissionRequester
 import com.debugyu.kongi.domain.settings.model.ThemeMode
 import com.debugyu.kongi.feature.settings.impl.component.AccountSection
 import com.debugyu.kongi.feature.settings.impl.component.DeleteAllDataSection
+import com.debugyu.kongi.feature.settings.impl.component.ExactAlarmNotice
 import com.debugyu.kongi.feature.settings.impl.component.LinkRow
 import com.debugyu.kongi.feature.settings.impl.component.NotificationNotice
 import com.debugyu.kongi.feature.settings.impl.component.ThemePicker
@@ -81,8 +83,8 @@ import com.debugyu.kongi.feature.settings.impl.component.WatchSection
  * the privacy policy, at the address for the app's language, in a Custom Tab over the app.
  * Shows a message at the bottom when a setting could not be saved.
  *
- * Asks for the notification permission when the ViewModel says to, and checks it and the watches
- * again each time the screen comes to the front, so that a permission given in the system
+ * Asks for the notification permission when the ViewModel says to, and checks it, whether exact
+ * alarms are allowed and the watches again each time the screen comes to the front, so that a permission given in the system
  * settings, or a watch paired in the meantime, shows at once.
  *
  * Signing in shows the Google account picker over the screen; the ViewModel signs in with the
@@ -109,8 +111,11 @@ internal fun SettingsRoot(
         viewModel.onAction(SettingsAction.OnGoogleSignInResult(result))
     }
 
+    val exactAlarms = rememberExactAlarmAccess()
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onAction(SettingsAction.OnPermissionRechecked(requester.currentState()))
+        viewModel.onAction(SettingsAction.OnExactAlarmsRechecked(exactAlarms.isAllowed()))
         viewModel.onAction(SettingsAction.OnWatchRecheck)
     }
     LaunchedEffect(state.isPermissionRequestPending) {
@@ -180,6 +185,11 @@ internal fun SettingsRoot(
                         requester.openSettings()
                     }
 
+                    SettingsAction.OnOpenExactAlarmSettingsClick -> {
+                        viewModel.onAction(action)
+                        exactAlarms.openSettings()
+                    }
+
                     else -> viewModel.onAction(action)
                 }
             },
@@ -192,7 +202,8 @@ internal fun SettingsRoot(
  * A top bar with back, then the theme choice, the vibration and reminder switches, the watch, the
  * account when there is one to show, the crash report switch, the way to delete all data, the ways
  * to the privacy policy and the open source notices and, at the end, [versionName]. Under the reminder switch, a notice
- * says when reminders are on but notifications are not allowed. Below the bar stays empty until
+ * says when reminders are on but notifications are not allowed; while they are on, a switch for
+ * exact reminders follows, with a notice of its own when the device does not allow them. Below the bar stays empty until
  * the stored settings have loaded. Before signing out or deleting, a dialog asks.
  */
 @Composable
@@ -321,6 +332,19 @@ private fun Settings(
                     onAllow = { onAction(SettingsAction.OnAllowNotificationsClick) },
                     onOpenSettings = { onAction(SettingsAction.OnOpenNotificationSettingsClick) },
                     enabled = !state.isRequestingPermission,
+                )
+            }
+            if (state.remindersEnabled) {
+                PixelSwitchRow(
+                    text = stringResource(R.string.settings_exact_reminders),
+                    description = stringResource(R.string.settings_exact_reminders_description),
+                    checked = state.exactReminders,
+                    onCheckedChange = { onAction(SettingsAction.OnExactRemindersChange(it)) },
+                )
+            }
+            if (state.isExactAlarmNoticeVisible) {
+                ExactAlarmNotice(
+                    onOpenSettings = { onAction(SettingsAction.OnOpenExactAlarmSettingsClick) },
                 )
             }
         }

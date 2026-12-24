@@ -30,11 +30,15 @@ import java.time.LocalTime
  *
  * @property isNew true when the form makes a new habit, false when it edits a stored one.
  * @property days the days the habit repeats on; all seven means every day.
- * @property hasReminder whether the habit sends a daily reminder at [reminderTime].
- * @property reminderTime the reminder's time, kept while the reminder is off so that turning it
- *   back on brings it back.
- * @property areRemindersSwitchedOff whether the settings turned every reminder off, so that this
- *   one would not arrive either.
+ * @property hasReminder whether the habit sends reminders at [reminderTimes].
+ * @property reminderTimes the reminders in the order they were added, always at least one; kept
+ *   while reminders are off so that turning them back on brings them back. Saving puts them in
+ *   time order.
+ * @property areRemindersSwitchedOff whether the settings turned every reminder off, so that these
+ *   would not arrive either.
+ * @property wantsExactReminders whether the settings ask for reminders at their exact minute.
+ * @property areExactAlarmsAllowed whether the device lets them come so, or null until the screen
+ *   has checked.
  * @property notificationPermission where the notification permission stands, or null until the
  *   screen has checked.
  * @property isPermissionRequestPending set when the system should ask for the permission; the Root
@@ -59,8 +63,10 @@ internal data class HabitEditState(
     val days: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
     val dailyTarget: Int = Habit.DAILY_TARGETS.first,
     val hasReminder: Boolean = false,
-    val reminderTime: LocalTime = DEFAULT_REMINDER_TIME,
+    val reminderTimes: List<ReminderTime> = listOf(DEFAULT_REMINDER),
     val areRemindersSwitchedOff: Boolean = false,
+    val wantsExactReminders: Boolean = false,
+    val areExactAlarmsAllowed: Boolean? = null,
     val notificationPermission: PermissionState? = null,
     val isPermissionRequestPending: Boolean = false,
     val isRequestingPermission: Boolean = false,
@@ -78,14 +84,27 @@ internal data class HabitEditState(
     val canDecreaseTarget: Boolean get() = dailyTarget > Habit.DAILY_TARGETS.first
     val canIncreaseTarget: Boolean get() = dailyTarget < Habit.DAILY_TARGETS.last
 
-    /** Whether to say that the reminder cannot arrive because notifications are not allowed. */
+    /** Whether to say that the reminders cannot arrive because notifications are not allowed. */
     val isNotificationNoticeVisible: Boolean
         get() = hasReminder &&
             notificationPermission != null &&
             notificationPermission != PermissionState.GRANTED
 
+    /**
+     * How close to their times the reminders come, or null when there is nothing to say: they are
+     * off, cannot arrive at all, or the screen has not checked yet.
+     */
+    val reminderPunctuality: ReminderPunctuality?
+        get() = when {
+            !hasReminder || areRemindersSwitchedOff || isNotificationNoticeVisible -> null
+            !wantsExactReminders -> ReminderPunctuality.APPROXIMATE
+            areExactAlarmsAllowed == null -> null
+            areExactAlarmsAllowed -> ReminderPunctuality.EXACT
+            else -> ReminderPunctuality.EXACT_NOT_ALLOWED
+        }
+
     companion object {
-        /** The time a reminder starts at when the user first turns it on. */
-        val DEFAULT_REMINDER_TIME: LocalTime = LocalTime.of(9, 0)
+        /** The reminder a habit starts with when the user first turns reminders on. */
+        val DEFAULT_REMINDER = ReminderTime(id = 0, time = LocalTime.of(9, 0))
     }
 }

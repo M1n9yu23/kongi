@@ -203,7 +203,7 @@ internal class OnboardingViewModelTest {
         assertThat(habit.icon).isEqualTo(HabitIcon.BAMBOO)
         assertThat(habit.schedule).isEqualTo(Schedule.Daily)
         assertThat(habit.dailyTarget).isEqualTo(1)
-        assertThat(habit.reminderTime).isNull()
+        assertThat(habit.reminderTimes).isEmpty()
         assertThat(habit.createdOn).isEqualTo(TODAY)
         assertThat(viewModel.state.value.step).isEqualTo(OnboardingStep.REMINDERS)
     }

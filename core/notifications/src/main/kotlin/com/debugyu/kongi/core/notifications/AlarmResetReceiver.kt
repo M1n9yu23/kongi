@@ -16,15 +16,16 @@
 
 package com.debugyu.kongi.core.notifications
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import timber.log.Timber
 
 /**
- * Tells the [ReminderAlarmListener] to set its alarms again after the system cleared them or moved
- * the clock under them. Alarms are set in absolute time, so a reminder at 08:00 in one time zone
- * would go off at the wrong local hour in another.
+ * Tells the [ReminderAlarmListener] to set its alarms again after the system cleared them, moved
+ * the clock under them or allowed exact ones. Alarms are set in absolute time, so a reminder at
+ * 08:00 in one time zone would go off at the wrong local hour in another.
  */
 internal class AlarmResetReceiver : BroadcastReceiver() {
 
@@ -40,6 +41,7 @@ internal class AlarmResetReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
         )
     }
 }

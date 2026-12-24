@@ -44,5 +44,7 @@ interface SettingsRepository {
 
     suspend fun setRemindersEnabled(enabled: Boolean): EmptyOutcome<DataError.Local>
 
+    suspend fun setExactReminders(enabled: Boolean): EmptyOutcome<DataError.Local>
+
     suspend fun setCrashReportingEnabled(enabled: Boolean): EmptyOutcome<DataError.Local>
 }

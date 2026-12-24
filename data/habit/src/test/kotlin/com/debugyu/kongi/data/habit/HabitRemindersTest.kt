@@ -56,17 +56,17 @@ internal class HabitRemindersTest {
     private val notifier = FakeReminderNotifier()
     private val settings = FakeSettingsRepository()
 
-    private val water = habit(1, reminderTime = LocalTime.of(8, 0))
-    private val read = habit(2, reminderTime = LocalTime.of(21, 30))
-    private val noReminder = habit(3, reminderTime = null)
+    private val water = habit(1, reminderTimes = listOf(LocalTime.of(8, 0)))
+    private val read = habit(2, reminderTimes = listOf(LocalTime.of(21, 30)))
+    private val noReminder = habit(3, reminderTimes = emptyList())
 
-    private fun habit(id: Long, reminderTime: LocalTime?, archived: Boolean = false) = Habit(
+    private fun habit(id: Long, reminderTimes: List<LocalTime>, archived: Boolean = false) = Habit(
         id = HabitId(id),
         name = "Habit $id",
         icon = HabitIcon.BAMBOO,
         schedule = Schedule.Daily,
         dailyTarget = 1,
-        reminderTime = reminderTime,
+        reminderTimes = reminderTimes,
         archived = archived,
         createdOn = today.minusDays(30),
     )
@@ -183,6 +183,40 @@ internal class HabitRemindersTest {
     }
 
     @Test
+    fun onAlarm_anotherTimeStillAheadToday_setsThatOne() = runTest {
+        clock.instant = seoulInstant(today, 8)
+        val twice = water.copy(reminderTimes = listOf(LocalTime.of(8, 0), LocalTime.of(12, 1)))
+
+        reminders(habits = FakeHabitRepository(listOf(twice))).onAlarm(1)
+
+        assertThat(notifier.shown.keys).containsOnly(1L)
+        assertThat(alarms.set).isEqualTo(mapOf(1L to seoulInstant(today, 12, 1)))
+    }
+
+    @Test
+    fun exactReminders_turnedOnAndOff_setsEveryAlarmAgain() = runTest(UnconfinedTestDispatcher()) {
+        reminders().initialize()
+        assertThat(alarms.exact).isEmpty()
+
+        settings.setExactReminders(true)
+        assertThat(alarms.exact).containsOnly(1L, 2L)
+
+        settings.setExactReminders(false)
+        assertThat(alarms.exact).isEmpty()
+    }
+
+    @Test
+    fun exactReminders_applyToSavedHabitsAndFollowingAlarms() = runTest {
+        settings.settings.value = AppSettings(exactReminders = true)
+        val reminders = reminders()
+
+        reminders.schedule(read)
+        reminders.onAlarm(1)
+
+        assertThat(alarms.exact).containsOnly(1L, 2L)
+    }
+
+    @Test
     fun onAlarm_alreadyFilledToday_staysQuietButSetsTomorrows() = runTest {
         clock.instant = seoulInstant(today, 8)
         val habits = FakeHabitRepository(
@@ -265,13 +299,16 @@ internal class HabitRemindersTest {
 
     private class FakeReminderAlarms : ReminderAlarms {
         val set = mutableMapOf<Long, Instant>()
+        val exact = mutableSetOf<Long>()
 
-        override fun set(id: Long, at: Instant) {
+        override fun set(id: Long, at: Instant, exact: Boolean) {
             set[id] = at
+            if (exact) this.exact += id else this.exact -= id
         }
 
         override fun cancel(id: Long) {
             set.remove(id)
+            exact.remove(id)
         }
     }
 

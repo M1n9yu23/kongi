@@ -134,7 +134,7 @@ internal class HabitListViewModelTest {
         icon = HabitIcon.BAMBOO,
         schedule = schedule,
         dailyTarget = 1,
-        reminderTime = null,
+        reminderTimes = emptyList(),
         archived = archived,
         createdOn = LocalDate.of(2026, 12, 1),
     )

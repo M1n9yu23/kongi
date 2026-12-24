@@ -46,6 +46,7 @@ import com.debugyu.kongi.domain.settings.error.SettingsError
 import com.debugyu.kongi.domain.settings.model.AppSettings
 import com.debugyu.kongi.domain.settings.usecase.ObserveSettingsUseCase
 import com.debugyu.kongi.domain.settings.usecase.SetCrashReportingEnabledUseCase
+import com.debugyu.kongi.domain.settings.usecase.SetExactRemindersUseCase
 import com.debugyu.kongi.domain.settings.usecase.SetHapticsEnabledUseCase
 import com.debugyu.kongi.domain.settings.usecase.SetRemindersEnabledUseCase
 import com.debugyu.kongi.domain.settings.usecase.SetThemeModeUseCase
@@ -79,6 +80,10 @@ import javax.inject.Inject
  * or to open those settings. The switch itself stays where the user put it either way: each
  * habit's reminder is set, and starts arriving once notifications are allowed.
  *
+ * Reminders at their exact minute need the user to allow exact alarms in the system settings. That
+ * switch stays where the user put it too, and while the device does not allow them the screen says
+ * that reminders come a little later.
+ *
  * The watches are read when the screen starts and again each time it comes to the front, so a
  * watch paired in the meantime shows up; one that gets the app shows it at once. A phone without
  * the Wearable API reads as having no watch.
@@ -99,6 +104,7 @@ internal class SettingsViewModel @Inject constructor(
     private val setThemeMode: SetThemeModeUseCase,
     private val setHapticsEnabled: SetHapticsEnabledUseCase,
     private val setRemindersEnabled: SetRemindersEnabledUseCase,
+    private val setExactReminders: SetExactRemindersUseCase,
     private val setCrashReportingEnabled: SetCrashReportingEnabledUseCase,
     private val watchConnection: WatchConnection,
     observeAccount: ObserveAccountUseCase,
@@ -112,7 +118,7 @@ internal class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val userMessage = MutableStateFlow<UiText?>(null)
-    private val permission = MutableStateFlow(NotificationPermission())
+    private val permission = MutableStateFlow(ReminderPermissions())
     private val watchChecks = MutableStateFlow(0)
     private val installingWatchId = MutableStateFlow<String?>(null)
     private val accountTask = MutableStateFlow<AccountTask?>(null)
@@ -170,8 +176,10 @@ internal class SettingsViewModel @Inject constructor(
             themeMode = settings.themeMode,
             hapticsEnabled = settings.hapticsEnabled,
             remindersEnabled = settings.remindersEnabled,
+            exactReminders = settings.exactReminders,
             crashReportingEnabled = settings.crashReportingEnabled,
             notificationPermission = permission.state,
+            areExactAlarmsAllowed = permission.areExactAlarmsAllowed,
             isPermissionRequestPending = permission.isRequestPending,
             isRequestingPermission = permission.isRequesting,
             watch = links.watch,
@@ -197,6 +205,14 @@ internal class SettingsViewModel @Inject constructor(
             is SettingsAction.OnRemindersChange -> {
                 write("리마인더") { setRemindersEnabled(action.enabled) }
                 if (action.enabled) askForPermission()
+            }
+
+            is SettingsAction.OnExactRemindersChange -> write("제시간에 받기") {
+                setExactReminders(action.enabled)
+            }
+
+            is SettingsAction.OnExactAlarmsRechecked -> permission.update {
+                it.copy(areExactAlarmsAllowed = action.allowed)
             }
 
             is SettingsAction.OnCrashReportingChange -> write("크래시 리포트") {
@@ -259,6 +275,7 @@ internal class SettingsViewModel @Inject constructor(
                 userMessage.value = UiText.StringResource(R.string.settings_link_open_failed)
 
             SettingsAction.OnOpenNotificationSettingsClick,
+            SettingsAction.OnOpenExactAlarmSettingsClick,
             SettingsAction.OnLicensesClick,
             SettingsAction.OnPrivacyPolicyClick,
             SettingsAction.OnBackClick,
@@ -454,9 +471,13 @@ internal class SettingsViewModel @Inject constructor(
         val isDataDeleted: Boolean,
     )
 
-    /** The notification permission and the request for it, as [SettingsState] shows them. */
-    private data class NotificationPermission(
+    /**
+     * The notification permission and the request for it, and whether exact alarms are allowed, as
+     * [SettingsState] shows them.
+     */
+    private data class ReminderPermissions(
         val state: PermissionState? = null,
+        val areExactAlarmsAllowed: Boolean? = null,
         val isRequestPending: Boolean = false,
         val isRequesting: Boolean = false,
     )

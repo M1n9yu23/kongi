@@ -26,12 +26,12 @@ data class HabitDraft(
     val icon: HabitIcon,
     val schedule: Schedule,
     val dailyTarget: Int,
-    val reminderTime: LocalTime?,
+    val reminderTimes: List<LocalTime>,
 ) {
 
     /**
      * Checks the draft against the habit rules and returns it ready to store, with the name
-     * trimmed.
+     * trimmed and the reminder times in order, each kept once.
      *
      * Fails with the first problem in form order: [HabitError.BLANK_NAME],
      * [HabitError.NAME_TOO_LONG] (over [Habit.MAX_NAME_LENGTH] code points after trimming),
@@ -51,6 +51,12 @@ data class HabitDraft(
 
             else -> null
         }
-        return if (error == null) Outcome.Success(copy(name = trimmed)) else Outcome.Failure(error)
+        return if (error == null) {
+            Outcome.Success(
+                copy(name = trimmed, reminderTimes = reminderTimes.distinct().sorted()),
+            )
+        } else {
+            Outcome.Failure(error)
+        }
     }
 }

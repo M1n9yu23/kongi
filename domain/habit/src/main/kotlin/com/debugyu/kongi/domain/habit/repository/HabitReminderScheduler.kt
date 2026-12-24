@@ -20,7 +20,7 @@ import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitId
 
 /**
- * Schedules the daily reminder of each habit with the platform.
+ * Schedules the reminders of each habit with the platform.
  *
  * The implementation owns everything about delivery: the global reminder switch, the
  * notification permission, and scheduling again after a reboot, a time zone change or an app
@@ -30,11 +30,11 @@ import com.debugyu.kongi.domain.habit.model.HabitId
 interface HabitReminderScheduler {
 
     /**
-     * Replaces any reminder of [habit] with one at [Habit.reminderTime] on each day the habit is
-     * due, or cancels it when the habit has no reminder time or is archived.
+     * Replaces the reminders of [habit] with one at each of [Habit.reminderTimes] on each day the
+     * habit is due, or cancels them when the habit has no reminder time or is archived.
      */
     suspend fun schedule(habit: Habit)
 
-    /** Cancels the reminder of the habit with [habitId], if there is one. */
+    /** Cancels the reminders of the habit with [habitId], if there are any. */
     suspend fun cancel(habitId: HabitId)
 }

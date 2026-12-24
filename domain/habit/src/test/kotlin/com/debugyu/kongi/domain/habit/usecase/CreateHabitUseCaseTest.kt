@@ -70,14 +70,14 @@ internal class CreateHabitUseCaseTest {
 
     @Test
     fun invoke_draftWithReminder_schedulesIt() = runTest {
-        createHabit(draft(reminderTime = LocalTime.of(8, 0)))
+        createHabit(draft(reminderTimes = listOf(LocalTime.of(8, 0))))
 
-        assertThat(reminders.scheduled).containsOnly(HabitId(1) to LocalTime.of(8, 0))
+        assertThat(reminders.scheduled).containsOnly(HabitId(1) to listOf(LocalTime.of(8, 0)))
     }
 
     @Test
     fun invoke_invalidDraft_storesAndSchedulesNothing() = runTest {
-        val result = createHabit(draft(name = "", reminderTime = LocalTime.of(8, 0)))
+        val result = createHabit(draft(name = "", reminderTimes = listOf(LocalTime.of(8, 0))))
 
         assertThat(result).isEqualTo(Outcome.Failure(HabitError.BLANK_NAME))
         assertThat(repository.habits.value).isEmpty()
@@ -88,7 +88,7 @@ internal class CreateHabitUseCaseTest {
     fun invoke_diskFull_failsWithDiskFullAndSchedulesNothing() = runTest {
         repository.writeFailure = DataError.Local.DISK_FULL
 
-        val result = createHabit(draft(reminderTime = LocalTime.of(8, 0)))
+        val result = createHabit(draft(reminderTimes = listOf(LocalTime.of(8, 0))))
 
         assertThat(result).isEqualTo(Outcome.Failure(HabitError.DISK_FULL))
         assertThat(reminders.scheduled).isEmpty()

@@ -88,6 +88,8 @@ internal class DataStoreSettingsRepositoryTest {
 
             assertThat(repository.setRemindersEnabled(false)).isEqualTo(Outcome.Success(Unit))
             awaitItem()
+            assertThat(repository.setExactReminders(true)).isEqualTo(Outcome.Success(Unit))
+            awaitItem()
             assertThat(repository.setCrashReportingEnabled(false))
                 .isEqualTo(Outcome.Success(Unit))
             assertThat(awaitItem()).isEqualTo(
@@ -95,6 +97,7 @@ internal class DataStoreSettingsRepositoryTest {
                     themeMode = ThemeMode.DARK,
                     hapticsEnabled = false,
                     remindersEnabled = false,
+                    exactReminders = true,
                     crashReportingEnabled = false,
                 ),
             )

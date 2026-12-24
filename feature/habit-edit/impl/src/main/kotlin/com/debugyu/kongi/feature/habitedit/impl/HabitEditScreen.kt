@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -71,6 +72,7 @@ import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.permissions.Permission
 import com.debugyu.kongi.core.permissions.PermissionState
+import com.debugyu.kongi.core.permissions.rememberExactAlarmAccess
 import com.debugyu.kongi.core.permissions.rememberPermissionRequester
 import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.habit.model.Habit
@@ -78,7 +80,8 @@ import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.feature.habitedit.impl.component.DailyTargetStepper
 import com.debugyu.kongi.feature.habitedit.impl.component.HabitIconPicker
 import com.debugyu.kongi.feature.habitedit.impl.component.NotificationNotice
-import com.debugyu.kongi.feature.habitedit.impl.component.ReminderTimePicker
+import com.debugyu.kongi.feature.habitedit.impl.component.PunctualityNotice
+import com.debugyu.kongi.feature.habitedit.impl.component.ReminderTimeRow
 import com.debugyu.kongi.feature.habitedit.impl.component.WeekdayPicker
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -93,8 +96,9 @@ import java.time.LocalTime
  * it would ask, the system back gesture comes here instead of the back stack, so it has no
  * predictive animation.
  *
- * Asks for the notification permission when the ViewModel says to, and checks it again each time
- * the screen comes to the front, so that a permission given in the system settings shows at once.
+ * Asks for the notification permission when the ViewModel says to, and checks it and whether
+ * exact alarms are allowed again each time the screen comes to the front, so that a permission
+ * given in the system settings shows at once.
  */
 @Composable
 internal fun HabitEditRoot(
@@ -120,8 +124,11 @@ internal fun HabitEditRoot(
         viewModel.onAction(HabitEditAction.OnPermissionResult(result))
     }
 
+    val exactAlarms = rememberExactAlarmAccess()
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onAction(HabitEditAction.OnPermissionRechecked(requester.currentState()))
+        viewModel.onAction(HabitEditAction.OnExactAlarmsRechecked(exactAlarms.isAllowed()))
     }
     LaunchedEffect(state.isPermissionRequestPending) {
         if (state.isPermissionRequestPending) {
@@ -196,6 +203,11 @@ internal fun HabitEditRoot(
                         requester.openSettings()
                     }
 
+                    HabitEditAction.OnOpenExactAlarmSettingsClick -> {
+                        viewModel.onAction(action)
+                        exactAlarms.openSettings()
+                    }
+
                     else -> viewModel.onAction(action)
                 }
             },
@@ -206,7 +218,7 @@ internal fun HabitEditRoot(
 
 /**
  * A top bar with back, then the form: the name, the icon, the days, how many times a day, the
- * reminder and, for a stored habit, archiving and deleting, scrolling above the save button, which
+ * reminders and, for a stored habit, archiving and deleting, scrolling above the save button, which
  * stays above the keyboard. While a stored habit loads the screen below the bar stays empty; a
  * habit that is gone or could not be read gets a message and a way back instead of the form.
  */
@@ -345,8 +357,9 @@ private fun FormSection(title: String, content: @Composable ColumnScope.() -> Un
 }
 
 /**
- * The reminder switch, saying under it when the settings turned every reminder off, then the time
- * while the reminder is on, and a notice when notifications are not allowed.
+ * The reminder switch, saying under it when the settings turned every reminder off. While it is on,
+ * the times and a button to add one follow, then a notice when notifications are not allowed, or
+ * else how close to their times the reminders come.
  */
 @Composable
 private fun ReminderFields(
@@ -366,13 +379,24 @@ private fun ReminderFields(
         enabled = enabled,
     )
     if (state.hasReminder) {
-        ReminderTimePicker(
-            time = state.reminderTime,
-            onHourDecrease = { onAction(HabitEditAction.OnReminderHourDecreaseClick) },
-            onHourIncrease = { onAction(HabitEditAction.OnReminderHourIncreaseClick) },
-            onMinuteDecrease = { onAction(HabitEditAction.OnReminderMinuteDecreaseClick) },
-            onMinuteIncrease = { onAction(HabitEditAction.OnReminderMinuteIncreaseClick) },
+        state.reminderTimes.forEachIndexed { index, reminder ->
+            key(reminder.id) {
+                ReminderTimeRow(
+                    time = reminder.time,
+                    position = index + 1,
+                    onTimeChange = {
+                        onAction(HabitEditAction.OnReminderTimeChange(reminder.id, it))
+                    },
+                    onRemove = { onAction(HabitEditAction.OnReminderRemoveClick(reminder.id)) },
+                    enabled = enabled,
+                )
+            }
+        }
+        SecondaryActionButton(
+            text = stringResource(R.string.habit_edit_reminder_add),
+            onClick = { onAction(HabitEditAction.OnReminderAddClick) },
             enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
     if (state.isNotificationNoticeVisible) {
@@ -381,6 +405,14 @@ private fun ReminderFields(
             onAllow = { onAction(HabitEditAction.OnAllowNotificationsClick) },
             onOpenSettings = { onAction(HabitEditAction.OnOpenNotificationSettingsClick) },
             enabled = enabled && !state.isRequestingPermission,
+        )
+    }
+    state.reminderPunctuality?.let { punctuality ->
+        PunctualityNotice(
+            punctuality = punctuality,
+            onAskExact = { onAction(HabitEditAction.OnAskExactRemindersClick) },
+            onOpenSettings = { onAction(HabitEditAction.OnOpenExactAlarmSettingsClick) },
+            enabled = enabled,
         )
     }
 }
@@ -455,7 +487,10 @@ private fun EditPreview() = HabitEditScreenPreview(
         days = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
         dailyTarget = 3,
         hasReminder = true,
-        reminderTime = LocalTime.of(21, 30),
+        reminderTimes = listOf(
+            ReminderTime(id = 0, LocalTime.of(8, 5)),
+            ReminderTime(id = 1, LocalTime.of(21, 30)),
+        ),
         notificationPermission = PermissionState.NOT_DETERMINED,
     ),
     name = "책 열 쪽 읽기",

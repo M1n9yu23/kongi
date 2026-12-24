@@ -29,26 +29,28 @@ internal class HabitReminderTest {
 
     @Test
     fun nextReminderAfter_noReminderTime_isNull() {
-        assertThat(habit(reminderTime = null).nextReminderAfter(TODAY.atTime(7, 0))).isNull()
+        assertThat(
+            habit(reminderTimes = emptyList()).nextReminderAfter(TODAY.atTime(7, 0)),
+        ).isNull()
     }
 
     @Test
     fun nextReminderAfter_archived_isNull() {
-        val habit = habit(reminderTime = eight, archived = true)
+        val habit = habit(reminderTimes = listOf(eight), archived = true)
 
         assertThat(habit.nextReminderAfter(TODAY.atTime(7, 0))).isNull()
     }
 
     @Test
     fun nextReminderAfter_beforeTodaysTime_isToday() {
-        val habit = habit(reminderTime = eight)
+        val habit = habit(reminderTimes = listOf(eight))
 
         assertThat(habit.nextReminderAfter(TODAY.atTime(7, 59))).isEqualTo(TODAY.atTime(eight))
     }
 
     @Test
     fun nextReminderAfter_atTodaysTime_isTomorrow() {
-        val habit = habit(reminderTime = eight)
+        val habit = habit(reminderTimes = listOf(eight))
 
         assertThat(habit.nextReminderAfter(TODAY.atTime(eight)))
             .isEqualTo(TODAY.plusDays(1).atTime(eight))
@@ -59,7 +61,7 @@ internal class HabitReminderTest {
         // TODAY is a Thursday; after its reminder the next chosen day is Monday.
         val habit = habit(
             schedule = Schedule.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)),
-            reminderTime = eight,
+            reminderTimes = listOf(eight),
         )
 
         assertThat(habit.nextReminderAfter(TODAY.atTime(9, 0)))
@@ -69,7 +71,10 @@ internal class HabitReminderTest {
     @Test
     fun nextReminderAfter_weeklyOnOneDay_isAWeekLater() {
         val habit =
-            habit(schedule = Schedule.Weekly(setOf(DayOfWeek.THURSDAY)), reminderTime = eight)
+            habit(
+                schedule = Schedule.Weekly(setOf(DayOfWeek.THURSDAY)),
+                reminderTimes = listOf(eight),
+            )
 
         assertThat(habit.nextReminderAfter(TODAY.atTime(9, 0)))
             .isEqualTo(TODAY.plusDays(7).atTime(eight))
@@ -78,15 +83,25 @@ internal class HabitReminderTest {
     @Test
     fun nextReminderAfter_createdLater_waitsForTheFirstDay() {
         // The clock was set back below the day the habit was made.
-        val habit = habit(reminderTime = eight, createdOn = TODAY.plusDays(2))
+        val habit = habit(reminderTimes = listOf(eight), createdOn = TODAY.plusDays(2))
 
         assertThat(habit.nextReminderAfter(TODAY.atTime(9, 0)))
             .isEqualTo(TODAY.plusDays(2).atTime(eight))
     }
 
     @Test
+    fun nextReminderAfter_severalTimes_isTheFirstStillAhead() {
+        val habit = habit(reminderTimes = listOf(eight, LocalTime.of(12, 1), LocalTime.of(21, 30)))
+
+        assertThat(habit.nextReminderAfter(TODAY.atTime(eight))).isEqualTo(TODAY.atTime(12, 1))
+        assertThat(habit.nextReminderAfter(TODAY.atTime(12, 1))).isEqualTo(TODAY.atTime(21, 30))
+        assertThat(habit.nextReminderAfter(TODAY.atTime(21, 30)))
+            .isEqualTo(TODAY.plusDays(1).atTime(eight))
+    }
+
+    @Test
     fun nextReminderAfter_lateEvening_crossesMidnight() {
-        val habit = habit(reminderTime = LocalTime.of(0, 30))
+        val habit = habit(reminderTimes = listOf(LocalTime.of(0, 30)))
 
         assertThat(habit.nextReminderAfter(TODAY.atTime(23, 50)))
             .isEqualTo(TODAY.plusDays(1).atTime(0, 30))

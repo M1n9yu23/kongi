@@ -40,7 +40,8 @@ import java.time.ZoneOffset
 
 internal class UpdateHabitUseCaseTest {
 
-    private val original = habit(id = 7, reminderTime = LocalTime.of(8, 0), createdOn = TODAY)
+    private val original =
+        habit(id = 7, reminderTimes = listOf(LocalTime.of(8, 0)), createdOn = TODAY)
     private val yesterday = CheckIn(original.id, TODAY.minusDays(1), count = 1, target = 1)
     private val repository = FakeHabitRepository(listOf(original), listOf(yesterday))
     private val reminders = FakeHabitReminderScheduler()
@@ -59,7 +60,7 @@ internal class UpdateHabitUseCaseTest {
             icon = draft().icon,
             schedule = weekly,
             dailyTarget = 3,
-            reminderTime = null,
+            reminderTimes = emptyList(),
         )
         assertThat(result).isEqualTo(Outcome.Success(expected))
         assertThat(repository.habits.value).containsOnly(expected)
@@ -113,16 +114,16 @@ internal class UpdateHabitUseCaseTest {
 
     @Test
     fun invoke_newReminderTime_reschedules() = runTest {
-        updateHabit(original.id, draft(reminderTime = LocalTime.of(21, 30)))
+        updateHabit(original.id, draft(reminderTimes = listOf(LocalTime.of(21, 30))))
 
-        assertThat(reminders.scheduled).containsOnly(original.id to LocalTime.of(21, 30))
+        assertThat(reminders.scheduled).containsOnly(original.id to listOf(LocalTime.of(21, 30)))
     }
 
     @Test
     fun invoke_reminderRemoved_cancelsIt() = runTest {
         reminders.schedule(original)
 
-        updateHabit(original.id, draft(reminderTime = null))
+        updateHabit(original.id, draft(reminderTimes = emptyList()))
 
         assertThat(reminders.scheduled).isEmpty()
     }

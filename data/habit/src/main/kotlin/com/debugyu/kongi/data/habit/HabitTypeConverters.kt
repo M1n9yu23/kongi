@@ -22,8 +22,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * Stores dates and times as ISO-8601 text, such as `2026-12-10` and `07:30`, and instants as
- * epoch milliseconds.
+ * Stores dates and times as ISO-8601 text, such as `2026-12-10` and `07:30`, a list of times
+ * joined by commas, such as `07:30,21:00`, and instants as epoch milliseconds.
  *
  * ISO dates sort in date order as plain text, so range queries and `ORDER BY` work on the column
  * directly, and the rows stay readable in a database inspector.
@@ -37,10 +37,11 @@ internal object HabitTypeConverters {
     fun textToDate(text: String?): LocalDate? = text?.let(LocalDate::parse)
 
     @TypeConverter
-    fun timeToText(time: LocalTime?): String? = time?.toString()
+    fun timesToText(times: List<LocalTime>?): String? = times?.joinToString(TIME_SEPARATOR)
 
     @TypeConverter
-    fun textToTime(text: String?): LocalTime? = text?.let(LocalTime::parse)
+    fun textToTimes(text: String?): List<LocalTime>? =
+        text?.split(TIME_SEPARATOR)?.map(LocalTime::parse)
 
     /** Milliseconds since the epoch, the precision the cloud backup keeps too. */
     @TypeConverter
@@ -48,4 +49,6 @@ internal object HabitTypeConverters {
 
     @TypeConverter
     fun millisToInstant(millis: Long?): Instant? = millis?.let(Instant::ofEpochMilli)
+
+    private const val TIME_SEPARATOR = ","
 }

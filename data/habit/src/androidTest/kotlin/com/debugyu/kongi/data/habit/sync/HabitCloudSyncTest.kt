@@ -144,14 +144,14 @@ internal class HabitCloudSyncTest {
     @Test
     fun newHabitInTheBackup_isStoredWithItsDaysAndReminderAndMovesTheCursor() = runBlocking<Unit> {
         signInAndCatchUp(
-            document(record(reminderTime = LocalTime.of(7, 0)), days = listOf(DAY)),
+            document(record(reminderTimes = listOf(LocalTime.of(7, 0))), days = listOf(DAY)),
             newestServerTime = SERVER_TIME,
         )
 
         val habit = await(repository.observeHabits()) { it.isNotEmpty() }.single()
         assertThat(habit.name).isEqualTo("Read")
         assertThat(repository.observeCheckIns(habit.id).first().single().count).isEqualTo(2)
-        assertThat(reminders.scheduled).isEqualTo(mapOf(habit.id to LocalTime.of(7, 0)))
+        assertThat(reminders.scheduled).isEqualTo(mapOf(habit.id to listOf(LocalTime.of(7, 0))))
         assertThat(database.habitSyncDao().getServerCursor(USER.value)).isEqualTo(SERVER_TIME)
         assertThat(backup.uploads.value).isEmpty()
     }
@@ -199,7 +199,7 @@ internal class HabitCloudSyncTest {
 
     @Test
     fun deletionInTheBackup_deletesTheHabitItsDaysAndReminder() = runBlocking<Unit> {
-        val habit = sendOneHabit(reminderTime = LocalTime.of(7, 0))
+        val habit = sendOneHabit(reminderTimes = listOf(LocalTime.of(7, 0)))
         reminders.schedule(habit)
         val syncId = syncIdOf(habit)
 
@@ -425,7 +425,7 @@ internal class HabitCloudSyncTest {
 
     @Test
     fun clearUserData_emptiesEveryTableAndCancelsTheReminders() = runBlocking<Unit> {
-        val habit = sendOneHabit(reminderTime = LocalTime.of(7, 0))
+        val habit = sendOneHabit(reminderTimes = listOf(LocalTime.of(7, 0)))
         repository.checkIn(habit.id, TODAY)
         val other = repository.addHabit(draft(name = "Tea"), TODAY).requireValue()
         repository.deleteHabit(other.id)
@@ -443,8 +443,8 @@ internal class HabitCloudSyncTest {
     }
 
     /** Adds a habit and waits until it is sent and no longer pending. */
-    private suspend fun sendOneHabit(reminderTime: LocalTime? = null): Habit {
-        val habit = repository.addHabit(draft(reminderTime = reminderTime), TODAY).requireValue()
+    private suspend fun sendOneHabit(reminderTimes: List<LocalTime> = emptyList()): Habit {
+        val habit = repository.addHabit(draft(reminderTimes = reminderTimes), TODAY).requireValue()
         signInAndCatchUp()
         awaitUploads(1)
         await(database.habitSyncDao().observePendingCount()) { it == 0 }
@@ -488,19 +488,19 @@ internal class HabitCloudSyncTest {
     private fun <T> Outcome<T, *>.requireValue(): T =
         checkNotNull(getOrNull()) { "Expected success but was $this" }
 
-    private fun draft(name: String = "Read", reminderTime: LocalTime? = null) =
-        HabitDraft(name, HabitIcon.BOOK, Schedule.Daily, dailyTarget = 1, reminderTime)
+    private fun draft(name: String = "Read", reminderTimes: List<LocalTime> = emptyList()) =
+        HabitDraft(name, HabitIcon.BOOK, Schedule.Daily, dailyTarget = 1, reminderTimes)
 
     private fun record(
         name: String = "Read",
-        reminderTime: LocalTime? = null,
+        reminderTimes: List<LocalTime> = emptyList(),
         createdAt: Instant = NOW,
     ) = HabitRecord(
         name = name,
         icon = "BOOK",
         scheduleDays = null,
         dailyTarget = 1,
-        reminderTime = reminderTime,
+        reminderTimes = reminderTimes,
         archived = false,
         createdOn = TODAY,
         createdAt = createdAt,

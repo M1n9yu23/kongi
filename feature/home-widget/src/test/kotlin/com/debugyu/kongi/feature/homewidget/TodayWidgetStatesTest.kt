@@ -66,7 +66,7 @@ internal class TodayWidgetStatesTest {
         icon = HabitIcon.WATER,
         schedule = schedule,
         dailyTarget = 1,
-        reminderTime = null,
+        reminderTimes = emptyList(),
         archived = false,
         createdOn = today.minusDays(3),
     )

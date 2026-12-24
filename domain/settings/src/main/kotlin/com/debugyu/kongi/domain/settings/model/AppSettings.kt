@@ -27,11 +27,15 @@ package com.debugyu.kongi.domain.settings.model
  * @property hapticsEnabled whether controls vibrate when pressed.
  * @property remindersEnabled the switch over every habit's reminder. Turning it off keeps each
  *   habit's reminder time, so turning it back on restores them all.
+ * @property exactReminders whether reminders should come at their exact minute rather than within
+ *   about ten minutes after it. Android also has to allow it; until it does, they come as if this
+ *   were off.
  * @property crashReportingEnabled whether crash reports may leave the device.
  */
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val hapticsEnabled: Boolean = true,
     val remindersEnabled: Boolean = true,
+    val exactReminders: Boolean = false,
     val crashReportingEnabled: Boolean = true,
 )

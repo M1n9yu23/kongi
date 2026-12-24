@@ -34,7 +34,7 @@ import java.time.LocalTime
 
 internal class DeleteHabitUseCaseTest {
 
-    private val doomed = habit(id = 1, reminderTime = LocalTime.of(9, 0))
+    private val doomed = habit(id = 1, reminderTimes = listOf(LocalTime.of(9, 0)))
     private val kept = habit(id = 2)
     private val keptDay = CheckIn(kept.id, TODAY, count = 1, target = 1)
     private val repository = FakeHabitRepository(
@@ -72,6 +72,6 @@ internal class DeleteHabitUseCaseTest {
 
         assertThat(result).isEqualTo(Outcome.Failure(HabitError.DISK_FULL))
         assertThat(repository.habits.value).containsOnly(doomed, kept)
-        assertThat(reminders.scheduled).containsOnly(doomed.id to LocalTime.of(9, 0))
+        assertThat(reminders.scheduled).containsOnly(doomed.id to listOf(LocalTime.of(9, 0)))
     }
 }

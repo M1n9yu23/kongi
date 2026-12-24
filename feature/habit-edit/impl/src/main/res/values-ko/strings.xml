@@ -91,18 +91,24 @@
     <string name="habit_edit_reminder_switch">하는 날마다 알려 주기</string>
     <!-- Line under habit_edit_reminder_switch when every reminder is turned off in the app's settings, so this one would not arrive either. [CHAR LIMIT=NONE] -->
     <string name="habit_edit_reminder_switched_off">설정에서 리마인더를 모두 꺼 두었어요</string>
-    <!-- On the habit form, the label between the two buttons that move the reminder time by one hour. [CHAR LIMIT=5] -->
-    <string name="habit_edit_reminder_hour">시</string>
-    <!-- Screen reader label of the minus button that moves the reminder one hour earlier. [CHAR LIMIT=NONE] -->
-    <string name="habit_edit_reminder_hour_decrease">1시간 앞당기기</string>
-    <!-- Screen reader label of the plus button that moves the reminder one hour later. [CHAR LIMIT=NONE] -->
-    <string name="habit_edit_reminder_hour_increase">1시간 늦추기</string>
-    <!-- On the habit form, the label between the two buttons that move the reminder time by five minutes. Short for minutes. [CHAR LIMIT=5] -->
-    <string name="habit_edit_reminder_minute">분</string>
-    <!-- Screen reader label of the minus button that moves the reminder five minutes earlier. [CHAR LIMIT=NONE] -->
-    <string name="habit_edit_reminder_minute_decrease">5분 앞당기기</string>
-    <!-- Screen reader label of the plus button that moves the reminder five minutes later. [CHAR LIMIT=NONE] -->
-    <string name="habit_edit_reminder_minute_increase">5분 늦추기</string>
+    <!-- Screen reader label of the field with the hour of one of the habit's reminders. %1$d counts the reminders from 1. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_hour">리마인더 <xliff:g id="number" example="2">%1$d</xliff:g>, 시</string>
+    <!-- Screen reader label of the field with the minutes of one of the habit's reminders. %1$d counts the reminders from 1. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_minute">리마인더 <xliff:g id="number" example="2">%1$d</xliff:g>, 분</string>
+    <!-- What a screen reader says a tap on the AM or PM button of a reminder does. %1$s is the other half of the day, as the language writes it. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_switch_period"><xliff:g id="period" example="오후">%1$s</xliff:g>로 바꾸기</string>
+    <!-- Screen reader label of the button that removes one reminder from the habit form. %1$s is its time. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_remove"><xliff:g id="time" example="오전 8:30">%1$s</xliff:g> 리마인더 빼기</string>
+    <!-- Button under the reminder times on the habit form that adds one more. [CHAR LIMIT=30] -->
+    <string name="habit_edit_reminder_add">시간 추가하기</string>
+    <!-- On the habit form, under the reminder times: how late a reminder may be unless the user asks for exact ones. Above the habit_edit_reminder_ask_exact button. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_approximate">정한 시간부터 10분 안에 와요.</string>
+    <!-- Button under habit_edit_reminder_approximate that has every habit's reminders come at their exact minute. [CHAR LIMIT=30] -->
+    <string name="habit_edit_reminder_ask_exact">제시간에 받기</string>
+    <!-- On the habit form, under the reminder times, when reminders come at their exact minute. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_exact">정한 시간에 맞춰 와요.</string>
+    <!-- On the habit form, under the reminder times, when the user asked for reminders at their exact minute but the device does not allow it. "Alarms &amp; reminders" is the name of the page in the device settings. Above a button that opens it. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_exact_not_allowed">제시간에 받으려면 기기 설정에서 콩이의 \"알람 및 리마인더\"를 켜 주세요. 켜기 전에는 10분 안에 와요.</string>
     <!-- On the habit form, under the reminder, when the app has not been allowed to send notifications yet. Above the habit_edit_notifications_allow button. [CHAR LIMIT=NONE] -->
     <string name="habit_edit_notifications_needed">이 리마인더를 받으려면 알림을 허용해 주세요.</string>
     <!-- Button under habit_edit_notifications_needed that opens the system's dialog asking to allow notifications. [CHAR LIMIT=30] -->

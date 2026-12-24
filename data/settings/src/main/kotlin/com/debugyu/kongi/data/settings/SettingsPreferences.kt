@@ -39,6 +39,7 @@ internal object SettingsKeys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
     val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
+    val EXACT_REMINDERS = booleanPreferencesKey("exact_reminders")
     val CRASH_REPORTING_ENABLED = booleanPreferencesKey("crash_reporting_enabled")
 }
 
@@ -64,6 +65,7 @@ internal fun Preferences.toAppSettings(): AppSettings {
             ?: defaults.themeMode,
         hapticsEnabled = this[SettingsKeys.HAPTICS_ENABLED] ?: defaults.hapticsEnabled,
         remindersEnabled = this[SettingsKeys.REMINDERS_ENABLED] ?: defaults.remindersEnabled,
+        exactReminders = this[SettingsKeys.EXACT_REMINDERS] ?: defaults.exactReminders,
         crashReportingEnabled = this[SettingsKeys.CRASH_REPORTING_ENABLED]
             ?: defaults.crashReportingEnabled,
     )

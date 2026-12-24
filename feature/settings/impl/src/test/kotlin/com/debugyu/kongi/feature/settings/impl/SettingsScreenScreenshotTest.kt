@@ -82,6 +82,10 @@ class SettingsScreenScreenshotTest {
         capture(SETTINGS.copy(notificationPermission = PermissionState.PERMANENTLY_DENIED))
 
     @Test
+    fun exactAlarmsNotAllowed_pointsToTheDeviceSettings() =
+        capture(SETTINGS.copy(exactReminders = true, areExactAlarmsAllowed = false))
+
+    @Test
     fun watchWithoutApp_offersToInstall() = capture(
         SETTINGS.copy(
             watch = WatchStatus.Connected(

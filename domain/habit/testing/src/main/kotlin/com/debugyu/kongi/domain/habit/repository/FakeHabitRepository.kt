@@ -78,7 +78,7 @@ class FakeHabitRepository(
             icon = draft.icon,
             schedule = draft.schedule,
             dailyTarget = draft.dailyTarget,
-            reminderTime = draft.reminderTime,
+            reminderTimes = draft.reminderTimes,
             archived = false,
             createdOn = createdOn,
         )
@@ -96,7 +96,7 @@ class FakeHabitRepository(
             icon = draft.icon,
             schedule = draft.schedule,
             dailyTarget = draft.dailyTarget,
-            reminderTime = draft.reminderTime,
+            reminderTimes = draft.reminderTimes,
         )
     }.onSuccess { updated ->
         checkIns.update { list ->

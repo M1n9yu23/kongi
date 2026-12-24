@@ -62,6 +62,8 @@ internal class AppPermissionsTest {
             // Reminders.
             "android.permission.POST_NOTIFICATIONS",
             "android.permission.RECEIVE_BOOT_COMPLETED",
+            // Reminders at their exact minute, once the user allows it in the system settings.
+            "android.permission.SCHEDULE_EXACT_ALARM",
             // Backup and sign-in.
             "android.permission.INTERNET",
             "android.permission.ACCESS_NETWORK_STATE",

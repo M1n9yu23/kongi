@@ -31,7 +31,12 @@ internal object HabitFields {
     const val ICON = "icon"
     const val SCHEDULE_DAYS = "scheduleDays"
     const val DAILY_TARGET = "dailyTarget"
+
+    /** The first reminder time, or null for none: all that version 0.1.0 reads and writes. */
     const val REMINDER_TIME = "reminderTime"
+
+    /** Every reminder time in order; absent from documents version 0.1.0 made. */
+    const val REMINDER_TIMES = "reminderTimes"
     const val ARCHIVED = "archived"
     const val CREATED_ON = "createdOn"
 
@@ -85,7 +90,8 @@ internal fun HabitUpload.toFields(): Map<String, Any?> = buildMap {
             put(HabitFields.ICON, habit.icon)
             put(HabitFields.SCHEDULE_DAYS, habit.scheduleDays?.toLong())
             put(HabitFields.DAILY_TARGET, habit.dailyTarget.toLong())
-            put(HabitFields.REMINDER_TIME, habit.reminderTime?.toString())
+            put(HabitFields.REMINDER_TIME, habit.reminderTimes.firstOrNull()?.toString())
+            put(HabitFields.REMINDER_TIMES, habit.reminderTimes.map { it.toString() })
             put(HabitFields.ARCHIVED, habit.archived)
             put(HabitFields.CREATED_ON, habit.createdOn.toString())
             put(HabitFields.CREATED_AT, habit.createdAt.toEpochMilli())
@@ -115,17 +121,31 @@ internal val HabitUpload.replacesDocument: Boolean get() = change is HabitChange
 private fun habitRecordOf(fields: Map<String, Any?>): HabitRecord? {
     val createdOn = fields.date(HabitFields.CREATED_ON) ?: return null
     val reminderText = fields[HabitFields.REMINDER_TIME] as? String
+    val firstReminder = reminderText?.let { parseOrNull { LocalTime.parse(it) } ?: return null }
     return HabitRecord(
         name = fields[HabitFields.NAME] as? String ?: return null,
         icon = fields[HabitFields.ICON] as? String ?: return null,
         scheduleDays = fields.int(HabitFields.SCHEDULE_DAYS),
         dailyTarget = fields.int(HabitFields.DAILY_TARGET) ?: return null,
-        reminderTime = reminderText?.let { parseOrNull { LocalTime.parse(it) } ?: return null },
+        reminderTimes = reminderTimesOf(fields[HabitFields.REMINDER_TIMES], firstReminder),
         archived = fields[HabitFields.ARCHIVED] as? Boolean ?: return null,
         createdOn = createdOn,
         createdAt = fields.instant(HabitFields.CREATED_AT)
             ?: createdOn.atStartOfDay(ZoneOffset.UTC).toInstant(),
     )
+}
+
+/**
+ * The reminder times in [value], or just [first] when the list is missing, unreadable or does not
+ * start with [first]. Version 0.1.0 changes only [HabitFields.REMINDER_TIME] and leaves the list
+ * as it was, so a list that disagrees with it is older.
+ */
+private fun reminderTimesOf(value: Any?, first: LocalTime?): List<LocalTime> {
+    val times = (value as? List<*>)?.map { item ->
+        (item as? String)?.let { parseOrNull { LocalTime.parse(it) } }
+    }
+    return times?.filterNotNull()?.takeIf { it.size == times.size && it.firstOrNull() == first }
+        ?: listOfNotNull(first)
 }
 
 private fun daysOf(value: Any?): List<DayRecord> {

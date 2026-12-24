@@ -50,6 +50,9 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     override suspend fun setRemindersEnabled(enabled: Boolean): EmptyOutcome<DataError.Local> =
         write { it.copy(remindersEnabled = enabled) }
 
+    override suspend fun setExactReminders(enabled: Boolean): EmptyOutcome<DataError.Local> =
+        write { it.copy(exactReminders = enabled) }
+
     override suspend fun setCrashReportingEnabled(
         enabled: Boolean,
     ): EmptyOutcome<DataError.Local> = write { it.copy(crashReportingEnabled = enabled) }

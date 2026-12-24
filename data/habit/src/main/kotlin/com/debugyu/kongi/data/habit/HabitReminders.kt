@@ -26,12 +26,12 @@ import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.repository.HabitReminderScheduler
 import com.debugyu.kongi.domain.habit.repository.HabitRepository
+import com.debugyu.kongi.domain.settings.model.AppSettings
 import com.debugyu.kongi.domain.settings.repository.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,16 +40,18 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Delivers every habit's daily reminder: one alarm per habit at its next reminder time, which
- * shows the reminder and sets the following one.
+ * Delivers every habit's reminders: one alarm per habit at the next of its reminder times, which
+ * shows the reminder and sets the following one. A habit's newer reminder replaces an older one
+ * still showing.
  *
  * Each alarm is named by the habit's id. It goes off only once, so the next one is worked out
  * again from the stored habit when it does, and a habit edited, archived or deleted meanwhile
  * gets the reminder it has now. A reminder is skipped on a day the habit is already filled.
  *
- * The settings' reminder switch is followed for as long as the process lives, from its first
- * value at start: switched on, which is also every start, every alarm is set again from the
- * stored habits; switched off, every alarm is removed and every reminder showing is taken away.
+ * The settings' reminder switch and the choice of exact reminders are followed for as long as the
+ * process lives, from their first values at start: with reminders on, which is also every start,
+ * every alarm is set again from the stored habits; switched off, every alarm is removed and every
+ * reminder showing is taken away.
  * That start also brings back alarms lost while the app was stopped. Alarms are set even while
  * notifications are not allowed, so allowing them later needs nothing else.
  */
@@ -71,14 +73,20 @@ internal class HabitReminders @Inject constructor(
     override fun initialize() {
         scope.launch {
             settings.observeSettings()
-                .map { it.remindersEnabled }
-                .distinctUntilChanged()
-                .collect { enabled -> logFailure { if (enabled) setAll() else cancelAll() } }
+                .distinctUntilChangedBy { it.remindersEnabled to it.exactReminders }
+                .collect { settings ->
+                    logFailure { if (settings.remindersEnabled) setAll() else cancelAll() }
+                }
         }
     }
 
     override suspend fun schedule(habit: Habit) = mutex.withLock {
-        if (remindersEnabled()) setNext(habit) else alarms.cancel(habit.id.value)
+        val settings = currentSettings()
+        if (settings.remindersEnabled) {
+            setNext(habit, settings.exactReminders)
+        } else {
+            alarms.cancel(habit.id.value)
+        }
     }
 
     override suspend fun cancel(habitId: HabitId) = mutex.withLock {
@@ -88,28 +96,30 @@ internal class HabitReminders @Inject constructor(
 
     override suspend fun onAlarm(id: Long) = mutex.withLock {
         val habit = habits.observeHabit(HabitId(id)).first()
+        val settings = currentSettings()
         when {
             habit == null -> Timber.i("지운 습관의 알람이라 넘어가요 (habitId=%d)", id)
 
-            !remindersEnabled() -> Timber.i("리마인더가 꺼져 있어 넘어가요 (habitId=%d)", id)
+            !settings.remindersEnabled -> Timber.i("리마인더가 꺼져 있어 넘어가요 (habitId=%d)", id)
 
             else -> {
                 if (isOwedToday(habit)) {
                     notifier.show(id, habit.name)
                     Timber.i("리마인더를 보냈어요 (habitId=%d)", id)
                 }
-                setNext(habit)
+                setNext(habit, settings.exactReminders)
             }
         }
     }
 
     override suspend fun onAlarmsReset() {
-        if (remindersEnabled()) setAll()
+        if (currentSettings().remindersEnabled) setAll()
     }
 
     private suspend fun setAll() = mutex.withLock {
         val all = habits.observeHabits().first()
-        all.forEach { setNext(it) }
+        val exact = currentSettings().exactReminders
+        all.forEach { setNext(it, exact) }
         Timber.i("리마인더 알람을 모두 다시 맞췄어요 (습관 %d개)", all.size)
     }
 
@@ -121,25 +131,24 @@ internal class HabitReminders @Inject constructor(
         Timber.i("리마인더를 모두 껐어요")
     }
 
-    private fun setNext(habit: Habit) {
+    private fun setNext(habit: Habit, exact: Boolean) {
         val next = habit.nextReminderAfter(clock.localNow())
         if (next == null) {
             alarms.cancel(habit.id.value)
         } else {
-            alarms.set(habit.id.value, next.atZone(clock.zone()).toInstant())
+            alarms.set(habit.id.value, next.atZone(clock.zone()).toInstant(), exact)
         }
     }
 
     /** Whether the habit is due today and not yet filled, so a reminder still helps. */
     private suspend fun isOwedToday(habit: Habit): Boolean {
         val today = clock.today()
-        if (habit.reminderTime == null || !habit.isDueOn(today)) return false
+        if (habit.reminderTimes.isEmpty() || !habit.isDueOn(today)) return false
         return habits.observeCheckIns(today, today).first()
             .none { it.habitId == habit.id && it.isFilled }
     }
 
-    private suspend fun remindersEnabled(): Boolean =
-        settings.observeSettings().first().remindersEnabled
+    private suspend fun currentSettings(): AppSettings = settings.observeSettings().first()
 
     /**
      * Logs a failure, such as `habit.db` refusing to open, instead of letting it reach the

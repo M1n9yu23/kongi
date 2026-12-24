@@ -43,6 +43,12 @@
     <string name="settings_notifications_blocked">Notifications are off for this app, so reminders can\'t arrive. You can turn them on in your device settings.</string>
     <!-- Button under settings_notifications_blocked that opens the device's notification settings for the app. [CHAR LIMIT=30] -->
     <string name="settings_notifications_open_settings">Open settings</string>
+    <!-- Label of the switch on the settings screen, under settings_reminders, that has every reminder come at its exact minute. [CHAR LIMIT=NONE] -->
+    <string name="settings_exact_reminders">Right on time</string>
+    <!-- Line under settings_exact_reminders saying what happens while the switch is off. [CHAR LIMIT=NONE] -->
+    <string name="settings_exact_reminders_description">When this is off, reminders come within about 10 minutes after the time you set</string>
+    <!-- On the settings screen, under settings_exact_reminders, when it is on but the device does not allow it. "Alarms &amp; reminders" is the name of the page in the device settings. Above a button that opens it. [CHAR LIMIT=NONE] -->
+    <string name="settings_exact_reminders_not_allowed">To get reminders right on time, turn on \"Alarms &amp; reminders\" for Kongi in your device settings. Until then they come within about 10 minutes.</string>
     <!-- Label of the switch on the settings screen that allows or stops sending a report to the developer when the app crashes. [CHAR LIMIT=NONE] -->
     <string name="settings_crash_reporting">Send crash reports</string>
     <!-- Line under settings_crash_reporting saying what is sent and what is not. "Habit names" are the names the user gave their habits. [CHAR LIMIT=NONE] -->

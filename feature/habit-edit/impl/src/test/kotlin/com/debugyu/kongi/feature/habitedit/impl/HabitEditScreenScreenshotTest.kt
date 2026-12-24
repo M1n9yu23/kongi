@@ -109,6 +109,20 @@ class HabitEditScreenScreenshotTest {
         name = "Read ten pages",
     )
 
+    @Test
+    @Config(qualifiers = "+h1800dp")
+    fun reminderExact_whole_saysItComesOnTime() = capture(
+        EDITED.copy(wantsExactReminders = true, areExactAlarmsAllowed = true),
+        name = "책 열 쪽 읽기",
+    )
+
+    @Test
+    @Config(qualifiers = "+en-h1800dp-night")
+    fun reminderExactNotAllowed_wholeEnglishNight_pointsToTheDeviceSettings() = capture(
+        EDITED.copy(wantsExactReminders = true, areExactAlarmsAllowed = false),
+        name = "Read ten pages",
+    )
+
     @Test fun missing_offersWayBack() =
         capture(HabitEditState(isNew = false, content = HabitEditContent.MISSING))
 
@@ -122,7 +136,10 @@ class HabitEditScreenScreenshotTest {
             days = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
             dailyTarget = 3,
             hasReminder = true,
-            reminderTime = LocalTime.of(21, 30),
+            reminderTimes = listOf(
+                ReminderTime(id = 0, LocalTime.of(8, 5)),
+                ReminderTime(id = 1, LocalTime.of(21, 30)),
+            ),
         )
     }
 }

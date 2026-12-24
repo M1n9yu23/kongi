@@ -35,7 +35,7 @@ import java.time.LocalTime
 
 internal class SetHabitArchivedUseCaseTest {
 
-    private val original = habit(id = 3, reminderTime = LocalTime.of(7, 0))
+    private val original = habit(id = 3, reminderTimes = listOf(LocalTime.of(7, 0)))
     private val history = CheckIn(original.id, TODAY.minusDays(2), count = 1, target = 1)
     private val repository = FakeHabitRepository(listOf(original), listOf(history))
     private val reminders = FakeHabitReminderScheduler()
@@ -59,7 +59,7 @@ internal class SetHabitArchivedUseCaseTest {
 
         setArchived(original.id, archived = false)
 
-        assertThat(reminders.scheduled).containsOnly(original.id to LocalTime.of(7, 0))
+        assertThat(reminders.scheduled).containsOnly(original.id to listOf(LocalTime.of(7, 0)))
     }
 
     @Test
@@ -76,6 +76,6 @@ internal class SetHabitArchivedUseCaseTest {
         val result = setArchived(original.id, archived = true)
 
         assertThat(result).isEqualTo(Outcome.Failure(HabitError.STORAGE))
-        assertThat(reminders.scheduled).containsOnly(original.id to LocalTime.of(7, 0))
+        assertThat(reminders.scheduled).containsOnly(original.id to listOf(LocalTime.of(7, 0)))
     }
 }

@@ -31,6 +31,15 @@ internal sealed interface SettingsAction {
     /** Turns every habit's reminder on or off; turning them on asks for notifications if needed. */
     data class OnRemindersChange(val enabled: Boolean) : SettingsAction
 
+    /** Asks for reminders at their exact minute, or lets them come a little later. */
+    data class OnExactRemindersChange(val enabled: Boolean) : SettingsAction
+
+    /** Opens the system settings that allow exact alarms; the Root opens them. */
+    data object OnOpenExactAlarmSettingsClick : SettingsAction
+
+    /** Whether the device allows exact alarms, as checked when the screen came to the front. */
+    data class OnExactAlarmsRechecked(val allowed: Boolean) : SettingsAction
+
     /** Allows or stops sending crash reports. */
     data class OnCrashReportingChange(val enabled: Boolean) : SettingsAction
 

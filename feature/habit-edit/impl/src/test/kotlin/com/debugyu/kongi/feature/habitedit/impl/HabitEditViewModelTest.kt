@@ -21,6 +21,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -46,6 +47,7 @@ import com.debugyu.kongi.domain.habit.usecase.UpdateHabitUseCase
 import com.debugyu.kongi.domain.settings.model.AppSettings
 import com.debugyu.kongi.domain.settings.repository.FakeSettingsRepository
 import com.debugyu.kongi.domain.settings.usecase.ObserveSettingsUseCase
+import com.debugyu.kongi.domain.settings.usecase.SetExactRemindersUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -78,7 +80,7 @@ internal class HabitEditViewModelTest {
         icon = HabitIcon.BOOK,
         schedule = Schedule.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)),
         dailyTarget = 2,
-        reminderTime = LocalTime.of(21, 0),
+        reminderTimes = listOf(LocalTime.of(21, 0)),
         archived = false,
         createdOn = LocalDate.of(2026, 12, 1),
     )
@@ -109,6 +111,7 @@ internal class HabitEditViewModelTest {
             updateHabit = UpdateHabitUseCase(habits, reminders, clock),
             setHabitArchived = SetHabitArchivedUseCase(habits, reminders),
             deleteHabit = DeleteHabitUseCase(habits, reminders),
+            setExactReminders = SetExactRemindersUseCase(settings),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect()
@@ -123,6 +126,14 @@ internal class HabitEditViewModelTest {
         name.setTextAndPlaceCursorAtEnd(text)
         Snapshot.sendApplyNotifications()
     }
+
+    private fun HabitEditViewModel.changeReminder(index: Int, time: LocalTime) {
+        val id = state.value.reminderTimes[index].id
+        onAction(HabitEditAction.OnReminderTimeChange(id, time))
+    }
+
+    private fun HabitEditViewModel.times(): List<LocalTime> =
+        state.value.reminderTimes.map { it.time }
 
     private fun HabitEditViewModel.clearDays() {
         DayOfWeek.entries.forEach { onAction(HabitEditAction.OnDayClick(it)) }
@@ -152,7 +163,7 @@ internal class HabitEditViewModelTest {
         assertThat(created.icon).isEqualTo(HabitIcon.WATER)
         assertThat(created.schedule).isEqualTo(Schedule.Daily)
         assertThat(created.dailyTarget).isEqualTo(2)
-        assertThat(created.reminderTime).isNull()
+        assertThat(created.reminderTimes).isEmpty()
         assertThat(created.createdOn).isEqualTo(clock.today())
         assertThat(viewModel.state.value.isFinished).isTrue()
     }
@@ -295,7 +306,7 @@ internal class HabitEditViewModelTest {
         assertThat(updated.schedule).isEqualTo(
             Schedule.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)),
         )
-        assertThat(updated.reminderTime).isEqualTo(LocalTime.of(21, 0))
+        assertThat(updated.reminderTimes).containsExactly(LocalTime.of(21, 0))
         assertThat(updated.createdOn).isEqualTo(stored.createdOn)
         assertThat(viewModel.state.value.isFinished).isTrue()
     }
@@ -384,26 +395,32 @@ internal class HabitEditViewModelTest {
     }
 
     @Test
-    fun state_storedHabitWithReminder_showsItsTime() = runTest {
+    fun state_storedHabitWithReminders_showsTheirTimes() = runTest {
+        val times = listOf(LocalTime.of(7, 3), LocalTime.of(21, 0))
+        habits.habits.update { list -> list.map { it.copy(reminderTimes = times) } }
+
         val state = viewModel(habitId = STORED_ID).state.value
 
         assertThat(state.hasReminder).isTrue()
-        assertThat(state.reminderTime).isEqualTo(LocalTime.of(21, 0))
+        assertThat(state.reminderTimes.map { it.time }).isEqualTo(times)
+        assertThat(state.hasUnsavedChanges).isFalse()
     }
 
     @Test
-    fun save_reminderTurnedOnAndMoved_storesTheTime() = runTest {
+    fun save_remindersTypedAndAdded_storesThemInOrder() = runTest {
         val viewModel = viewModel(habitId = null)
         viewModel.typeName("물 마시기")
         viewModel.onAction(HabitEditAction.OnReminderChange(enabled = true))
-        viewModel.onAction(HabitEditAction.OnReminderHourDecreaseClick)
-        viewModel.onAction(HabitEditAction.OnReminderMinuteIncreaseClick)
+        viewModel.changeReminder(index = 0, LocalTime.of(21, 7))
+        viewModel.onAction(HabitEditAction.OnReminderAddClick)
+        viewModel.changeReminder(index = 1, LocalTime.of(8, 5))
 
         viewModel.onAction(HabitEditAction.OnSaveClick)
 
         val created = habits.habits.value.last()
-        assertThat(created.reminderTime).isEqualTo(LocalTime.of(8, 5))
-        assertThat(reminders.scheduled[created.id]).isEqualTo(LocalTime.of(8, 5))
+        val expected = listOf(LocalTime.of(8, 5), LocalTime.of(21, 7))
+        assertThat(created.reminderTimes).isEqualTo(expected)
+        assertThat(reminders.scheduled[created.id]).isEqualTo(expected)
     }
 
     @Test
@@ -413,7 +430,7 @@ internal class HabitEditViewModelTest {
         viewModel.onAction(HabitEditAction.OnReminderChange(enabled = false))
         viewModel.onAction(HabitEditAction.OnSaveClick)
 
-        assertThat(habits.habits.value.single().reminderTime).isNull()
+        assertThat(habits.habits.value.single().reminderTimes).isEmpty()
     }
 
     @Test
@@ -423,40 +440,41 @@ internal class HabitEditViewModelTest {
         viewModel.onAction(HabitEditAction.OnReminderChange(enabled = false))
         viewModel.onAction(HabitEditAction.OnReminderChange(enabled = true))
 
-        assertThat(viewModel.state.value.reminderTime).isEqualTo(LocalTime.of(21, 0))
+        assertThat(viewModel.times()).containsExactly(LocalTime.of(21, 0))
     }
 
     @Test
-    fun reminderHour_wrapsAroundMidnight() = runTest {
-        val viewModel = viewModel(habitId = null)
-        viewModel.onAction(HabitEditAction.OnReminderChange(enabled = true))
+    fun reminderAdd_lateEvening_isAnHourLaterAcrossMidnight() = runTest {
+        val viewModel = viewModel(habitId = STORED_ID)
+        viewModel.changeReminder(index = 0, LocalTime.of(23, 40))
 
-        repeat(10) { viewModel.onAction(HabitEditAction.OnReminderHourDecreaseClick) }
+        viewModel.onAction(HabitEditAction.OnReminderAddClick)
 
-        assertThat(viewModel.state.value.reminderTime).isEqualTo(LocalTime.of(23, 0))
+        assertThat(viewModel.times()).containsExactly(LocalTime.of(23, 40), LocalTime.of(0, 40))
     }
 
     @Test
-    fun reminderMinute_wrapsWithinTheHour() = runTest {
-        val viewModel = viewModel(habitId = null)
-        viewModel.onAction(HabitEditAction.OnReminderChange(enabled = true))
+    fun reminderRemove_oneOfThree_keepsTheOthersAndTheirIds() = runTest {
+        val viewModel = viewModel(habitId = STORED_ID)
+        repeat(2) { viewModel.onAction(HabitEditAction.OnReminderAddClick) }
+        val before = viewModel.state.value.reminderTimes
 
-        viewModel.onAction(HabitEditAction.OnReminderMinuteDecreaseClick)
+        viewModel.onAction(HabitEditAction.OnReminderRemoveClick(before[1].id))
 
-        assertThat(viewModel.state.value.reminderTime).isEqualTo(LocalTime.of(9, 55))
-        viewModel.onAction(HabitEditAction.OnReminderMinuteIncreaseClick)
-        assertThat(viewModel.state.value.reminderTime).isEqualTo(LocalTime.of(9, 0))
+        assertThat(viewModel.state.value.reminderTimes).containsExactly(before[0], before[2])
+        viewModel.onAction(HabitEditAction.OnReminderAddClick)
+        assertThat(viewModel.state.value.reminderTimes.map { it.id }.toSet()).hasSize(3)
     }
 
     @Test
-    fun reminderMinute_offTheSteps_movesOntoOne() = runTest {
-        habits.habits.update { list -> list.map { it.copy(reminderTime = LocalTime.of(7, 3)) } }
+    fun reminderRemove_theLastOne_turnsRemindersOffAndRemembersIt() = runTest {
         val viewModel = viewModel(habitId = STORED_ID)
 
-        viewModel.onAction(HabitEditAction.OnReminderMinuteDecreaseClick)
-        assertThat(viewModel.state.value.reminderTime).isEqualTo(LocalTime.of(7, 0))
-        viewModel.onAction(HabitEditAction.OnReminderMinuteIncreaseClick)
-        assertThat(viewModel.state.value.reminderTime).isEqualTo(LocalTime.of(7, 5))
+        viewModel.onAction(HabitEditAction.OnReminderRemoveClick(id = 0))
+        assertThat(viewModel.state.value.hasReminder).isFalse()
+        viewModel.onAction(HabitEditAction.OnReminderChange(enabled = true))
+
+        assertThat(viewModel.times()).containsExactly(LocalTime.of(21, 0))
     }
 
     @Test
@@ -464,12 +482,14 @@ internal class HabitEditViewModelTest {
         val handle = SavedStateHandle()
         val before = viewModel(habitId = null, savedStateHandle = handle)
         before.onAction(HabitEditAction.OnReminderChange(enabled = true))
-        before.onAction(HabitEditAction.OnReminderHourIncreaseClick)
+        before.changeReminder(index = 0, LocalTime.of(23, 59))
+        before.onAction(HabitEditAction.OnReminderAddClick)
 
-        val restored = viewModel(habitId = null, savedStateHandle = handle).state.value
+        val restored = viewModel(habitId = null, savedStateHandle = handle)
 
-        assertThat(restored.hasReminder).isTrue()
-        assertThat(restored.reminderTime).isEqualTo(LocalTime.of(10, 0))
+        assertThat(restored.state.value.hasReminder).isTrue()
+        assertThat(restored.state.value.reminderTimes)
+            .isEqualTo(before.state.value.reminderTimes)
     }
 
     @Test
@@ -528,6 +548,48 @@ internal class HabitEditViewModelTest {
     }
 
     @Test
+    fun punctuality_followsTheSettingsAndTheDevice() = runTest {
+        val viewModel = viewModel(habitId = STORED_ID)
+        assertThat(viewModel.state.value.reminderPunctuality)
+            .isEqualTo(ReminderPunctuality.APPROXIMATE)
+
+        viewModel.onAction(HabitEditAction.OnAskExactRemindersClick)
+        assertThat(settings.settings.value.exactReminders).isTrue()
+        assertThat(viewModel.state.value.reminderPunctuality).isNull()
+
+        viewModel.onAction(HabitEditAction.OnExactAlarmsRechecked(allowed = false))
+        assertThat(viewModel.state.value.reminderPunctuality)
+            .isEqualTo(ReminderPunctuality.EXACT_NOT_ALLOWED)
+
+        viewModel.onAction(HabitEditAction.OnExactAlarmsRechecked(allowed = true))
+        assertThat(viewModel.state.value.reminderPunctuality).isEqualTo(ReminderPunctuality.EXACT)
+    }
+
+    @Test
+    fun punctuality_remindersCannotArrive_saysNothing() = runTest {
+        val viewModel = viewModel(habitId = STORED_ID)
+
+        viewModel.onAction(HabitEditAction.OnPermissionRechecked(PermissionState.DENIED))
+        assertThat(viewModel.state.value.reminderPunctuality).isNull()
+
+        viewModel.onAction(HabitEditAction.OnPermissionRechecked(PermissionState.GRANTED))
+        settings.settings.value = AppSettings(remindersEnabled = false)
+        assertThat(viewModel.state.value.reminderPunctuality).isNull()
+    }
+
+    @Test
+    fun askExactReminders_storageFailure_saysSoAndStaysApproximate() = runTest {
+        settings.writeFailure = DataError.Local.DISK_FULL
+        val viewModel = viewModel(habitId = STORED_ID)
+
+        viewModel.onAction(HabitEditAction.OnAskExactRemindersClick)
+
+        assertThat(viewModel.state.value.userMessage).isNotNull()
+        assertThat(viewModel.state.value.reminderPunctuality)
+            .isEqualTo(ReminderPunctuality.APPROXIMATE)
+    }
+
+    @Test
     fun unsavedChanges_newHabitUntouched_none() = runTest {
         assertThat(viewModel(habitId = null).state.value.hasUnsavedChanges).isFalse()
     }
@@ -554,7 +616,7 @@ internal class HabitEditViewModelTest {
     fun unsavedChanges_reminderTimeMovedWhileOff_none() = runTest {
         val viewModel = viewModel(habitId = null)
         viewModel.onAction(HabitEditAction.OnReminderChange(enabled = true))
-        viewModel.onAction(HabitEditAction.OnReminderHourIncreaseClick)
+        viewModel.changeReminder(index = 0, LocalTime.of(10, 0))
         assertThat(viewModel.state.value.hasUnsavedChanges).isTrue()
 
         viewModel.onAction(HabitEditAction.OnReminderChange(enabled = false))
@@ -582,9 +644,20 @@ internal class HabitEditViewModelTest {
     fun unsavedChanges_storedReminderTimeMoved_some() = runTest {
         val viewModel = viewModel(habitId = STORED_ID)
 
-        viewModel.onAction(HabitEditAction.OnReminderMinuteIncreaseClick)
+        viewModel.changeReminder(index = 0, LocalTime.of(21, 1))
 
         assertThat(viewModel.state.value.hasUnsavedChanges).isTrue()
+    }
+
+    @Test
+    fun unsavedChanges_reminderAddedTwiceAtTheSameTime_none() = runTest {
+        // Saving keeps a time once, so the form would store what is stored already.
+        val viewModel = viewModel(habitId = STORED_ID)
+
+        viewModel.onAction(HabitEditAction.OnReminderAddClick)
+        viewModel.changeReminder(index = 1, LocalTime.of(21, 0))
+
+        assertThat(viewModel.state.value.hasUnsavedChanges).isFalse()
     }
 
     @Test

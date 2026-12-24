@@ -63,6 +63,9 @@ internal class DataStoreSettingsRepository(private val dataStore: DataStore<Pref
     override suspend fun setRemindersEnabled(enabled: Boolean): EmptyOutcome<DataError.Local> =
         edit { it[SettingsKeys.REMINDERS_ENABLED] = enabled }
 
+    override suspend fun setExactReminders(enabled: Boolean): EmptyOutcome<DataError.Local> =
+        edit { it[SettingsKeys.EXACT_REMINDERS] = enabled }
+
     override suspend fun setCrashReportingEnabled(
         enabled: Boolean,
     ): EmptyOutcome<DataError.Local> = edit { it[SettingsKeys.CRASH_REPORTING_ENABLED] = enabled }

@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.time.DayOfWeek
+import java.time.LocalTime
 
 internal class HabitDraftTest {
 
@@ -97,6 +98,16 @@ internal class HabitDraftTest {
         val valid = draft(dailyTarget = target)
 
         assertThat(valid.validate()).isEqualTo(Outcome.Success(valid))
+    }
+
+    @Test
+    fun validate_reminderTimes_areSortedAndKeptOnce() {
+        val eight = LocalTime.of(8, 0)
+        val noon = LocalTime.of(12, 0)
+
+        val result = draft(reminderTimes = listOf(noon, eight, noon)).validate()
+
+        assertThat(result).isEqualTo(Outcome.Success(draft(reminderTimes = listOf(eight, noon))))
     }
 
     @Test

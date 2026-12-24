@@ -43,7 +43,7 @@ internal class HabitDocumentFieldsTest {
 
     @Test
     fun habitWithoutOptionalFields_readsBackAsWritten() {
-        val record = RECORD.copy(scheduleDays = null, reminderTime = null)
+        val record = RECORD.copy(scheduleDays = null, reminderTimes = emptyList())
         val upload = HabitUpload(SYNC_ID, HabitChange.Saved(record, UPDATED_AT), emptyList())
 
         assertThat(habitDocumentOf(SYNC_ID, upload.toFields()).habit).isEqualTo(record)
@@ -124,6 +124,35 @@ internal class HabitDocumentFieldsTest {
         assertThat(habitDocumentOf(SYNC_ID, fields).habit).isNull()
     }
 
+    @Test
+    fun documentFromVersion010_hasItsOneReminderTime() {
+        val fields = savedFields() - HabitFields.REMINDER_TIMES
+
+        assertThat(habitDocumentOf(SYNC_ID, fields).habit?.reminderTimes)
+            .isEqualTo(listOf(LocalTime.of(7, 30)))
+    }
+
+    @Test
+    fun reminderChangedByVersion010_replacesTheOlderList() {
+        val moved = savedFields() + (HabitFields.REMINDER_TIME to "09:15")
+        val removed = savedFields() + (HabitFields.REMINDER_TIME to null)
+
+        assertThat(habitDocumentOf(SYNC_ID, moved).habit?.reminderTimes)
+            .isEqualTo(listOf(LocalTime.of(9, 15)))
+        assertThat(habitDocumentOf(SYNC_ID, removed).habit?.reminderTimes).isEqualTo(emptyList())
+    }
+
+    @Test
+    fun unreadableReminderTimes_keepTheFirst() {
+        val fields = savedFields() + (HabitFields.REMINDER_TIMES to listOf("07:30", "late"))
+
+        assertThat(habitDocumentOf(SYNC_ID, fields).habit?.reminderTimes)
+            .isEqualTo(listOf(LocalTime.of(7, 30)))
+    }
+
+    private fun savedFields(): Map<String, Any?> =
+        HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), emptyList()).toFields()
+
     private fun dayFields(): Map<String, Any> = mapOf(
         HabitFields.COUNT to DAY.count.toLong(),
         HabitFields.TARGET to DAY.target.toLong(),
@@ -138,7 +167,7 @@ internal class HabitDocumentFieldsTest {
             icon = "STRETCH",
             scheduleDays = 0b1000101,
             dailyTarget = 3,
-            reminderTime = LocalTime.of(7, 30),
+            reminderTimes = listOf(LocalTime.of(7, 30), LocalTime.of(21, 5)),
             archived = true,
             createdOn = LocalDate.of(2026, 12, 1),
             createdAt = Instant.parse("2026-12-01T08:15:30.456Z"),

@@ -100,7 +100,7 @@ internal class RoomHabitRepository @Inject constructor(
             icon = draft.icon,
             schedule = draft.schedule,
             dailyTarget = draft.dailyTarget,
-            reminderTime = draft.reminderTime,
+            reminderTimes = draft.reminderTimes,
         )
     }
 

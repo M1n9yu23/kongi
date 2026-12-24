@@ -87,7 +87,7 @@ internal class WatchSyncTest {
         icon = icon,
         schedule = Schedule.Daily,
         dailyTarget = dailyTarget,
-        reminderTime = null,
+        reminderTimes = emptyList(),
         archived = false,
         createdOn = today.minusDays(3),
     )

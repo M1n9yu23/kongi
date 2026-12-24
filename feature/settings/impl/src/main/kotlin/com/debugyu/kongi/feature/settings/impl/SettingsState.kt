@@ -28,6 +28,8 @@ import com.debugyu.kongi.domain.settings.model.ThemeMode
  *
  * @property notificationPermission where the notification permission stands, or null until the
  *   screen has checked, so that a granted permission never flashes the notice asking for it.
+ * @property areExactAlarmsAllowed whether the device lets reminders come at their exact minute, or
+ *   null until the screen has checked.
  * @property isPermissionRequestPending set when the system should ask for the permission; the Root
  *   asks once and reports it.
  * @property isRequestingPermission true while the system dialog is up; the notice's button
@@ -46,8 +48,10 @@ internal data class SettingsState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val hapticsEnabled: Boolean = true,
     val remindersEnabled: Boolean = true,
+    val exactReminders: Boolean = false,
     val crashReportingEnabled: Boolean = true,
     val notificationPermission: PermissionState? = null,
+    val areExactAlarmsAllowed: Boolean? = null,
     val isPermissionRequestPending: Boolean = false,
     val isRequestingPermission: Boolean = false,
     val watch: WatchStatus = WatchStatus.Checking,
@@ -66,4 +70,14 @@ internal data class SettingsState(
         get() = remindersEnabled &&
             notificationPermission != null &&
             notificationPermission != PermissionState.GRANTED
+
+    /**
+     * Whether to say that reminders come a little later than asked, because the device does not
+     * allow exact alarms. Reminders that cannot arrive at all come first.
+     */
+    val isExactAlarmNoticeVisible: Boolean
+        get() = remindersEnabled &&
+            exactReminders &&
+            areExactAlarmsAllowed == false &&
+            !isNotificationNoticeVisible
 }
