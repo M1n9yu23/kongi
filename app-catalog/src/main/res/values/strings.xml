@@ -163,6 +163,12 @@
     <string name="catalog_chips_title">Chips</string>
     <!-- Heading of the catalog section that shows tiles of which exactly one is picked, such as a habit's icon. [CHAR LIMIT=40] -->
     <string name="catalog_option_tiles_title">Option tiles</string>
+    <!-- Heading of the catalog section that shows small tabs that go over a picture. [CHAR LIMIT=40] -->
+    <string name="catalog_tabs_title">Tabs</string>
+    <!-- Sample tab in the catalog, for the room inside a house. [CHAR LIMIT=8] -->
+    <string name="catalog_tab_room">Room</string>
+    <!-- Sample tab in the catalog, for the yard of a house. [CHAR LIMIT=8] -->
+    <string name="catalog_tab_yard">Yard</string>
     <!-- Heading of the catalog section that shows a month calendar of a habit's days. [CHAR LIMIT=40] -->
     <string name="catalog_calendar_title">Month calendar</string>
     <!-- Heading of the catalog section that shows text fields, such as the one for Kongi's name. [CHAR LIMIT=40] -->

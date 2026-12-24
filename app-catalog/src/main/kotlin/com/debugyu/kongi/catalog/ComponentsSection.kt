@@ -62,6 +62,7 @@ import com.debugyu.kongi.core.designsystem.component.PixelProgressBar
 import com.debugyu.kongi.core.designsystem.component.PixelSnackbarHost
 import com.debugyu.kongi.core.designsystem.component.PixelSwitch
 import com.debugyu.kongi.core.designsystem.component.PixelSwitchRow
+import com.debugyu.kongi.core.designsystem.component.PixelTab
 import com.debugyu.kongi.core.designsystem.component.PixelTextField
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
 import com.debugyu.kongi.core.designsystem.component.PressableSurface
@@ -95,6 +96,7 @@ internal fun ComponentsSection(modifier: Modifier = Modifier) {
         Switches()
         Chips()
         OptionTiles()
+        Tabs()
         MonthCalendar()
         TextFields()
         NumberFields()
@@ -337,6 +339,27 @@ private fun OptionTiles() {
                 ) {
                     HabitIconImage(icon = HabitIcon.BOOK, artPixelSize = AppTheme.spacing.uiPixel)
                 }
+            }
+        }
+    }
+}
+
+/** The tabs that go over a picture, one of them selected. */
+@Composable
+private fun Tabs() {
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val labels = listOf(R.string.catalog_tab_room, R.string.catalog_tab_yard)
+    Group(stringResource(R.string.catalog_tabs_title)) {
+        Row(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.uiPixel),
+        ) {
+            labels.forEachIndexed { index, label ->
+                PixelTab(
+                    text = stringResource(label),
+                    selected = index == selected,
+                    onClick = { selected = index },
+                )
             }
         }
     }
