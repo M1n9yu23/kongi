@@ -20,7 +20,7 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
 
 /**
- * For feature:wear-<screen>:impl, the watch app's screens. The watch counterpart of
+ * For feature-wear:<screen>:impl, the watch app's screens. The watch counterpart of
  * [AndroidFeatureConventionPlugin]: the same navigation and presentation kernel, on the watch's
  * design system and Wear Compose Material 3 instead of the phone's Material 3.
  */

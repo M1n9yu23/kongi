@@ -22,7 +22,7 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.feature.wearLicenses.api)
+    implementation(projects.featureWear.licenses.api)
     // The notices bundled with the watch app.
     implementation(projects.core.licenses)
     implementation(libs.timber)

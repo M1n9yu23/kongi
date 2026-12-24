@@ -20,7 +20,7 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.feature.wearPet.api)
+    implementation(projects.featureWear.pet.api)
     implementation(projects.domain.watchToday)
     implementation(projects.ui.pet)
     implementation(projects.ui.watchToday)

@@ -32,6 +32,16 @@ internal fun Project.catalogVersion(alias: String): String =
 
 internal fun Project.catalogVersionInt(alias: String): Int = catalogVersion(alias).toInt()
 
-/** `:feature:habit-edit:impl` -> `com.debugyu.kongi.feature.habitedit.impl`: a dashed segment is one word. */
-internal fun Project.pathToPackageName(): String =
-    ROOT_PACKAGE + path.replace(":", ".").replace("-", "").lowercase()
+/**
+ * `:feature:habit-edit:impl` -> `com.debugyu.kongi.feature.habitedit.impl`: a dashed segment is one word.
+ *
+ * The watch's modules keep the packages they had inside `feature`: `:feature-wear:tile` ->
+ * `com.debugyu.kongi.feature.weartile`. The watch remembers a placed tile or complication by its
+ * service's class name, so a new package would drop the ones people already use.
+ */
+internal fun Project.pathToPackageName(): String = ROOT_PACKAGE +
+    path
+        .replace(":feature-wear:", ":feature:wear-")
+        .replace(":", ".")
+        .replace("-", "")
+        .lowercase()

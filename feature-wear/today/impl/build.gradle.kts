@@ -20,9 +20,9 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.feature.wearLicenses.api)
-    implementation(projects.feature.wearPet.api)
-    implementation(projects.feature.wearToday.api)
+    implementation(projects.featureWear.licenses.api)
+    implementation(projects.featureWear.pet.api)
+    implementation(projects.featureWear.today.api)
     implementation(projects.domain.watchToday)
     implementation(projects.ui.habit)
     implementation(projects.ui.pet)
