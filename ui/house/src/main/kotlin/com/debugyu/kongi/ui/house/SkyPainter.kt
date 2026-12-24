@@ -24,11 +24,8 @@ import com.debugyu.kongi.core.pixelart.PixelGrid
  */
 internal class SunPlace(val column: Int, val raised: Int)
 
-/**
- * Paints the sky in three bands and what hangs in it in [light], with the sun or moon at [sun].
- * With [moonless] a clear night has only stars.
- */
-internal fun SceneCanvas.drawSky(light: SceneLight, sun: SunPlace, moonless: Boolean = false) {
+/** Paints the sky in three bands and what hangs in it in [light], with the sun or moon at [sun]. */
+internal fun SceneCanvas.drawSky(light: SceneLight, sun: SunPlace) {
     paint(::skyBandAt)
     when (light) {
         SceneLight.Morning -> drawBody(SkyArt.LowSun, sun.column, SkyTokens.MORNING_SUN_ROW)
@@ -46,9 +43,7 @@ internal fun SceneCanvas.drawSky(light: SceneLight, sun: SunPlace, moonless: Boo
 
         SceneLight.Dusk -> drawBody(SkyArt.LowSun, sun.column, SkyTokens.DUSK_SUN_ROW)
 
-        SceneLight.Night -> if (moonless) {
-            draw(SkyArt.Stars)
-        } else {
+        SceneLight.Night -> {
             val row = SkyTokens.MOON_ROW - sun.raised
             drawStars(moonColumn = sun.column, moonRow = row)
             // A crescent: its box is narrower than the full disc, so it is placed by the disc.

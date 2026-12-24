@@ -20,9 +20,11 @@ import com.debugyu.kongi.core.pixelart.PixelGrid
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
-import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.YardBackdrop
+
+/** Seen from the room, the world outside the window moves this many times slower. */
+internal const val TICKS_PER_STEP_OUTSIDE = 3
 
 /**
  * Paints [cabin] as it is at [tick], back to front: wall, floor, window, and then the furniture,
@@ -47,7 +49,10 @@ internal fun movementsOf(cabin: Cabin): List<Movement> {
     val rows = outlook.row until outlook.row + window.grid.height
     val outside = movementsOf(cabin.view, columns)
         .mapNotNull { it.within(columns, rows) }
-        .map { it.movedBy(window.left - outlook.column, window.top - outlook.row) }
+        .map {
+            it.movedBy(window.left - outlook.column, window.top - outlook.row)
+                .copy(ticks = it.ticks * TICKS_PER_STEP_OUTSIDE)
+        }
     return outside + cabin.furniture.mapNotNull { placed ->
         FurnitureLook.of(placed.item).ticksPerFrame?.let { ticks ->
             val grid = placed.gridAt(tick = 0)
@@ -80,9 +85,7 @@ private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditio
         light = conditions.light,
         sun = outlook.sun,
         snowy = conditions.snowing,
-        tick = tick,
-        // The window is too small for a shooting star to pass beside the moon.
-        moonless = HouseEffect.ShootingStars in conditions.effects,
+        tick = tick / TICKS_PER_STEP_OUTSIDE,
     )
     drawWindow(window, outdoors)
 }

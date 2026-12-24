@@ -22,8 +22,7 @@ import com.debugyu.kongi.domain.house.model.YardBackdrop
 
 /**
  * Paints what lies beyond the yard as it is at [tick]: the sky in [light] with its sun or moon at
- * [sun], or no moon at all when [moonless], and [backdrop] in front of it, its near hills white when
- * [snowy].
+ * [sun], and [backdrop] in front of it, its near hills white when [snowy].
  */
 internal fun SceneCanvas.drawOutdoors(
     backdrop: YardBackdrop,
@@ -31,9 +30,8 @@ internal fun SceneCanvas.drawOutdoors(
     sun: SunPlace,
     snowy: Boolean,
     tick: Int,
-    moonless: Boolean = false,
 ) {
-    drawSky(light, sun, moonless)
+    drawSky(light, sun)
     drawExtended(backdropArt(backdrop))
     when (backdrop) {
         YardBackdrop.BambooGrove -> drawSprigs(tick)
@@ -133,8 +131,8 @@ private object SprigGrids {
 }
 
 /**
- * Open water, its ripples drifting to the right. They repeat every [Yard.COLUMNS] columns, so one
- * that leaves the yard on the right comes back in on the left.
+ * Open water, its ripples drifting to the right. One that leaves the yard on the right comes back in
+ * on the left. Those beyond the yard, which only wide screens show, lie still.
  */
 private class Water(
     val art: SceneArt,
@@ -155,7 +153,7 @@ private fun SceneCanvas.drawRipples(water: Water, tick: Int) {
     val drift = tick / OutdoorsTokens.DRIFT_TICKS
     repeat(water.ripples) { index ->
         val row = water.top + index * OutdoorsTokens.RIPPLE_ROWS_APART % water.depth
-        val start = index * water.columnsApart + drift
+        val start = (index * water.columnsApart + drift) % Yard.COLUMNS
         for (x in 0 until water.rippleLength) {
             drawOnWater(water, start + x, row, Material.RIPPLE)
         }
@@ -166,24 +164,22 @@ private fun SceneCanvas.drawFloatingPetals(tick: Int) {
     val drift = tick / OutdoorsTokens.DRIFT_TICKS
     val petal = CherryRiverArt.FloatingPetal
     repeat(OutdoorsTokens.PETALS) { index ->
-        val start = OutdoorsTokens.FIRST_PETAL_COLUMN + index * OutdoorsTokens.PETAL_COLUMNS_APART
+        val start = (
+            OutdoorsTokens.FIRST_PETAL_COLUMN + index * OutdoorsTokens.PETAL_COLUMNS_APART + drift
+            ) % Yard.COLUMNS
         val top = OutdoorsTokens.River.top + 1 +
             index * OutdoorsTokens.PETAL_ROWS_APART % OutdoorsTokens.PETAL_ROWS
         for (y in 0 until petal.height) {
             for (x in 0 until petal.width) {
-                drawOnWater(OutdoorsTokens.River, start + drift + x, top + y, petal[x, y])
+                drawOnWater(OutdoorsTokens.River, start + x, top + y, petal[x, y])
             }
         }
     }
 }
 
-/** Paints [symbol] at [start] and every [Yard.COLUMNS] columns from it, where [water] is open. */
-private fun SceneCanvas.drawOnWater(water: Water, start: Int, row: Int, symbol: Char) {
-    var column = columns.first + (start - columns.first).mod(Yard.COLUMNS)
-    while (column <= columns.last) {
-        if (water.art.extendedAt(column, row) == Material.WATER) set(column, row, symbol)
-        column += Yard.COLUMNS
-    }
+/** Paints [symbol] where [water] is open. */
+private fun SceneCanvas.drawOnWater(water: Water, column: Int, row: Int, symbol: Char) {
+    if (water.art.extendedAt(column, row) == Material.WATER) set(column, row, symbol)
 }
 
 private fun SceneCanvas.drawGulls(tick: Int) {
@@ -256,7 +252,7 @@ private object OutdoorsTokens {
     /** Column and row of each gull. */
     val Gulls = listOf(56 to -60, 112 to -56, 130 to -64)
 
-    const val SMOKE_TICKS = 3
+    const val SMOKE_TICKS = 1
     const val SMOKE_COLUMN = 88
     const val SMOKE_ROW = -64
 }

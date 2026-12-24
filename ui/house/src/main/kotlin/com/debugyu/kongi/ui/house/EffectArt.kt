@@ -107,6 +107,22 @@ internal object EffectArt {
         ),
     )
 
+    /** A cherry petal that lies on the grass. */
+    val FallenPetal: PixelGrid = PixelGrid.parse(
+        """
+            Bp
+        """,
+    )
+
+    /** The front of a shooting star. */
+    val StarHead: PixelGrid = PixelGrid.parse(
+        """
+            .V.
+            VVV
+            .V.
+        """,
+    )
+
     /** A raindrop that has just hit the ground. */
     val Splash: PixelGrid = PixelGrid.parse(
         """

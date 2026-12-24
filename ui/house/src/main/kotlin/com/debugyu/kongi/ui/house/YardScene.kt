@@ -64,6 +64,7 @@ internal fun yardPicture(yard: Yard, conditions: SceneConditions, frame: SceneFr
             fog = SceneMaterials.inFog(conditions.light),
             area = EffectArea.yard(canvas),
             conditions = outdoors,
+            clearings = yard.clearings(),
         )
     }
     return ScenePicture(

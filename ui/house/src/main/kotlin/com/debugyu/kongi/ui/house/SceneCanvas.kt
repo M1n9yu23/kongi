@@ -35,7 +35,6 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
     private val symbols = CharArray(width * height) { PixelGrid.TRANSPARENT }
     private val lit = BooleanArray(width * height)
     private val outside = BooleanArray(width * height)
-    private val near = BooleanArray(width * height)
 
     operator fun get(column: Int, row: Int): Char = symbols[indexOf(column, row)]
 
@@ -49,9 +48,6 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
 
     /** Whether the pixel is part of what is seen through a window. */
     fun isOutside(column: Int, row: Int): Boolean = outside[indexOf(column, row)]
-
-    /** Whether the pixel is part of something that stands [near][markNear]. */
-    fun isNear(column: Int, row: Int): Boolean = near[indexOf(column, row)]
 
     /** Paints every pixel for which [symbolAt] gives a material. */
     inline fun paint(symbolAt: (column: Int, row: Int) -> Char) {
@@ -101,22 +97,6 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
                 symbols[to] = part.symbols[from]
                 lit[to] = part.lit[from]
                 outside[to] = part.outside[from]
-                near[to] = part.near[from]
-            }
-        }
-    }
-
-    /**
-     * Marks the pixels of [grid], which was drawn at [left] and [top], as standing so close that
-     * fog does not hide them.
-     */
-    fun markNear(grid: PixelGrid, left: Int, top: Int) {
-        for (y in 0 until grid.height) {
-            for (x in 0 until grid.width) {
-                val isPainted = grid[x, y] != PixelGrid.TRANSPARENT
-                if (isPainted && left + x in columns && top + y in rows) {
-                    near[indexOf(left + x, top + y)] = true
-                }
             }
         }
     }

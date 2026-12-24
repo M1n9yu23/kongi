@@ -17,6 +17,7 @@
 package com.debugyu.kongi.ui.house
 
 import assertk.assertThat
+import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
@@ -147,35 +148,39 @@ internal class EffectPainterTest {
     }
 
     @Test
-    fun drawOn_fog_leavesWhatStandsCloseClear() {
-        val deck = PlacedYardItem(YardItem.Deck, column = 54, depth = 14)
+    fun drawOn_fog_leavesTheFrontOfTheDeckClear() {
+        val deck = PlacedYardItem(YardItem.Deck, column = 30, depth = 22)
         val scene = yard(
             SceneConditions(SceneLight.Misty, setOf(HouseEffect.Fog)),
             Yard.Default.copy(items = listOf(deck)),
         )
 
+        // Below the edge of the fog and above the bank that drifts by in front.
         val hidden = scene.changedAt(tick = 0).filter { (column, row) ->
-            scene.canvas.isNear(column, row)
+            column in 30..71 && row in 11..22
         }
 
         assertThat(hidden).isEmpty()
     }
 
+    @ParameterizedTest
+    @EnumSource(HouseEffect::class, names = ["Butterflies", "Steam"])
+    fun drawOn_stronger_leavesButterfliesAndSteamAsTheyAre(effect: HouseEffect) {
+        val pictures = EffectStrength.entries.map { strength ->
+            cabin(SceneConditions(lightFor(effect), setOf(effect), strength)).changedAt(tick = 20)
+        }
+
+        assertThat(pictures.toSet()).hasSize(1)
+    }
+
     @Test
-    fun drawOn_shootingStar_staysBehindTheTrees() {
-        val scene = yard(
-            SceneConditions(
-                SceneLight.Night,
-                setOf(HouseEffect.ShootingStars),
-                EffectStrength.Strong,
-            ),
-        )
+    fun drawOn_window_movesAThirdAsFast() {
+        val scene = cabin(SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Rain)))
 
-        val changed = (0..120).flatMap(scene::changedAt)
+        val pictures = (30..33).map { scene.pixelsAt(it).toList() }
 
-        assertThat(
-            changed.filter { (column, row) -> scene.canvas[column, row] !in "123" },
-        ).isEmpty()
+        assertThat(pictures.take(3).toSet()).hasSize(1)
+        assertThat(pictures.last()).isNotEqualTo(pictures.first())
     }
 
     /** A narrow and low scene, as in a small preview, has room for nothing but must not fail. */
@@ -222,7 +227,9 @@ internal class EffectPainterTest {
         val tables = SceneTables.outdoors(conditions.light)
         val fog = SceneMaterials.inFog(conditions.light)
         val area = EffectArea.yard(canvas)
-        return Scene(canvas, tables, EffectPainter(canvas, tables, fog, area, conditions))
+        val painter =
+            EffectPainter(canvas, tables, fog, area, conditions, clearings = yard.clearings())
+        return Scene(canvas, tables, painter)
     }
 
     private fun cabin(conditions: SceneConditions, cabin: Cabin = Cabin.Default): Scene {

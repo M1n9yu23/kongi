@@ -55,9 +55,14 @@ internal fun movementsOf(yard: Yard, columns: IntRange): List<Movement> =
  * a shooting star would otherwise seem to come out of the moon.
  */
 private fun sunOver(yard: Yard, conditions: SceneConditions): SunPlace = when {
-    yard.backdrop == YardBackdrop.SnowyVillage -> YardTokens.SunAside
     HouseEffect.ShootingStars in conditions.effects -> YardTokens.SunBelowTheStars
+    yard.backdrop == YardBackdrop.SnowyVillage -> YardTokens.SunAside
     else -> YardTokens.Sun
+}
+
+/** The columns around each deck, whose front and whoever sits on it fog does not hide. */
+internal fun Yard.clearings(): List<IntRange> = items.filter { it.item == YardItem.Deck }.map {
+    it.column - YardTokens.CLEARING_LEFT..it.column + YardTokens.CLEARING_RIGHT
 }
 
 private val YardGround.hasPath: Boolean
@@ -117,7 +122,6 @@ private fun SceneCanvas.drawItem(
     val grid = if (placed.flipped) art.mirrored() else art
     val top = placed.depth + 1 - grid.height
     draw(grid, placed.column, top)
-    if (placed.depth > YardTokens.FOG_DEPTH) markNear(grid, placed.column, top)
     if (snowy && look.catchesSnow) coverTops(grid, placed.column, top, Material.SNOW)
     look.light?.takeIf { lampsLit }?.let { light ->
         light(light, grid, placed.column, placed.depth, placed.flipped)
@@ -201,8 +205,8 @@ private class YardItemLook(
 }
 
 private object YardTokens {
-    /** Things up to this depth, such as the fence and what stands by it, are lost in fog. */
-    const val FOG_DEPTH = 12
+    const val CLEARING_LEFT = 2
+    const val CLEARING_RIGHT = 44
 
     val Sun = SunPlace(column = 85, raised = 0)
     val SunBelowTheStars = SunPlace(column = 100, raised = -14)

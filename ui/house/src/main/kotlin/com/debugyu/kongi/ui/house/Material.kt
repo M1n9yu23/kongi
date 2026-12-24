@@ -42,7 +42,6 @@ internal object Material {
     const val STARLIGHT = 'V'
     const val GOLD = 'y'
     const val RED = 'f'
-    const val PINK = 'p'
 
     /** Stands for the wings of a butterfly, which come in several colours. */
     const val WING = 'c'
