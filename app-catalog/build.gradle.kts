@@ -32,5 +32,6 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.pixelart)
     implementation(projects.ui.habit)
+    implementation(projects.ui.house)
     implementation(projects.ui.pet)
 }

@@ -30,6 +30,30 @@
     <!-- Catalog button that plays the pet's reaction to being fed a bamboo leaf. [CHAR LIMIT=20] -->
     <string name="catalog_kongi_feed">잎 주기</string>
 
+    <!-- Heading of the catalog section that shows the yard of the pet's house as a painted scene. [CHAR LIMIT=40] -->
+    <string name="catalog_scene_title">콩이네 마당</string>
+
+    <!-- Catalog button that shows the yard in the next light: morning, day, dusk, night, cloudy or misty. [CHAR LIMIT=20] -->
+    <string name="catalog_scene_next_light">다음 시간대</string>
+
+    <!-- Catalog button that puts the next view behind the yard, such as a river or the sea. [CHAR LIMIT=20] -->
+    <string name="catalog_scene_next_backdrop">다음 배경</string>
+
+    <!-- Catalog button that puts the next fence, or none, around the yard. [CHAR LIMIT=20] -->
+    <string name="catalog_scene_next_fence">다음 담</string>
+
+    <!-- Catalog button that lays the next floor in the yard, such as grass or sand. [CHAR LIMIT=20] -->
+    <string name="catalog_scene_next_ground">다음 바닥</string>
+
+    <!-- Catalog switch that covers the yard in snow. [CHAR LIMIT=30] -->
+    <string name="catalog_scene_snowing">눈</string>
+
+    <!-- Catalog switch that brings up bamboo shoots, which only grow in spring, in the yard. [CHAR LIMIT=30] -->
+    <string name="catalog_scene_spring">봄 죽순</string>
+
+    <!-- Catalog switch that puts every thing there is into the yard instead of the ones it starts with. [CHAR LIMIT=30] -->
+    <string name="catalog_scene_every_item">물건 모두 놓기</string>
+
     <!-- Heading of the catalog section that shows pixel art sprites. [CHAR LIMIT=40] -->
     <string name="catalog_pixelart_title">픽셀 스프라이트</string>
 

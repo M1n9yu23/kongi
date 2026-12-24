@@ -1,0 +1,139 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.ui.house
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
+import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
+import com.debugyu.kongi.core.designsystem.testing.captureThemed
+import com.debugyu.kongi.domain.house.model.PlacedYardItem
+import com.debugyu.kongi.domain.house.model.Yard
+import com.debugyu.kongi.domain.house.model.YardBackdrop
+import com.debugyu.kongi.domain.house.model.YardFence
+import com.debugyu.kongi.domain.house.model.YardGround
+import com.debugyu.kongi.domain.house.model.YardItem
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The yard in every light and with every part, three to a row. The scene has its own light and
+ * shows no text, so there are no night theme or large font variants.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [ScreenshotDevice.SDK], qualifiers = ScreenshotDevice.QUALIFIERS)
+class YardSceneScreenshotTest {
+    @get:Rule val composeRule = createComposeRule()
+
+    private fun sheet(vararg scenes: Pair<Yard, SceneConditions>) = composeRule.captureThemed {
+        Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap)) {
+            scenes.toList().chunked(SheetTokens.COLUMNS).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(SheetTokens.Gap)) {
+                    row.forEach { (yard, conditions) -> Scene(yard, conditions) }
+                }
+            }
+        }
+    }
+
+    @Test fun yard_everyLight_swapsTheColours() =
+        sheet(*SceneLight.entries.map { Yard.Default to SceneConditions(it) }.toTypedArray())
+
+    @Test fun yard_everyBackdropByDayAndNight_fitsTheYard() = sheet(
+        *listOf(SceneLight.Day, SceneLight.Night).flatMap { light ->
+            YardBackdrop.entries.map { Yard.Default.copy(backdrop = it) to SceneConditions(light) }
+        }.toTypedArray(),
+    )
+
+    @Test fun yard_everyFenceAndGround_goTogether() = sheet(
+        *YardGround.entries.flatMap { ground ->
+            YardFence.entries.map { fence ->
+                val yard = Yard.Default.copy(fence = fence, ground = ground, items = emptyList())
+                yard to Day
+            }
+        }.toTypedArray(),
+    )
+
+    @Test fun yard_snowing_coversEveryBackdrop() = sheet(
+        *YardBackdrop.entries.map {
+            val yard = Yard.Default.copy(backdrop = it, fence = YardFence.WoodenFence)
+            yard to SceneConditions(SceneLight.Cloudy, snowing = true)
+        }.toTypedArray(),
+    )
+
+    @Test fun yard_everyItem_standsWhereItIsPut() {
+        val yard = Yard.Default.copy(items = EveryItem)
+        sheet(
+            yard to Day,
+            yard to SceneConditions(SceneLight.Night),
+            yard to SceneConditions(SceneLight.Cloudy, snowing = true),
+            yard.copy(items = EveryItem.map { it.copy(flipped = true) }) to Day,
+            Yard.Default to SceneConditions(SceneLight.Day, spring = true),
+        )
+    }
+
+    /** At the size the home screen shows it, seven device pixels to an art pixel. */
+    @Test fun yard_phoneWidth_keepsWholePixels() = composeRule.captureThemed {
+        YardScene(yard = Yard.Default, conditions = Day)
+    }
+
+    @Test
+    @Config(qualifiers = "w840dp-h900dp-xhdpi")
+    fun yard_tabletWidthAndTallerSky_reachesEveryEdge() = composeRule.captureThemed {
+        YardScene(
+            yard = Yard.Default.copy(backdrop = YardBackdrop.SnowyVillage),
+            conditions = Day,
+            rows = SceneFrame.DEFAULT_ROWS + SheetTokens.EXTRA_ROWS,
+        )
+    }
+}
+
+@Composable
+private fun Scene(yard: Yard, conditions: SceneConditions) =
+    YardScene(yard = yard, conditions = conditions, modifier = Modifier.width(SheetTokens.Width))
+
+private val Day = SceneConditions(SceneLight.Day)
+
+private val EveryItem = listOf(
+    PlacedYardItem(YardItem.PersimmonTree, column = 0, depth = 4),
+    PlacedYardItem(YardItem.StoneLantern, column = 40, depth = 6),
+    PlacedYardItem(YardItem.Swing, column = 112, depth = 12),
+    PlacedYardItem(YardItem.Deck, column = 54, depth = 22),
+    PlacedYardItem(YardItem.Jars, column = 4, depth = 20),
+    PlacedYardItem(YardItem.Campfire, column = 128, depth = 28),
+    PlacedYardItem(YardItem.VegetablePatch, column = 4, depth = 42),
+    PlacedYardItem(YardItem.FlowerBed, column = 48, depth = 46),
+    PlacedYardItem(YardItem.Pond, column = 94, depth = 46),
+)
+
+private object SheetTokens {
+    const val COLUMNS = 3
+    const val EXTRA_ROWS = 30
+    val Gap = 4.dp
+
+    /** Two device pixels to an art pixel, a little wider than the yard. */
+    val Width = 122.dp
+}

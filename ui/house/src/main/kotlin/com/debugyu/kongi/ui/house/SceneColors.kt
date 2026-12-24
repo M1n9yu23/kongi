@@ -1,0 +1,49 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.ui.house
+
+import androidx.compose.ui.graphics.Color
+
+/**
+ * The colours only the scenes of Kongi's house are painted in, on top of the art colours that
+ * sprites use and the night theme's colours.
+ *
+ * Kept apart from the design system's palette because no component may use them: they are the wood,
+ * stone and weather of a picture.
+ */
+internal object SceneColors {
+    val Wood = Color(0xFFA8703F)
+    val WoodDark = Color(0xFF7A4B2E)
+    val MossShade = Color(0xFFAFBC85)
+    val Stone = Color(0xFFB1AD9A)
+    val StoneDark = Color(0xFF827F74)
+    val SkyPale = Color(0xFFCDE9EC)
+    val SkyDay = Color(0xFF9FD4EA)
+    val Mist = Color(0xFF9CCBB0)
+    val Rain = Color(0xFF8FA6B5)
+    val RainPale = Color(0xFFB7C8CE)
+    val LampGlow = Color(0xFF7A7450)
+    val Petal = Color(0xFFF6C9C4)
+    val Peach = Color(0xFFF3BE94)
+    val Plum = Color(0xFF84618A)
+    val NightMoss = Color(0xFF46536A)
+    val NightMossShade = Color(0xFF3A455C)
+    val NightWood = Color(0xFF6E5058)
+    val NightWoodDark = Color(0xFF4B3947)
+    val NightLeaf = Color(0xFF4E7F62)
+    val NightLeafDark = Color(0xFF2C4A4C)
+}
