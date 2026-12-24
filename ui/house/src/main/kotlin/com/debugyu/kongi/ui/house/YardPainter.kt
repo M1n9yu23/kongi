@@ -37,7 +37,8 @@ internal fun SceneCanvas.drawYard(yard: Yard, conditions: SceneConditions) {
     if (yard.fence != YardFence.None && yard.ground.hasPath) drawGate(snowy)
     drawGround(if (snowy) YardGround.Snow else yard.ground, open = yard.fence == YardFence.None)
     if (conditions.spring && !snowy && yard.backdrop == YardBackdrop.BambooGrove) drawShoots()
-    yard.items.sortedBy { it.depth }.forEach { drawItem(it, snowy) }
+    val lampsLit = conditions.light == SceneLight.Night
+    yard.items.sortedBy { it.depth }.forEach { drawItem(it, snowy, lampsLit) }
 }
 
 private fun backdropArt(backdrop: YardBackdrop): SceneArt = when (backdrop) {
@@ -98,14 +99,14 @@ private fun SceneCanvas.drawShoots() {
     YardTokens.Shoots.forEach { (column, depth) -> draw(shoot, column, depth + 1 - shoot.height) }
 }
 
-private fun SceneCanvas.drawItem(placed: PlacedYardItem, snowy: Boolean) {
+private fun SceneCanvas.drawItem(placed: PlacedYardItem, snowy: Boolean, lampsLit: Boolean) {
     val look = YardItemLook.of(placed.item)
     val art = if (snowy && look.frozen != null) look.frozen else look.grid
     val grid = if (placed.flipped) art.mirrored() else art
     val top = placed.depth + 1 - grid.height
     draw(grid, placed.column, top)
     if (snowy && look.catchesSnow) coverTops(grid, placed.column, top, Material.SNOW)
-    look.light?.let { light ->
+    look.light?.takeIf { lampsLit }?.let { light ->
         val column = if (placed.flipped) grid.width - light.column else light.column
         light(placed.column + column, placed.depth - light.height, light.glow)
     }

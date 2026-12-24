@@ -113,8 +113,9 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
      * the middle, then ever sparser dots, since a soft edge would need colours in between.
      */
     fun light(centerColumn: Int, centerRow: Int, glow: Glow) {
-        for (row in rows) {
-            for (column in columns) {
+        for (row in centerRow - glow.rows until centerRow + glow.rows) {
+            for (column in centerColumn - glow.columns until centerColumn + glow.columns) {
+                if (column !in columns || row !in rows) continue
                 val x = (column + PIXEL_CENTER - centerColumn) / glow.columns
                 val y = (row + PIXEL_CENTER - centerRow) / glow.rows
                 val distance = x * x + y * y

@@ -141,7 +141,10 @@ internal class YardPainterTest {
     @Test
     fun toPixels_lanternAtNight_lightsOnlyItsSurroundings() {
         val lantern = PlacedYardItem(YardItem.StoneLantern, column = 20, depth = 20)
-        val canvas = paint(Yard.Default.copy(items = listOf(lantern)))
+        val canvas = paint(
+            Yard.Default.copy(items = listOf(lantern)),
+            SceneConditions(SceneLight.Night),
+        )
         val night = SceneMaterials.of(SceneLight.Night)
 
         val lit = canvas.toPixels(night, SceneMaterials.Lamplit)
@@ -150,6 +153,18 @@ internal class YardPainterTest {
         val changed = lit.indices.filter { lit[it] != dark[it] }.map { it % canvas.width }
         assertThat(changed.size).isGreaterThan(100)
         assertThat(changed.all { it in 2..54 }).isTrue()
+    }
+
+    @ParameterizedTest
+    @EnumSource(SceneLight::class, names = ["Night"], mode = EnumSource.Mode.EXCLUDE)
+    fun toPixels_lanternBeforeNight_lightsNothing(light: SceneLight) {
+        val lantern = PlacedYardItem(YardItem.StoneLantern, column = 20, depth = 20)
+        val canvas = paint(Yard.Default.copy(items = listOf(lantern)), SceneConditions(light))
+        val materials = SceneMaterials.of(light)
+
+        val lit = canvas.toPixels(materials, SceneMaterials.Lamplit)
+
+        assertThat(lit.toList()).isEqualTo(canvas.toPixels(materials, materials).toList())
     }
 
     private fun paint(
