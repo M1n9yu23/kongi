@@ -19,11 +19,13 @@ package com.debugyu.kongi.core.pixelart
 import androidx.compose.ui.graphics.Color
 
 /**
- * Marks the raw screen colours, which only the phone and watch design systems may read.
+ * Marks the raw screen colours, which only the phone and watch design systems and the painted
+ * scenes of Kongi's house may read.
  *
  * Every other module reaches a colour through its role in a theme, so a screen cannot pick a
- * shade the theme did not give it. The colours live in this module only because both design
- * systems need them and the watch cannot depend on the phone's.
+ * shade the theme did not give it. A scene is a picture and has no roles: its night is painted in
+ * the night theme's own colours, so that the two belong together. The colours live in this module
+ * only because both design systems need them and the watch cannot depend on the phone's.
  */
 @RequiresOptIn(
     message = "Raw palette colour. Read colours through AppTheme or WearAppTheme instead.",

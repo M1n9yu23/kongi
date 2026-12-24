@@ -80,6 +80,18 @@ class PixelGridTest {
     }
 
     @Test
+    fun mirrored_everyRow_readsRightToLeft() {
+        val grid = PixelGrid.parse("abc\n.de")
+
+        val mirrored = grid.mirrored()
+
+        val rows = List(mirrored.height) { y ->
+            List(mirrored.width) { x -> mirrored[x, y] }.joinToString(separator = "")
+        }
+        assertThat(rows).isEqualTo(listOf("cba", "ed."))
+    }
+
+    @Test
     fun blank_isAllEmptyPixels() {
         val grid = PixelGrid.blank(width = 3, height = 2)
 

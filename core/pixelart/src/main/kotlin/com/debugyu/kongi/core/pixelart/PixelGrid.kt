@@ -64,6 +64,15 @@ class PixelGrid private constructor(
         return PixelGrid(width, height, result)
     }
 
+    /** Returns a copy of this grid flipped left to right. */
+    fun mirrored(): PixelGrid {
+        val result = CharArray(symbols.size) { index ->
+            val rowStart = index - index % width
+            symbols[rowStart + width - 1 - index % width]
+        }
+        return PixelGrid(width, height, result)
+    }
+
     companion object {
         /** The symbol of an empty pixel. Never mapped to a color by a [PixelPalette]. */
         const val TRANSPARENT: Char = '.'
