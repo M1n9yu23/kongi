@@ -143,6 +143,29 @@ internal class KongiFramesTest {
         )
     }
 
+    @ParameterizedTest
+    @EnumSource(KongiStage::class)
+    fun inBed_everyStage_hasItsNoseOnTheSameRow(stage: KongiStage) {
+        val frames = KongiFrames.inBed(stage)
+
+        val noses = listOf(KongiFrames.REST, KongiFrames.BREATH).map { index ->
+            // The nose is the first ink in the middle of the face below the eyes.
+            frames[index].rows().withIndex().first { (y, row) ->
+                y > EYES_ROW && row.substring(NOSE_COLUMNS) == "oo"
+            }.index
+        }
+
+        assertThat(noses).isEqualTo(IN_BED_NOSE_ROWS)
+    }
+
+    /** With animations turned off, only the first frame of the loop is ever seen. */
+    @Test
+    fun asleepAtHome_startsWithBothLettersAndHasTheFramesOfTheIdleLoop() {
+        assertThat(KongiFrames.AsleepAtHome.frames.first()).isEqualTo(KongiFrames.BREATH)
+        assertThat(KongiFrames.AsleepAtHome.frames.sorted())
+            .isEqualTo(KongiFrames.AsleepIdle.frames.sorted())
+    }
+
     private fun everyLook(check: (List<PixelGrid>) -> Unit) {
         KongiStage.entries.forEach { stage ->
             KongiMood.entries.forEach { mood -> check(KongiFrames.of(stage, mood)) }
@@ -159,5 +182,10 @@ internal class KongiFramesTest {
         const val ABOVE_GRASS = 37
         const val MIDDLE_COLUMN = 20
         const val FEEDING_MILLIS = 700L
+        val NOSE_COLUMNS = 19..20
+        const val EYES_ROW = 24
+
+        /** At rest and breathing out, for every stage as for the one the bed was drawn for. */
+        val IN_BED_NOSE_ROWS = listOf(28, 29)
     }
 }

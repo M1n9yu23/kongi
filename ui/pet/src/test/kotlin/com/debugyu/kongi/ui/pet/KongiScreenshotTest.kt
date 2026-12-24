@@ -72,6 +72,34 @@ class KongiScreenshotTest {
         }
     }
 
+    /** One column for each stage that has pictures of what it does. */
+    @Test fun acts_everyStageThatCan_staysReadable() =
+        acts(KongiAct.entries - KongiAct.Sleep, picture = 0)
+
+    @Test fun acts_moving_haveASecondPicture() = acts(
+        KongiAct.entries.filter { KongiActs.of(KongiStage.Little, it)?.size == 2 },
+        picture = 1,
+    )
+
+    private fun acts(acts: List<KongiAct>, picture: Int) = composeRule.captureThemed {
+        val stages = KongiStage.entries.filter { KongiActs.canDo(it, acts.first()) }
+        Grid(rows = acts, columns = stages) { act, stage -> Act(stage, act, picture) }
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun inBed_everyStage_hasItsFaceAtTheSameHeight() = composeRule.captureThemed {
+        val inBed = listOf(KongiFrames.REST, KongiFrames.BREATH, KongiFrames.ACCENT)
+        Grid(rows = inBed, columns = KongiStage.entries) { frame, stage ->
+            PixelSprite(
+                sheet = KongiSheets.inBed(stage),
+                artPixelSize = KongiScreenshotTokens.RestArtPixel,
+                contentDescription = null,
+                frameIndex = { frame },
+            )
+        }
+    }
+
     /** The composable itself at the today screen's size, caught on a frame of its idle loop. */
     @Test fun kongi_todayScreenSize_breathesInPlace() = composeRule.captureThemed {
         Kongi(
@@ -108,6 +136,14 @@ private fun Frame(stage: KongiStage, mood: KongiMood, frame: Int, artPixelSize: 
         frameIndex = { frame },
     )
 }
+
+@Composable
+private fun Act(stage: KongiStage, act: KongiAct, picture: Int) = PixelSprite(
+    sheet = checkNotNull(KongiSheets.following(stage, act)),
+    artPixelSize = KongiScreenshotTokens.FrameArtPixel,
+    contentDescription = null,
+    frameIndex = { picture },
+)
 
 private object KongiScreenshotTokens {
     val Gap = 4.dp

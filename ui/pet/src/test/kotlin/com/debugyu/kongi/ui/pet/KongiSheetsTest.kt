@@ -48,15 +48,18 @@ class KongiSheetsTest {
     }
 
     @Test
-    fun prepareKongi_everyStage_drawsEveryFrameOfEveryMood() {
+    fun prepareKongi_everyStage_drawsEverySheetItNeeds() {
         KongiStage.entries.forEach { stage ->
             prepareKongi(stage)
 
             KongiMood.entries.forEach { mood ->
-                listOf(true, false).forEach { onGrass ->
-                    assertThat(KongiSheets.of(stage, mood, onGrass).frameCount)
-                        .isEqualTo(KongiFrames.COUNT)
-                }
+                assertThat(KongiSheets.of(stage, mood).frameCount).isEqualTo(KongiFrames.COUNT)
+                assertThat(KongiSheets.offGrass(stage, mood).frameCount)
+                    .isEqualTo(KongiFrames.COUNT)
+            }
+            KongiAct.entries.forEach { act ->
+                assertThat(KongiSheets.following(stage, act)?.frameCount)
+                    .isEqualTo(KongiActs.of(stage, act)?.size)
             }
         }
     }

@@ -42,4 +42,19 @@
     <string name="pet_mood_gloomy">조금 시무룩해요</string>
     <!-- How the pet is at night: sleeping. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
     <string name="pet_mood_asleep">쿨쿨 자고 있어요</string>
+
+    <!-- What the pet is doing after the user checked off a reading habit: it holds an open book. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_read">책을 읽고 있어요</string>
+    <!-- What the pet is doing after the user checked off a habit of drinking water: it drinks from a glass. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_drink">물을 마시고 있어요</string>
+    <!-- What the pet is doing after the user checked off an exercise habit: it holds a barbell over its head. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_exercise">역기를 들고 있어요</string>
+    <!-- What the pet is doing after the user checked off a cleaning habit: it sweeps up fallen leaves with a broom. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_sweep">낙엽을 쓸고 있어요</string>
+    <!-- What the pet is doing after the user checked off a habit of writing something down: it writes in a notebook with a long pencil. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_write">공책에 적고 있어요</string>
+    <!-- What the pet is doing after the user checked off a music habit: it wears headphones. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_listen">음악을 듣고 있어요</string>
+    <!-- What the pet is doing after the user checked off a habit of brushing their teeth: it brushes its own. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_brush_teeth">이를 닦고 있어요</string>
 </resources>

@@ -48,6 +48,22 @@ fun kongiDescription(resources: Resources, stage: KongiStage, mood: KongiMood): 
     )
 
 /**
+ * Returns what a screen reader says for Kongi at home: as for its mood, but with what it does while
+ * it follows a habit, such as "Little Kongi, reading a book".
+ */
+@Composable
+@ReadOnlyComposable
+internal fun kongiDescription(state: KongiAtHomeState): String {
+    val act = (state.doing as? KongiDoing.Following)?.act
+        ?: return kongiDescription(state.stage, state.mood)
+    return stringResource(
+        R.string.pet_kongi_description,
+        stringResource(state.stage.nameRes),
+        stringResource(act.descriptionRes),
+    )
+}
+
+/**
  * Returns the name of Kongi at [stage], such as "Little Kongi", for display. The words are joined
  * by no-break spaces so that a sentence holding the name, such as "8 more leaves to Little Kongi",
  * wraps before the name rather than inside it at large font sizes.
@@ -77,6 +93,19 @@ private val KongiMood.descriptionRes: Int
         KongiMood.Calm -> R.string.pet_mood_calm
         KongiMood.Gloomy -> R.string.pet_mood_gloomy
         KongiMood.Asleep -> R.string.pet_mood_asleep
+    }
+
+@get:StringRes
+private val KongiAct.descriptionRes: Int
+    get() = when (this) {
+        KongiAct.Read -> R.string.pet_act_read
+        KongiAct.Drink -> R.string.pet_act_drink
+        KongiAct.Exercise -> R.string.pet_act_exercise
+        KongiAct.Sweep -> R.string.pet_act_sweep
+        KongiAct.Write -> R.string.pet_act_write
+        KongiAct.Listen -> R.string.pet_act_listen
+        KongiAct.BrushTeeth -> R.string.pet_act_brush_teeth
+        KongiAct.Sleep -> R.string.pet_mood_asleep
     }
 
 private const val NO_BREAK_SPACE = '\u00A0'

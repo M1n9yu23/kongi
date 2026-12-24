@@ -42,4 +42,19 @@
     <string name="pet_mood_gloomy">a little glum</string>
     <!-- How the pet is at night: sleeping. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
     <string name="pet_mood_asleep">asleep</string>
+
+    <!-- What the pet is doing after the user checked off a reading habit: it holds an open book. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_read">reading a book</string>
+    <!-- What the pet is doing after the user checked off a habit of drinking water: it drinks from a glass. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_drink">drinking water</string>
+    <!-- What the pet is doing after the user checked off an exercise habit: it holds a barbell over its head. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_exercise">lifting a barbell</string>
+    <!-- What the pet is doing after the user checked off a cleaning habit: it sweeps up fallen leaves with a broom. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_sweep">sweeping up leaves</string>
+    <!-- What the pet is doing after the user checked off a habit of writing something down: it writes in a notebook with a long pencil. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_write">writing in a notebook</string>
+    <!-- What the pet is doing after the user checked off a music habit: it wears headphones. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_listen">listening to music</string>
+    <!-- What the pet is doing after the user checked off a habit of brushing their teeth: it brushes its own. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_brush_teeth">brushing its teeth</string>
 </resources>

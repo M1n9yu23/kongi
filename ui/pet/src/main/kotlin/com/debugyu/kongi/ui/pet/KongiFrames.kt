@@ -63,6 +63,9 @@ internal object KongiFrames {
 
     const val COUNT = 7
 
+    /** The row of the canvas Kongi sits on. Without the grass, it is the last one. */
+    const val SEAT_ROW = 38
+
     /**
      * Breathing, with a blink every third breath. Slow enough to sit beside a list without
      * pulling the eye.
@@ -79,13 +82,7 @@ internal object KongiFrames {
     }
 
     /** Slow breathing while the letters Z drift up: small, then both, then the big one alone. */
-    val AsleepIdle: FrameAnimation = FrameAnimation(
-        frames = listOf(REST, BREATH, ACCENT).flatMap { frame ->
-            List(FrameTokens.SLEEP_HOLD_FRAMES) { frame }
-        },
-        framesPerSecond = FrameTokens.FRAMES_PER_SECOND,
-        repeats = true,
-    )
+    val AsleepIdle: FrameAnimation = asleep(REST, BREATH, ACCENT)
 
     /**
      * A leaf falls, Kongi catches it in its mouth and munches, hops, lands and comes to rest, in
@@ -97,9 +94,21 @@ internal object KongiFrames {
         repeats = false,
     )
 
+    /**
+     * [AsleepIdle] from the frame with both letters on, which is the one Kongi rests on at home
+     * while animations are turned off.
+     */
+    val AsleepAtHome: FrameAnimation = asleep(BREATH, ACCENT, REST)
+
     /** Returns the idle loop for [mood]. */
     fun idle(mood: KongiMood): FrameAnimation =
         if (mood == KongiMood.Asleep) AsleepIdle else AwakeIdle
+
+    private fun asleep(vararg frames: Int) = FrameAnimation(
+        frames = frames.flatMap { frame -> List(FrameTokens.SLEEP_HOLD_FRAMES) { frame } },
+        framesPerSecond = FrameTokens.FRAMES_PER_SECOND,
+        repeats = true,
+    )
 
     /**
      * Returns the [COUNT] frames of Kongi at [stage] and in [mood], in index order. Without
@@ -122,7 +131,22 @@ internal object KongiFrames {
         )
     }
 
-    private fun artOf(stage: KongiStage): StageArt = when (stage) {
+    /**
+     * Returns Kongi at [stage] asleep in bed, in the order of [REST], [BREATH] and [ACCENT]: without
+     * grass, and moved up or down so that its nose is on the same row at every stage. The blanket
+     * then ends just below the face of a small Kongi and of a tall one.
+     */
+    fun inBed(stage: KongiStage): List<PixelGrid> {
+        val art = artOf(stage)
+        val face = faceOf(KongiMood.Asleep)
+        val shift = KongiArt.Little.noseRow - art.noseRow
+        return listOf(REST to Pose.Rest, BREATH to Pose.Breath, ACCENT to Pose.Rest)
+            .map { (frame, pose) ->
+                art.draw(Seat.Bare, pose, face, idleEffects(KongiMood.Asleep, frame), shift)
+            }
+    }
+
+    fun artOf(stage: KongiStage): StageArt = when (stage) {
         KongiStage.Newborn -> KongiArt.Newborn
         KongiStage.Baby -> KongiArt.Baby
         KongiStage.Little -> KongiArt.Little
@@ -130,7 +154,7 @@ internal object KongiFrames {
         KongiStage.Grown -> KongiArt.Grown
     }
 
-    private fun faceOf(mood: KongiMood): Face = when (mood) {
+    fun faceOf(mood: KongiMood): Face = when (mood) {
         KongiMood.Sparkling -> Face(EyeShape.Squint, MouthGrin, cheeks = true)
         KongiMood.Cheerful -> Face(EyeShape.Open, MouthSmile, cheeks = true)
         KongiMood.Calm -> Face(EyeShape.Open, MouthFlat, cheeks = true)
@@ -169,10 +193,10 @@ private enum class Pose(val breathing: Boolean, val lift: Int = 0, val shadow: L
 /** What Kongi sits on, and how many rows of the canvas that leaves in the picture. */
 private enum class Seat(val rows: Int) {
     Grass(rows = KongiArt.CANVAS_HEIGHT),
-    Bare(rows = KongiArt.Grass.top + 1),
+    Bare(rows = KongiFrames.SEAT_ROW + 1),
 }
 
-private data class Face(val eyes: EyeShape, val mouth: PixelGrid, val cheeks: Boolean)
+internal data class Face(val eyes: EyeShape, val mouth: PixelGrid, val cheeks: Boolean)
 
 /** [effect] moved [x] columns to the right and [shift] rows lower than its own place. */
 private class Placement(val effect: Effect, val x: Int = 0, val shift: Int = 0)
@@ -180,22 +204,22 @@ private class Placement(val effect: Effect, val x: Int = 0, val shift: Int = 0)
 /**
  * Kongi on [seat] in [pose] with [face], and [effects] placed from the top of its head. The
  * face moves with the head: one row down while breathing out, and up with the whole body in a
- * hop. An effect that would start above the canvas starts at its top row instead.
+ * hop. An effect that would start above the canvas starts at its top row instead. [shift] draws
+ * all but the grass that many rows lower.
  */
 private fun StageArt.draw(
     seat: Seat,
     pose: Pose,
     face: Face,
     effects: List<Placement> = emptyList(),
+    shift: Int = 0,
 ): PixelGrid {
     val body = if (pose.breathing) breath else rest
-    val headTop = body.top - pose.lift
-    val faceShift = (if (pose.breathing) FrameTokens.BREATH_SINK else 0) - pose.lift
+    val headTop = body.top - pose.lift + shift
+    val faceShift = (if (pose.breathing) FrameTokens.BREATH_SINK else 0) - pose.lift + shift
     var grid = PixelGrid.blank(KongiArt.CANVAS_WIDTH, seat.rows)
         .overlay(body.grid, y = headTop)
-        .overlay(eyes[face.eyes], y = eyeRow + faceShift)
-        .overlay(face.mouth, y = noseRow + faceShift)
-    if (face.cheeks) grid = grid.overlay(cheeks, y = cheekRow + faceShift)
+        .withFace(this, face, faceShift)
     effects.forEach { placement ->
         val top = headTop + placement.effect.fromHeadTop + placement.shift
         grid = grid.overlay(placement.effect.grid, x = placement.x, y = top.coerceAtLeast(0))
@@ -205,6 +229,13 @@ private fun StageArt.draw(
         pose.shadow?.let { grid = grid.overlay(it.grid, y = it.top) }
     }
     return grid
+}
+
+/** Draws [face] where [art] has its face, [shift] rows lower. */
+internal fun PixelGrid.withFace(art: StageArt, face: Face, shift: Int = 0): PixelGrid {
+    val grid = overlay(art.eyes[face.eyes], y = art.eyeRow + shift)
+        .overlay(face.mouth, y = art.noseRow + shift)
+    return if (face.cheeks) grid.overlay(art.cheeks, y = art.cheekRow + shift) else grid
 }
 
 private object FrameTokens {
