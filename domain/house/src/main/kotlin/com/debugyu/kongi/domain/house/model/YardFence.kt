@@ -17,11 +17,11 @@
 package com.debugyu.kongi.domain.house.model
 
 /** What stands between the yard and its [YardBackdrop]. */
-enum class YardFence {
+enum class YardFence(override val price: Int = 0) : HouseItem {
     StoneWall,
 
     /** Pickets with gaps the backdrop shows through. */
-    WoodenFence,
+    WoodenFence(price = 20),
 
     /** Nothing: the yard runs into the backdrop. */
     None,

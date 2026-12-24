@@ -17,7 +17,7 @@
 package com.debugyu.kongi.domain.house.model
 
 /** A thing that can stand in the yard. */
-enum class YardItem {
+enum class YardItem(override val price: Int = 0) : HouseItem {
     /** Three earthenware jars for sauces. */
     Jars,
 
@@ -29,11 +29,11 @@ enum class YardItem {
 
     /** Freezes over in the snow. */
     Pond,
-    FlowerBed,
-    VegetablePatch,
+    FlowerBed(price = 25),
+    VegetablePatch(price = 30),
 
     /** Lights the yard around it at night. */
-    Campfire,
-    PersimmonTree,
-    Swing,
+    Campfire(price = 35),
+    PersimmonTree(price = 45),
+    Swing(price = 50),
 }

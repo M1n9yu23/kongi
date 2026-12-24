@@ -17,14 +17,14 @@
 package com.debugyu.kongi.domain.house.model
 
 /** The floor of the yard. */
-enum class YardGround {
+enum class YardGround(override val price: Int = 0) : HouseItem {
     Grass,
 
     /** Grass with a dirt path winding through it. */
-    DirtPath,
+    DirtPath(price = 20),
 
     /** Grass with a row of stepping stones. */
-    SteppingStones,
-    Sand,
-    Snow,
+    SteppingStones(price = 20),
+    Sand(price = 20),
+    Snow(price = 20),
 }

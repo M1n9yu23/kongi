@@ -71,6 +71,7 @@ dependencies {
     implementation(projects.core.time)
     implementation(projects.data.account)
     implementation(projects.data.habit)
+    implementation(projects.data.house)
     implementation(projects.data.pet)
     implementation(projects.data.settings)
     implementation(projects.data.watchSync)

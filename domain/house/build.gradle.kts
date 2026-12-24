@@ -16,4 +16,16 @@
 
 plugins {
     alias(libs.plugins.convention.jvm.library)
+    alias(libs.plugins.convention.hilt)
+}
+
+dependencies {
+    // Things for the house are paid with the bamboo leaves the habits earn.
+    api(projects.domain.habit)
+    api(projects.core.domain)
+    api(libs.kotlinx.coroutines.core)
+
+    testImplementation(projects.core.testing)
+    testImplementation(projects.domain.habit.testing)
+    testImplementation(projects.domain.house.testing)
 }

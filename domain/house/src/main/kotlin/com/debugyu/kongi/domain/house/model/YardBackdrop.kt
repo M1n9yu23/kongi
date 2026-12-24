@@ -17,19 +17,19 @@
 package com.debugyu.kongi.domain.house.model
 
 /** The view behind the yard. */
-enum class YardBackdrop {
+enum class YardBackdrop(override val price: Int = 0) : HouseItem {
     /** The bamboo grove Kongi's house stands in. Every yard starts with it. */
     BambooGrove,
 
     /** A river in spring, crossed by a red bridge between two cherry trees. */
-    CherryRiver,
+    CherryRiver(price = 60),
 
     /** The sea in summer, with a lighthouse. */
-    SummerSea,
+    SummerSea(price = 60),
 
     /** Hills in autumn colours, with a pavilion. */
-    MapleMountain,
+    MapleMountain(price = 60),
 
     /** A cabin among firs, below mountains under snow. */
-    SnowyVillage,
+    SnowyVillage(price = 60),
 }

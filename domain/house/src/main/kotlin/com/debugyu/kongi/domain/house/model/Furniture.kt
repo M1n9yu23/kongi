@@ -21,7 +21,7 @@ package com.debugyu.kongi.domain.house.model
  *
  * @property spot the part of the room it belongs to.
  */
-enum class Furniture(val spot: FurnitureSpot) {
+enum class Furniture(val spot: FurnitureSpot, override val price: Int = 0) : HouseItem {
     Bed(FurnitureSpot.Floor),
     Bookshelf(FurnitureSpot.Floor),
 
@@ -41,13 +41,13 @@ enum class Furniture(val spot: FurnitureSpot) {
 
     /** A framed picture of a bamboo leaf. */
     LeafPicture(FurnitureSpot.Wall),
-    Sofa(FurnitureSpot.Floor),
+    Sofa(FurnitureSpot.Floor, price = 40),
 
     /** Has a small lamp on it, which lights the room around it at night. */
-    Desk(FurnitureSpot.Floor),
+    Desk(FurnitureSpot.Floor, price = 50),
     Clock(FurnitureSpot.Wall),
     Cushion(FurnitureSpot.Floor),
 
     /** Lights the room around it at night. */
-    FloorLamp(FurnitureSpot.Floor),
+    FloorLamp(FurnitureSpot.Floor, price = 30),
 }

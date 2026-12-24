@@ -18,6 +18,8 @@
     <cloud-backup>
         <include domain="database" path="habit.db" />
         <include domain="database" path="habit.db-wal" />
+        <include domain="database" path="house.db" />
+        <include domain="database" path="house.db-wal" />
         <include domain="database" path="pet.db" />
         <include domain="database" path="pet.db-wal" />
         <include domain="file" path="datastore/settings_prefs.preferences_pb" />
@@ -25,6 +27,8 @@
     <device-transfer>
         <include domain="database" path="habit.db" />
         <include domain="database" path="habit.db-wal" />
+        <include domain="database" path="house.db" />
+        <include domain="database" path="house.db-wal" />
         <include domain="database" path="pet.db" />
         <include domain="database" path="pet.db-wal" />
         <include domain="file" path="datastore/settings_prefs.preferences_pb" />
