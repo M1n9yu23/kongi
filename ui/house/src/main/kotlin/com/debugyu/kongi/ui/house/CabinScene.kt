@@ -28,7 +28,8 @@ import com.debugyu.kongi.domain.house.model.Cabin
  *
  * Fills the width it is given, which decides how many whole device pixels one art pixel covers, and
  * is [rows] art pixels high. A wider screen shows more of the room on both sides, and more [rows]
- * show more wall. The picture itself is decoration that accessibility services skip.
+ * show more wall; one with less room than that shows less of it. The picture itself is decoration
+ * that accessibility services skip.
  *
  * [content] is drawn on top, where [SceneScope] places each child on the floor; this is where Kongi
  * goes, so that nothing in the scene ever covers it.

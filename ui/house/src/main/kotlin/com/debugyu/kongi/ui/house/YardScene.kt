@@ -28,7 +28,8 @@ import com.debugyu.kongi.domain.house.model.Yard
  *
  * Fills the width it is given, which decides how many whole device pixels one art pixel covers, and
  * is [rows] art pixels high. A wider screen shows more of the yard on both sides, and more [rows]
- * show more sky. The picture itself is decoration that accessibility services skip.
+ * show more sky; one with less room than that shows less of it. The picture itself is decoration
+ * that accessibility services skip.
  *
  * The wind, the water, fires and [effects][SceneConditions.effects] move while the scene is on the
  * screen. With animations turned off in the system settings or the battery saver on, it stays still.

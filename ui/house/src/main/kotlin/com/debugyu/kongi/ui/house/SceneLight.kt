@@ -33,4 +33,14 @@ enum class SceneLight {
 
     /** A pale, sunless sky, for fog. */
     Misty,
+    ;
+
+    /**
+     * Whether the sky at the top of the yard is pale, so that what lies over it, such as the status
+     * bar's icons, has to be dark.
+     */
+    val isSkyPale: Boolean get() = this != Dusk && this != Night
+
+    /** The same for the wall at the top of the room, which the lamp keeps pale at dusk. */
+    val isWallPale: Boolean get() = this != Night
 }

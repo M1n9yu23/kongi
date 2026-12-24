@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.IntSize
 
 /**
  * Lays out a scene [rows] art pixels high, [floorRows] of them floor, across the width it is given.
+ * Given less height than that, it leaves out rows from the top.
  *
  * [picture] returns the picture for the frame that fits that width, and is expected to remember it.
  * [content] is drawn on top.
@@ -54,8 +55,9 @@ internal fun HouseScene(
     content: @Composable SceneScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val frame = remember(constraints.maxWidth, rows, floorRows) {
-            SceneFrame(constraints.maxWidth, rows, floorRows)
+        val frame = remember(constraints, rows, floorRows) {
+            val whole = SceneFrame(constraints.maxWidth, rows, floorRows)
+            if (constraints.hasBoundedHeight) whole.cutTo(constraints.maxHeight) else whole
         }
         val shown = picture(frame)
         val clock = remember { SceneClock() }
@@ -68,7 +70,9 @@ internal fun HouseScene(
             }
         }
         val density = LocalDensity.current
-        val scope = remember(frame, density) { FrameSceneScope(frame, density) }
+        val scope = remember(frame, density, isPowerSaving) {
+            FrameSceneScope(frame, density, isPowerSaving)
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()

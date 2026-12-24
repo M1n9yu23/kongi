@@ -65,6 +65,27 @@ internal class SceneFrameTest {
     }
 
     @Test
+    fun cutTo_lessHeight_leavesOutRowsAtTheTop() {
+        val cut = frame(widthPx = 1080).cutTo(maxHeightPx = 705)
+
+        assertThat(cut.cellPx).isEqualTo(7)
+        assertThat(cut.rows).isEqualTo(-50..49)
+        assertThat(cut.heightPx).isEqualTo(700)
+    }
+
+    @Test
+    fun cutTo_moreHeight_staysAsItIs() {
+        val frame = frame(widthPx = 1080)
+
+        assertThat(frame.cutTo(maxHeightPx = 2_000)).isEqualTo(frame)
+    }
+
+    @Test
+    fun cutTo_lessThanTheFloor_keepsTheFloor() {
+        assertThat(frame(widthPx = 1080).cutTo(maxHeightPx = 10).rows).isEqualTo(0..49)
+    }
+
+    @Test
     fun columns_everyWidth_centresTheYard() {
         val frame = frame(widthPx = 1200)
 

@@ -30,6 +30,9 @@ interface SceneScope {
     /** The size of one of the scene's art pixels. A sprite drawn at it lines up with the scene. */
     val artPixelSize: Dp
 
+    /** Whether the battery saver holds the scene still. What stands in it should not move either. */
+    val isPowerSaving: Boolean
+
     /**
      * Stands the child on the floor, its bottom edge on row [depth] counted down from the back edge
      * of the floor and its middle at the left edge of [column].
@@ -37,7 +40,11 @@ interface SceneScope {
     fun Modifier.standingAt(column: Int, depth: Int): Modifier
 }
 
-internal class FrameSceneScope(private val frame: SceneFrame, density: Density) : SceneScope {
+internal class FrameSceneScope(
+    private val frame: SceneFrame,
+    density: Density,
+    override val isPowerSaving: Boolean,
+) : SceneScope {
 
     override val artPixelSize: Dp = with(density) { frame.cellPx.toDp() }
 

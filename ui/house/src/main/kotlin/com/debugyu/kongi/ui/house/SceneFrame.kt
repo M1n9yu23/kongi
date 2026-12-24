@@ -42,6 +42,13 @@ internal data class SceneFrame(val widthPx: Int, val rowCount: Int, val floorRow
     /** The rows, ending with the closest row of the floor: a taller scene shows more sky or wall. */
     val rows: IntRange = (floorRows - rowCount) until floorRows
 
+    /**
+     * Returns this frame without the rows at the top that do not fit in [maxHeightPx]. The floor
+     * always stays whole.
+     */
+    fun cutTo(maxHeightPx: Int): SceneFrame =
+        copy(rowCount = minOf(rowCount, maxOf(floorRows, maxHeightPx / cellPx)))
+
     /** Returns the distance from the left edge of the screen to [column]. */
     fun columnPx(column: Int): Int = leftPx + column * cellPx
 
