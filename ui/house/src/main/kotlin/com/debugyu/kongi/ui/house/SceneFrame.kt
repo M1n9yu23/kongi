@@ -20,13 +20,14 @@ import com.debugyu.kongi.domain.house.model.Yard
 import kotlin.math.roundToInt
 
 /**
- * How a scene [rowCount] art pixels high fits a screen [widthPx] device pixels wide.
+ * How a scene [rowCount] art pixels high, [floorRows] of them floor, fits a screen [widthPx] device
+ * pixels wide.
  *
  * One art pixel covers [cellPx] device pixels, the whole number that brings the scene's
  * [Yard.COLUMNS] columns closest to the width. What is left over is shared between the two sides: a
  * wider screen shows more columns, and a narrower one cuts the outermost ones.
  */
-internal data class SceneFrame(val widthPx: Int, val rowCount: Int) {
+internal data class SceneFrame(val widthPx: Int, val rowCount: Int, val floorRows: Int) {
 
     val cellPx: Int = (widthPx.toFloat() / Yard.COLUMNS).roundToInt().coerceAtLeast(1)
 
@@ -38,8 +39,8 @@ internal data class SceneFrame(val widthPx: Int, val rowCount: Int) {
     val columns: IntRange =
         (-leftPx).floorDiv(cellPx)..(widthPx - 1 - leftPx).coerceAtLeast(0).floorDiv(cellPx)
 
-    /** The rows, ending with the closest row of the floor: a taller scene shows more sky. */
-    val rows: IntRange = (GROUND_ROWS - rowCount) until GROUND_ROWS
+    /** The rows, ending with the closest row of the floor: a taller scene shows more sky or wall. */
+    val rows: IntRange = (floorRows - rowCount) until floorRows
 
     /** Returns the distance from the left edge of the screen to [column]. */
     fun columnPx(column: Int): Int = leftPx + column * cellPx
@@ -48,8 +49,11 @@ internal data class SceneFrame(val widthPx: Int, val rowCount: Int) {
     fun rowPx(row: Int): Int = (row - rows.first) * cellPx
 
     companion object {
-        /** Rows of floor in front of the back edge. */
-        const val GROUND_ROWS = 50
+        /** Rows of the yard in front of its back edge. */
+        const val YARD_FLOOR_ROWS = 50
+
+        /** Rows of the cabin's floor in front of the wall. */
+        const val CABIN_FLOOR_ROWS = 44
 
         /** The height the scenes are composed for. */
         const val DEFAULT_ROWS = 136

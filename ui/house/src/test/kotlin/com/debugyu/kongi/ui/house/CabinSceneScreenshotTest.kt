@@ -1,0 +1,133 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.ui.house
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
+import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
+import com.debugyu.kongi.core.designsystem.testing.captureThemed
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.YardBackdrop
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The room in every light, with every view and every piece of furniture, three to a row. The scene
+ * has its own light and shows no text, so there are no night theme or large font variants.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [ScreenshotDevice.SDK], qualifiers = ScreenshotDevice.QUALIFIERS)
+class CabinSceneScreenshotTest {
+    @get:Rule val composeRule = createComposeRule()
+
+    private fun sheet(vararg scenes: Pair<Cabin, SceneConditions>) = composeRule.captureThemed {
+        Column(verticalArrangement = Arrangement.spacedBy(CabinSheetTokens.Gap)) {
+            scenes.toList().chunked(CabinSheetTokens.COLUMNS).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(CabinSheetTokens.Gap)) {
+                    row.forEach { (cabin, conditions) -> Scene(cabin, conditions) }
+                }
+            }
+        }
+    }
+
+    @Test fun cabin_everyLight_swapsTheColours() =
+        sheet(*SceneLight.entries.map { Cabin.Default to SceneConditions(it) }.toTypedArray())
+
+    @Test fun cabin_everyViewByDayAndNight_showsThroughTheWindow() = sheet(
+        *listOf(SceneLight.Day, SceneLight.Night).flatMap { light ->
+            YardBackdrop.entries.map { Cabin(it, emptyList()) to SceneConditions(light) }
+        }.toTypedArray(),
+    )
+
+    @Test fun cabin_snowing_staysOutside() = sheet(
+        *YardBackdrop.entries.map {
+            Cabin.Default.copy(view = it) to SceneConditions(SceneLight.Cloudy, snowing = true)
+        }.toTypedArray(),
+    )
+
+    @Test fun cabin_everyPiece_standsWhereItIsPut() {
+        val cabin = Cabin(YardBackdrop.SummerSea, EveryPiece)
+        sheet(
+            cabin to Day,
+            cabin to SceneConditions(SceneLight.Night),
+            cabin.copy(furniture = EveryPiece.map { it.copy(flipped = true) }) to Day,
+        )
+    }
+
+    /** At the size the home screen shows it, seven device pixels to an art pixel. */
+    @Test fun cabin_phoneWidth_keepsWholePixels() = composeRule.captureThemed {
+        CabinScene(cabin = Cabin.Default, conditions = Day)
+    }
+
+    @Test
+    @Config(qualifiers = "w840dp-h900dp-xhdpi")
+    fun cabin_tabletWidthAndTallerWall_reachesEveryEdge() = composeRule.captureThemed {
+        CabinScene(
+            cabin = Cabin.Default,
+            conditions = SceneConditions(SceneLight.Night),
+            rows = SceneFrame.DEFAULT_ROWS + CabinSheetTokens.EXTRA_ROWS,
+        )
+    }
+}
+
+@Composable
+private fun Scene(cabin: Cabin, conditions: SceneConditions) = CabinScene(
+    cabin = cabin,
+    conditions = conditions,
+    modifier = Modifier.width(CabinSheetTokens.Width),
+)
+
+private val Day = SceneConditions(SceneLight.Day)
+
+private val EveryPiece = listOf(
+    PlacedFurniture(Furniture.SeaPicture, column = 4, row = -52),
+    PlacedFurniture(Furniture.LeafPicture, column = 24, row = -52),
+    PlacedFurniture(Furniture.Clock, column = 104, row = -52),
+    PlacedFurniture(Furniture.PaperLantern, column = 124, row = -50),
+    PlacedFurniture(Furniture.Bookshelf, column = 2, row = 2),
+    PlacedFurniture(Furniture.FloorLamp, column = 23, row = 3),
+    PlacedFurniture(Furniture.Desk, column = 40, row = 4),
+    PlacedFurniture(Furniture.PottedBamboo, column = 92, row = 3),
+    PlacedFurniture(Furniture.Stove, column = 130, row = 5),
+    PlacedFurniture(Furniture.Bed, column = 2, row = 24),
+    PlacedFurniture(Furniture.Sofa, column = 118, row = 24),
+    PlacedFurniture(Furniture.Rug, column = 52, row = 30),
+    PlacedFurniture(Furniture.TeaTable, column = 66, row = 26),
+    PlacedFurniture(Furniture.Cushion, column = 14, row = 40),
+)
+
+private object CabinSheetTokens {
+    const val COLUMNS = 3
+    const val EXTRA_ROWS = 30
+    val Gap = 4.dp
+
+    /** Two device pixels to an art pixel, a little wider than the room. */
+    val Width = 122.dp
+}

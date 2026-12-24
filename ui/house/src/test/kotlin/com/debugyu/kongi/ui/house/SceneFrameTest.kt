@@ -29,7 +29,7 @@ internal class SceneFrameTest {
 
     @Test
     fun frame_pixel6aWidth_isSevenPixelsPerCellAndCutsHalfACellEachSide() {
-        val frame = SceneFrame(widthPx = 1080, rowCount = SceneFrame.DEFAULT_ROWS)
+        val frame = frame(widthPx = 1080)
 
         assertThat(frame.cellPx).isEqualTo(7)
         assertThat(frame.columns).isEqualTo(0..154)
@@ -39,7 +39,7 @@ internal class SceneFrameTest {
 
     @Test
     fun frame_widerThanTheScene_showsMoreColumnsOnBothSides() {
-        val frame = SceneFrame(widthPx = 1120, rowCount = SceneFrame.DEFAULT_ROWS)
+        val frame = frame(widthPx = 1120)
 
         assertThat(frame.cellPx).isEqualTo(7)
         assertThat(frame.columns).isEqualTo(-3..157)
@@ -48,7 +48,7 @@ internal class SceneFrameTest {
     @ParameterizedTest
     @ValueSource(ints = [1, 100, 320, 540, 720, 1080, 1440, 1840, 2560])
     fun frame_anyWidth_coversTheScreenFromEdgeToEdge(widthPx: Int) {
-        val frame = SceneFrame(widthPx, rowCount = SceneFrame.DEFAULT_ROWS)
+        val frame = frame(widthPx)
 
         assertThat(frame.columnPx(frame.columns.first)).isLessThanOrEqualTo(0)
         assertThat(frame.columnPx(frame.columns.last + 1)).isGreaterThanOrEqualTo(widthPx)
@@ -56,8 +56,8 @@ internal class SceneFrameTest {
 
     @Test
     fun rows_tallerScene_addsSkyAndKeepsTheFloor() {
-        val usual = SceneFrame(widthPx = 1080, rowCount = SceneFrame.DEFAULT_ROWS)
-        val taller = SceneFrame(widthPx = 1080, rowCount = SceneFrame.DEFAULT_ROWS + 40)
+        val usual = frame(widthPx = 1080)
+        val taller = frame(widthPx = 1080, rowCount = SceneFrame.DEFAULT_ROWS + 40)
 
         assertThat(usual.rows).isEqualTo(-86..49)
         assertThat(taller.rows).isEqualTo(-126..49)
@@ -66,7 +66,7 @@ internal class SceneFrameTest {
 
     @Test
     fun columns_everyWidth_centresTheYard() {
-        val frame = SceneFrame(widthPx = 1200, rowCount = SceneFrame.DEFAULT_ROWS)
+        val frame = frame(widthPx = 1200)
 
         val before = frame.columnPx(0)
         val after = frame.widthPx - frame.columnPx(Yard.COLUMNS)
@@ -74,4 +74,18 @@ internal class SceneFrameTest {
         assertThat(after - before).isLessThanOrEqualTo(1)
         assertThat(after - before).isGreaterThanOrEqualTo(0)
     }
+
+    @Test
+    fun rows_cabin_startsItsFloorLowerThanTheYard() {
+        val cabin = frame(widthPx = 1080, floorRows = SceneFrame.CABIN_FLOOR_ROWS)
+
+        assertThat(cabin.rows).isEqualTo(-92..43)
+        assertThat(cabin.heightPx).isEqualTo(frame(widthPx = 1080).heightPx)
+    }
+
+    private fun frame(
+        widthPx: Int,
+        rowCount: Int = SceneFrame.DEFAULT_ROWS,
+        floorRows: Int = SceneFrame.YARD_FLOOR_ROWS,
+    ) = SceneFrame(widthPx, rowCount, floorRows)
 }

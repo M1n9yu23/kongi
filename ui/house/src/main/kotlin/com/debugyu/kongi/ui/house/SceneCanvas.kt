@@ -34,12 +34,15 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
 
     private val symbols = CharArray(width * height) { PixelGrid.TRANSPARENT }
     private val lit = BooleanArray(width * height)
+    private val outside = BooleanArray(width * height)
 
     operator fun get(column: Int, row: Int): Char = symbols[indexOf(column, row)]
 
     operator fun set(column: Int, row: Int, symbol: Char) {
         if (column in columns && row in rows && symbol != PixelGrid.TRANSPARENT) {
-            symbols[indexOf(column, row)] = symbol
+            val index = indexOf(column, row)
+            symbols[index] = symbol
+            outside[index] = false
         }
     }
 
@@ -68,6 +71,14 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
         }
     }
 
+    /** Paints [art] over and over in both directions, across the whole canvas. */
+    fun drawTiled(art: SceneArt) = paint { column, row ->
+        art.grid[
+            (column - art.left).mod(art.grid.width),
+            (row - art.top).mod(art.grid.height),
+        ]
+    }
+
     /**
      * Paints [art] and carries its outermost columns and its top row on to the edges of the
      * canvas, so a scene wider or taller than the art has no gap.
@@ -80,6 +91,26 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
             ]
         } else {
             PixelGrid.TRANSPARENT
+        }
+    }
+
+    /**
+     * Paints [window] with [view] behind its [Material.GLASS], the top left pixels of both in the
+     * same place. No [light] in the room reaches what is seen through the glass.
+     */
+    fun drawWindow(window: SceneArt, view: SceneCanvas) {
+        for (y in 0 until window.grid.height) {
+            for (x in 0 until window.grid.width) {
+                val column = window.left + x
+                val row = window.top + y
+                val symbol = window.grid[x, y]
+                if (symbol != Material.GLASS) {
+                    set(column, row, symbol)
+                } else if (column in columns && row in rows) {
+                    set(column, row, view[view.columns.first + x, view.rows.first + y])
+                    outside[indexOf(column, row)] = true
+                }
+            }
         }
     }
 
@@ -128,14 +159,32 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
         }
     }
 
+    /** Lights every pixel in [columns] and [rows]. */
+    fun lightAll(columns: IntRange, rows: IntRange) {
+        for (row in rows) {
+            for (column in columns) {
+                if (column in this.columns && row in this.rows) lit[indexOf(column, row)] = true
+            }
+        }
+    }
+
     /**
      * Returns the picture row by row as ARGB colours, taking them from [lamplit] where a [light]
-     * fell and from [materials] everywhere else.
+     * fell, from [behindGlass] for what is seen through a window, and from [materials] everywhere
+     * else.
      */
-    fun toPixels(materials: SceneMaterials, lamplit: SceneMaterials): IntArray =
-        IntArray(symbols.size) { index ->
-            (if (lit[index]) lamplit else materials).argbOf(symbols[index])
+    fun toPixels(
+        materials: SceneMaterials,
+        lamplit: SceneMaterials,
+        behindGlass: SceneMaterials = materials,
+    ): IntArray = IntArray(symbols.size) { index ->
+        val table = when {
+            outside[index] -> behindGlass
+            lit[index] -> lamplit
+            else -> materials
         }
+        table.argbOf(symbols[index])
+    }
 
     private fun indexOf(column: Int, row: Int): Int =
         (row - rows.first) * width + column - columns.first

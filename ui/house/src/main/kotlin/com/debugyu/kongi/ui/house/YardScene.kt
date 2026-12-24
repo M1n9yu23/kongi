@@ -16,23 +16,10 @@
 
 package com.debugyu.kongi.ui.house
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import com.debugyu.kongi.domain.house.model.Yard
 
 /**
@@ -52,46 +39,17 @@ fun YardScene(
     modifier: Modifier = Modifier,
     rows: Int = SceneFrame.DEFAULT_ROWS,
     content: @Composable SceneScope.() -> Unit = {},
-) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val frame = remember(constraints.maxWidth, rows) { SceneFrame(constraints.maxWidth, rows) }
-        val image = remember(yard, conditions, frame) { yardImage(yard, conditions, frame) }
-        val density = LocalDensity.current
-        val scope = remember(frame, density) { FrameSceneScope(frame, density) }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(with(density) { frame.heightPx.toDp() })
-                .clipToBounds()
-                .drawBehind {
-                    drawImage(
-                        image = image,
-                        dstOffset = IntOffset(frame.columnPx(frame.columns.first), 0),
-                        dstSize = IntSize(image.width * frame.cellPx, image.height * frame.cellPx),
-                        filterQuality = FilterQuality.None,
-                    )
-                },
-        ) {
-            scope.content()
+) = HouseScene(
+    rows = rows,
+    floorRows = SceneFrame.YARD_FLOOR_ROWS,
+    image = { frame ->
+        remember(yard, conditions, frame) {
+            sceneImage(frame, conditions.light) { drawYard(yard, conditions) }
         }
-    }
-}
-
-/** Paints [yard] at one device pixel per art pixel, as large as [frame] needs. */
-internal fun yardImage(yard: Yard, conditions: SceneConditions, frame: SceneFrame): ImageBitmap {
-    val canvas = SceneCanvas(frame.columns, frame.rows)
-    canvas.drawYard(yard, conditions)
-    val materials = SceneMaterials.of(conditions.light)
-    val lamplit =
-        if (conditions.light == SceneLight.Night) SceneMaterials.Lamplit else materials
-    val bitmap = Bitmap.createBitmap(
-        canvas.toPixels(materials, lamplit),
-        canvas.width,
-        canvas.height,
-        Bitmap.Config.ARGB_8888,
-    )
-    return bitmap.asImageBitmap()
-}
+    },
+    modifier = modifier,
+    content = content,
+)
 
 @Preview
 @Composable

@@ -27,4 +27,8 @@ internal object Material {
     const val SAND = 'b'
     const val SNOW = 'E'
     const val SNOW_SHADE = 'C'
+    const val OUTLINE = 'o'
+
+    /** Stands for whatever is seen through a window. Has no colour: the painter replaces it. */
+    const val GLASS = '#'
 }

@@ -18,11 +18,11 @@ package com.debugyu.kongi.ui.house
 
 import com.debugyu.kongi.core.pixelart.PixelGrid
 
-/** Where the sun and the moon stand: the column of their middle, and how much higher than usual. */
-internal enum class SunPlace(val column: Int, val raised: Int) {
-    Middle(column = 85, raised = 0),
-    Right(column = 122, raised = 10),
-}
+/**
+ * Where the sun and the moon stand: the column of their middle, and how many rows higher than usual
+ * the midday sun and the moon are. A sun near the horizon keeps its height.
+ */
+internal class SunPlace(val column: Int, val raised: Int)
 
 /** Paints the sky in three bands and what hangs in it in [light], with the sun or moon at [sun]. */
 internal fun SceneCanvas.drawSky(light: SceneLight, sun: SunPlace) {
@@ -44,18 +44,29 @@ internal fun SceneCanvas.drawSky(light: SceneLight, sun: SunPlace) {
         SceneLight.Dusk -> drawBody(SkyArt.LowSun, sun.column, SkyTokens.DUSK_SUN_ROW)
 
         SceneLight.Night -> {
-            draw(SkyArt.Stars)
+            val row = SkyTokens.MOON_ROW - sun.raised
+            drawStars(moonColumn = sun.column, moonRow = row)
             // A crescent: its box is narrower than the full disc, so it is placed by the disc.
-            draw(
-                SkyArt.Moon,
-                sun.column - SkyTokens.MOON_RADIUS,
-                SkyTokens.MOON_ROW - sun.raised - SkyTokens.MOON_RADIUS,
-            )
+            draw(SkyArt.Moon, sun.column - SkyTokens.MOON_RADIUS, row - SkyTokens.MOON_RADIUS)
         }
 
         SceneLight.Cloudy -> drawRepeating(SkyArt.CloudBank)
 
         SceneLight.Misty -> Unit
+    }
+}
+
+/** Paints the stars except the ones by the moon, which would seem to shine through its dark side. */
+private fun SceneCanvas.drawStars(moonColumn: Int, moonRow: Int) {
+    val stars = SkyArt.Stars
+    for (y in 0 until stars.grid.height) {
+        for (x in 0 until stars.grid.width) {
+            val columns = stars.left + x - moonColumn
+            val rows = stars.top + y - moonRow
+            val isClear = columns * columns + rows * rows >
+                SkyTokens.MOON_CLEARANCE * SkyTokens.MOON_CLEARANCE
+            if (isClear) set(stars.left + x, stars.top + y, stars.grid[x, y])
+        }
     }
 }
 
@@ -95,6 +106,9 @@ private object SkyTokens {
     const val DUSK_SUN_ROW = -36
     const val MOON_ROW = -52
     const val MOON_RADIUS = 7
+
+    /** Pixels around the middle of the moon that are kept free of stars. */
+    const val MOON_CLEARANCE = 10
 
     /** Columns from the sun, and row, of each cloud. */
     val Clouds = listOf(-26 to -46, 6 to -36)

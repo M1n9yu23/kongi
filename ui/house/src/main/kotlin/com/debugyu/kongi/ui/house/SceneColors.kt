@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 internal object SceneColors {
     val Wood = Color(0xFFA8703F)
     val WoodDark = Color(0xFF7A4B2E)
+    val Moss = Color(0xFFC6CF9F)
     val MossShade = Color(0xFFAFBC85)
     val Stone = Color(0xFFB1AD9A)
     val StoneDark = Color(0xFF827F74)

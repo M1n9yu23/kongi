@@ -21,8 +21,8 @@ import androidx.compose.runtime.Immutable
 /**
  * The time of day, weather and season a scene is drawn in.
  *
- * @property snowing covers the ground, the hills and the tops of things in snow and freezes the
- *   pond, whatever ground the yard has.
+ * @property snowing covers the ground, the hills and the tops of things outdoors in snow and freezes
+ *   the pond, whatever ground the yard has.
  * @property spring brings up bamboo shoots in front of the bamboo grove.
  */
 @Immutable

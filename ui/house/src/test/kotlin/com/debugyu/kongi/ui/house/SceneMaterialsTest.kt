@@ -81,6 +81,22 @@ internal class SceneMaterialsTest {
         }
     }
 
+    /** In the room the wall is what the status bar lies on, and lamplight may fall on it. */
+    @ParameterizedTest
+    @EnumSource(SceneLight::class)
+    fun wall_everyLight_keepsTheStatusBarReadable(light: SceneLight) {
+        val statusBar = if (light == SceneLight.Night) ArtColors.Grove.fur else ArtColors.Grove.ink
+        val tables = listOfNotNull(
+            SceneMaterials.of(light),
+            SceneMaterials.Lamplit.takeIf { light == SceneLight.Night },
+        )
+
+        tables.forEach { materials ->
+            assertThat(contrast(statusBar, Color(materials.argbOf('m'))))
+                .isGreaterThanOrEqualTo(BODY_TEXT_CONTRAST)
+        }
+    }
+
     private fun contrast(first: Color, second: Color): Float {
         val a = first.luminance() + FLARE
         val b = second.luminance() + FLARE
@@ -88,7 +104,7 @@ internal class SceneMaterialsTest {
     }
 
     private companion object {
-        const val MAX_COLORS = 47
+        const val MAX_COLORS = 50
         const val BODY_TEXT_CONTRAST = 4.5f
         const val FLARE = 0.05f
     }

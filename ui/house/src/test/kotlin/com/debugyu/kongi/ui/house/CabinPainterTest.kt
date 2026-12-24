@@ -1,0 +1,260 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.ui.house
+
+import assertk.assertThat
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThan
+import assertk.assertions.isNotEmpty
+import assertk.assertions.isNotEqualTo
+import assertk.assertions.isTrue
+import com.debugyu.kongi.core.pixelart.PixelGrid
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.YardBackdrop
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+
+internal class CabinPainterTest {
+
+    /** Wider and taller than any phone, as on a tablet, so that every edge has to be carried on. */
+    @ParameterizedTest
+    @EnumSource(YardBackdrop::class)
+    fun drawCabin_anyViewAndLight_leavesNoGapAndUsesOnlyKnownMaterials(view: YardBackdrop) {
+        SceneLight.entries.forEach { light ->
+            listOf(true, false).forEach { snowing ->
+                val canvas = SceneCanvas(columns = -40..194, rows = -132..43)
+                canvas.drawCabin(Cabin(view, EveryPiece), SceneConditions(light, snowing))
+
+                val pixels = canvas.toPixels(SceneMaterials.of(light), SceneMaterials.Lamplit)
+
+                assertThat(pixels.count { it == 0 }).isEqualTo(0)
+            }
+        }
+    }
+
+    @Test
+    fun drawCabin_furnitureOutOfOrder_paintsTheCloserPieceOnTop() {
+        val back = PlacedFurniture(Furniture.Sofa, column = 50, row = 10)
+        val front = PlacedFurniture(Furniture.TeaTable, column = 55, row = 16)
+
+        val inOrder = paint(listOf(back, front))
+        val outOfOrder = paint(listOf(front, back))
+
+        assertThat(outOfOrder.symbols()).isEqualTo(inOrder.symbols())
+    }
+
+    @Test
+    fun drawCabin_rugCloserThanTheTable_staysUnderIt() {
+        val table = PlacedFurniture(Furniture.TeaTable, column = 60, row = 25)
+        val rug = PlacedFurniture(Furniture.Rug, column = 49, row = 31)
+
+        val canvas = paint(listOf(table, rug))
+
+        canvas.assertShows(FurnitureArt.TeaTable, column = 60, row = 25)
+    }
+
+    @Test
+    fun drawCabin_flippedPiece_mirrorsItInTheSameBox() {
+        val desk = PlacedFurniture(Furniture.Desk, column = 60, row = 20, flipped = true)
+
+        paint(listOf(desk)).assertShows(FurnitureArt.Desk.mirrored(), column = 60, row = 20)
+    }
+
+    @Test
+    fun drawCabin_piecePastTheEdge_isCutInsteadOfFailing() {
+        val lost = PlacedFurniture(Furniture.Rug, column = 150, row = 60)
+
+        val canvas = paint(listOf(lost), SceneConditions(SceneLight.Night))
+
+        assertThat(canvas.symbols().length).isEqualTo(canvas.width * canvas.height)
+    }
+
+    @Test
+    fun drawCabin_tallerWall_hangsTheLanternFromItsTop() {
+        val lantern = PlacedFurniture(Furniture.PaperLantern, column = 20, row = -45)
+        val canvas = SceneCanvas(columns = 0 until Cabin.COLUMNS, rows = -132..43)
+
+        canvas.drawCabin(
+            Cabin(YardBackdrop.BambooGrove, listOf(lantern)),
+            SceneConditions(SceneLight.Day),
+        )
+
+        val top = -45 + 1 - FurnitureArt.PaperLantern.height
+        val cord = (-132 until top).map { row -> canvas[27, row] }
+        assertThat(cord.filter { it != Material.OUTLINE }).isEmpty()
+    }
+
+    @Test
+    fun drawCabin_snowing_changesOnlyWhatIsBehindTheWindow() {
+        val river = Cabin.Default.copy(view = YardBackdrop.CherryRiver)
+        val dry = paint(river, SceneConditions(SceneLight.Cloudy))
+        val snowy = paint(river, SceneConditions(SceneLight.Cloudy, snowing = true))
+
+        val changed = dry.positions().filter { (column, row) ->
+            dry[column, row] != snowy[column, row]
+        }
+
+        assertThat(changed).isNotEmpty()
+        assertThat(changed.all { (column, row) -> isPane(column, row) }).isTrue()
+    }
+
+    @Test
+    fun toPixels_lampAtNight_leavesTheViewOutsideDark() {
+        val lamp = PlacedFurniture(Furniture.FloorLamp, column = 90, row = 4)
+        val canvas = paint(listOf(lamp), SceneConditions(SceneLight.Night))
+
+        val lit = canvas.positionsLitAtNight()
+
+        assertThat(lit.size).isGreaterThan(100)
+        assertThat(lit.filter { (column, row) -> isPane(column, row) }).isEmpty()
+    }
+
+    @Test
+    fun toPixels_plantInFrontOfTheWindow_catchesTheLight() {
+        val lamp = PlacedFurniture(Furniture.FloorLamp, column = 90, row = 4)
+        val plant = PlacedFurniture(Furniture.PottedBamboo, column = 70, row = -8)
+        val canvas = paint(listOf(lamp, plant), SceneConditions(SceneLight.Night))
+
+        val lit = canvas.positionsLitAtNight()
+
+        assertThat(lit.filter { (column, row) -> isPane(column, row) }).isNotEmpty()
+    }
+
+    @Test
+    fun toPixels_rugAtNight_isLitAllOverOnlyWhileALampIsInTheRoom() {
+        val rug = PlacedFurniture(Furniture.Rug, column = 49, row = 31)
+        val stove = PlacedFurniture(Furniture.Stove, column = 0, row = 5)
+        val night = SceneConditions(SceneLight.Night)
+
+        val dark = paint(listOf(rug), night).positionsLitAtNight()
+        val lit = paint(listOf(rug, stove), night).positionsLitAtNight().toSet()
+
+        assertThat(dark).isEmpty()
+        val red = FurnitureArt.Rug.positions(column = 49, row = 31).filter { (_, symbol) ->
+            symbol == RED
+        }
+        assertThat(red.filter { (position, _) -> position !in lit }).isEmpty()
+    }
+
+    @ParameterizedTest
+    @EnumSource(SceneLight::class, names = ["Night"], mode = EnumSource.Mode.EXCLUDE)
+    fun toPixels_lampBeforeNight_lightsNothing(light: SceneLight) {
+        val canvas = paint(Cabin.Default, SceneConditions(light))
+        val materials = SceneMaterials.of(light)
+
+        val lit = canvas.toPixels(materials, SceneMaterials.Lamplit)
+
+        assertThat(lit.toList()).isEqualTo(canvas.toPixels(materials, materials).toList())
+    }
+
+    @Test
+    fun toPixels_fog_staysBehindTheWindow() {
+        val canvas = paint(Cabin.Default, SceneConditions(SceneLight.Misty))
+        val indoors = SceneMaterials.indoors(SceneLight.Misty)
+        val day = SceneMaterials.of(SceneLight.Day)
+
+        val foggy = canvas.toPixels(indoors, indoors, SceneMaterials.of(SceneLight.Misty))
+        val clear = canvas.toPixels(day, day)
+
+        val changed = canvas.positions().filterIndexed { index, _ -> foggy[index] != clear[index] }
+        assertThat(changed).isNotEmpty()
+        assertThat(changed.all { (column, row) -> isPane(column, row) }).isTrue()
+    }
+
+    @ParameterizedTest
+    @EnumSource(YardBackdrop::class)
+    fun drawCabin_night_showsTheMoonThroughTheWindow(view: YardBackdrop) {
+        val canvas = paint(Cabin(view, emptyList()), SceneConditions(SceneLight.Night))
+
+        val moon = canvas.positions().filter { (column, row) ->
+            isPane(column, row) && canvas[column, row] == MOON
+        }
+
+        assertThat(moon.size).isGreaterThan(MOON_PIXELS_TO_RECOGNISE_IT)
+    }
+
+    @Test
+    fun drawCabin_defaultRoom_isFurnishedWithinWhatEveryScreenShows() {
+        val bare = paint(emptyList())
+        val pixels = Cabin.Default.furniture.map { placed ->
+            val alone = paint(listOf(placed))
+            alone.positions().count { (column, row) -> alone[column, row] != bare[column, row] }
+        }
+
+        assertThat(pixels.filter { it == 0 }).isEmpty()
+        assertThat(paint(Cabin.Default).symbols()).isNotEqualTo(bare.symbols())
+    }
+
+    private fun paint(
+        furniture: List<PlacedFurniture>,
+        conditions: SceneConditions = SceneConditions(SceneLight.Day),
+    ) = paint(Cabin(YardBackdrop.BambooGrove, furniture), conditions)
+
+    private fun paint(
+        cabin: Cabin,
+        conditions: SceneConditions = SceneConditions(SceneLight.Day),
+    ): SceneCanvas = SceneCanvas(columns = 0 until Cabin.COLUMNS, rows = -92..43)
+        .apply { drawCabin(cabin, conditions) }
+
+    private fun SceneCanvas.positions(): List<Pair<Int, Int>> =
+        rows.flatMap { row -> columns.map { column -> column to row } }
+
+    private fun SceneCanvas.symbols(): String =
+        positions().joinToString(separator = "") { (column, row) -> this[column, row].toString() }
+
+    private fun SceneCanvas.positionsLitAtNight(): List<Pair<Int, Int>> {
+        val night = SceneMaterials.of(SceneLight.Night)
+        val lit = toPixels(night, SceneMaterials.Lamplit)
+        val dark = toPixels(night, night)
+        return positions().filterIndexed { index, _ -> lit[index] != dark[index] }
+    }
+
+    /** The painted pixels of this grid and their symbols, once drawn at [column] and [row]. */
+    private fun PixelGrid.positions(column: Int, row: Int): List<Pair<Pair<Int, Int>, Char>> =
+        (0 until height).flatMap { y ->
+            (0 until width).map { x -> (column + x to row + 1 - height + y) to this[x, y] }
+        }.filter { (_, symbol) -> symbol != PixelGrid.TRANSPARENT }
+
+    private fun SceneCanvas.assertShows(grid: PixelGrid, column: Int, row: Int) {
+        val covered = grid.positions(column, row).filter { (position, symbol) ->
+            this[position.first, position.second] != symbol
+        }
+        assertThat(covered).isEmpty()
+    }
+
+    private fun isPane(column: Int, row: Int): Boolean {
+        val window = CabinArt.Window
+        val x = column - window.left
+        val y = row - window.top
+        return x in 0 until window.grid.width &&
+            y in 0 until window.grid.height &&
+            window.grid[x, y] == Material.GLASS
+    }
+
+    private companion object {
+        const val RED = 'f'
+        const val MOON = 'v'
+        const val MOON_PIXELS_TO_RECOGNISE_IT = 30
+        val EveryPiece = Furniture.entries.mapIndexed { index, item ->
+            PlacedFurniture(item, column = 2 + index % 4 * 38, row = index * 3 - 10)
+        }
+    }
+}

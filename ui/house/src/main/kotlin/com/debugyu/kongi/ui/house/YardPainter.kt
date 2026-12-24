@@ -30,9 +30,7 @@ import com.debugyu.kongi.domain.house.model.YardItem
  */
 internal fun SceneCanvas.drawYard(yard: Yard, conditions: SceneConditions) {
     val snowy = conditions.snowing || yard.ground == YardGround.Snow
-    drawSky(conditions.light, sunOver(yard.backdrop))
-    drawExtended(backdropArt(yard.backdrop))
-    if (snowy) replace(Material.HILL, Material.SNOW)
+    drawOutdoors(yard.backdrop, conditions.light, sunOver(yard.backdrop), snowy)
     drawFence(yard.fence, snowy)
     if (yard.fence != YardFence.None && yard.ground.hasPath) drawGate(snowy)
     drawGround(if (snowy) YardGround.Snow else yard.ground, open = yard.fence == YardFence.None)
@@ -41,17 +39,9 @@ internal fun SceneCanvas.drawYard(yard: Yard, conditions: SceneConditions) {
     yard.items.sortedBy { it.depth }.forEach { drawItem(it, snowy, lampsLit) }
 }
 
-private fun backdropArt(backdrop: YardBackdrop): SceneArt = when (backdrop) {
-    YardBackdrop.BambooGrove -> BambooGroveArt.Backdrop
-    YardBackdrop.CherryRiver -> CherryRiverArt.Backdrop
-    YardBackdrop.SummerSea -> SummerSeaArt.Backdrop
-    YardBackdrop.MapleMountain -> MapleMountainArt.Backdrop
-    YardBackdrop.SnowyVillage -> SnowyVillageArt.Backdrop
-}
-
 /** The sun and the moon move aside where a chimney smokes in the middle of the sky. */
 private fun sunOver(backdrop: YardBackdrop): SunPlace =
-    if (backdrop == YardBackdrop.SnowyVillage) SunPlace.Right else SunPlace.Middle
+    if (backdrop == YardBackdrop.SnowyVillage) YardTokens.SunAside else YardTokens.Sun
 
 private val YardGround.hasPath: Boolean
     get() = this == YardGround.DirtPath || this == YardGround.SteppingStones
@@ -107,8 +97,7 @@ private fun SceneCanvas.drawItem(placed: PlacedYardItem, snowy: Boolean, lampsLi
     draw(grid, placed.column, top)
     if (snowy && look.catchesSnow) coverTops(grid, placed.column, top, Material.SNOW)
     look.light?.takeIf { lampsLit }?.let { light ->
-        val column = if (placed.flipped) grid.width - light.column else light.column
-        light(placed.column + column, placed.depth - light.height, light.glow)
+        light(light, grid, placed.column, placed.depth, placed.flipped)
     }
 }
 
@@ -166,10 +155,10 @@ private class YardItemLook(
     }
 }
 
-/** A light [column] columns from the item's left edge and [height] rows above where it stands. */
-private class ItemLight(val column: Int, val height: Int, val glow: Glow)
-
 private object YardTokens {
+    val Sun = SunPlace(column = 85, raised = 0)
+    val SunAside = SunPlace(column = 122, raised = 10)
+
     /** Column and depth of each bamboo shoot. */
     val Shoots = listOf(46 to 5, 53 to 8, 90 to 5)
 }

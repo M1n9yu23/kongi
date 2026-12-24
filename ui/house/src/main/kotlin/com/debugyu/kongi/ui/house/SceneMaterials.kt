@@ -34,6 +34,8 @@ import com.debugyu.kongi.core.pixelart.ScreenColors
  * - Far away: `H` hills and bamboo in the haze, `J` a near hill.
  * - Plants: `g` leaf, `G` dark leaf, `l` light leaf, `q` grass, `Q` grass tufts, `B` and `P` petals.
  * - Wood: `d` wood, `D` dark wood, `s` planks and sand grains, `b` pale wood, sand and dirt.
+ * - Rooms: `m` wall, `M` its pattern, `x` floorboards, `X` the gaps between them, `h` cloth and
+ *   paper, `e` straw, `i` the dark inside of a shelf.
  * - Stone: `t` stone, `T` dark stone, `A` stepping stone.
  * - Water: `w` water, `W` deep water, `c` ripples, `F` ice, `N` foam and glints.
  * - Snow: `E` snow, `C` its shade.
@@ -90,6 +92,13 @@ internal class SceneMaterials private constructor(private val colors: Map<Char, 
                 'D' to SceneColors.WoodDark,
                 's' to Art.tanShade,
                 'b' to Art.tan,
+                'm' to SceneColors.Moss,
+                'M' to SceneColors.MossShade,
+                'x' to Art.tanShade,
+                'X' to SceneColors.Wood,
+                'h' to Art.cream,
+                'e' to ScreenColors.Straw,
+                'i' to ScreenColors.Bark,
                 't' to SceneColors.Stone,
                 'T' to SceneColors.StoneDark,
                 'A' to SceneColors.Stone,
@@ -128,6 +137,8 @@ internal class SceneMaterials private constructor(private val colors: Map<Char, 
             'H' to SceneColors.Plum,
             'J' to Art.leafDark,
             'q' to SceneColors.MossShade,
+            'm' to Art.tan,
+            'M' to ScreenColors.Straw,
             'F' to SceneColors.Peach,
             'E' to SceneColors.Petal,
             'C' to Art.blush,
@@ -151,6 +162,12 @@ internal class SceneMaterials private constructor(private val colors: Map<Char, 
             'D' to SceneColors.NightWoodDark,
             's' to SceneColors.StoneDark,
             'b' to ScreenColors.Dusk,
+            'm' to SceneColors.NightMoss,
+            'M' to SceneColors.NightMossShade,
+            'x' to SceneColors.NightWood,
+            'X' to SceneColors.NightWoodDark,
+            'h' to ScreenColors.Dusk,
+            'e' to SceneColors.StoneDark,
             't' to SceneColors.NightMoss,
             'T' to SceneColors.NightMossShade,
             'A' to SceneColors.StoneDark,
@@ -188,7 +205,7 @@ internal class SceneMaterials private constructor(private val colors: Map<Char, 
         )
 
         /**
-         * What the glow of a lantern or a fire falls on at night: warmer and darker than by day.
+         * What the glow of a lamp or a fire falls on at night: warmer and darker than by day.
          * The sky, the far hills and open water stay as dark as the night around them, because the
          * glow does not reach that far.
          */
@@ -205,6 +222,11 @@ internal class SceneMaterials private constructor(private val colors: Map<Char, 
             'Q' to Art.leafDark,
             'd' to SceneColors.WoodDark,
             'D' to Art.furSheen,
+            'm' to SceneColors.LampGlow,
+            'M' to ScreenColors.Bark,
+            'x' to SceneColors.Wood,
+            'X' to SceneColors.WoodDark,
+            'h' to Art.tan,
             't' to SceneColors.StoneDark,
             'T' to Art.furSheen,
             'A' to SceneColors.StoneDark,
@@ -224,5 +246,9 @@ internal class SceneMaterials private constructor(private val colors: Map<Char, 
             SceneLight.Cloudy -> Cloudy
             SceneLight.Misty -> Misty
         }
+
+        /** Like [of], but for things in a room, where the fog that pales a yard does not reach. */
+        fun indoors(light: SceneLight): SceneMaterials =
+            if (light == SceneLight.Misty) Day else of(light)
     }
 }
