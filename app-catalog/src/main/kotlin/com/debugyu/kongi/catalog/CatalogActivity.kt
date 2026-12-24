@@ -60,7 +60,8 @@ internal class CatalogActivity : ComponentActivity() {
                             style = AppTheme.typography.headlineSmall,
                         )
                         KongiSection()
-                        SceneSection()
+                        CabinSection()
+                        YardSection()
                         ComponentsSection()
                         ThemeSection()
                         PixelArtSection()

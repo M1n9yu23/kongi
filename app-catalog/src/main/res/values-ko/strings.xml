@@ -30,10 +30,19 @@
     <!-- Catalog button that plays the pet's reaction to being fed a bamboo leaf. [CHAR LIMIT=20] -->
     <string name="catalog_kongi_feed">잎 주기</string>
 
-    <!-- Heading of the catalog section that shows the yard of the pet's house as a painted scene. [CHAR LIMIT=40] -->
-    <string name="catalog_scene_title">콩이네 마당</string>
+    <!-- Heading of the catalog section that shows the room inside the pet's house as a painted scene. [CHAR LIMIT=40] -->
+    <string name="catalog_cabin_title">콩이네 방</string>
 
-    <!-- Catalog button that shows the yard in the next light: morning, day, dusk, night, cloudy or misty. [CHAR LIMIT=20] -->
+    <!-- Catalog button that shows the next view through the window of the room, such as a river or the sea. [CHAR LIMIT=20] -->
+    <string name="catalog_cabin_next_view">다음 창밖</string>
+
+    <!-- Catalog switch that puts every piece of furniture there is into the room instead of the ones it starts with. [CHAR LIMIT=30] -->
+    <string name="catalog_cabin_every_piece">가구 모두 놓기</string>
+
+    <!-- Heading of the catalog section that shows the yard of the pet's house as a painted scene. [CHAR LIMIT=40] -->
+    <string name="catalog_yard_title">콩이네 마당</string>
+
+    <!-- Catalog button that shows the room or the yard in the next light: morning, day, dusk, night, cloudy or misty. [CHAR LIMIT=20] -->
     <string name="catalog_scene_next_light">다음 시간대</string>
 
     <!-- Catalog button that puts the next view behind the yard, such as a river or the sea. [CHAR LIMIT=20] -->
@@ -45,7 +54,7 @@
     <!-- Catalog button that lays the next floor in the yard, such as grass or sand. [CHAR LIMIT=20] -->
     <string name="catalog_scene_next_ground">다음 바닥</string>
 
-    <!-- Catalog switch that covers the yard in snow. [CHAR LIMIT=30] -->
+    <!-- Catalog switch that makes it snow outdoors, in the yard and behind the window of the room. [CHAR LIMIT=30] -->
     <string name="catalog_scene_snowing">눈</string>
 
     <!-- Catalog switch that brings up bamboo shoots, which only grow in spring, in the yard. [CHAR LIMIT=30] -->

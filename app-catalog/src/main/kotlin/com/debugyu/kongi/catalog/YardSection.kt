@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.debugyu.kongi.core.designsystem.component.PixelSwitchRow
-import com.debugyu.kongi.core.designsystem.component.SecondaryActionButton
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
@@ -43,14 +42,13 @@ import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.house.YardScene
 import com.debugyu.kongi.ui.pet.Kongi
-import kotlin.enums.EnumEntries
 
 /**
  * The yard of Kongi's house with Kongi on its deck, and buttons to step through every light,
  * backdrop, fence and floor, in any combination.
  */
 @Composable
-internal fun SceneSection(modifier: Modifier = Modifier) {
+internal fun YardSection(modifier: Modifier = Modifier) {
     var light by rememberSaveable { mutableStateOf(SceneLight.Day) }
     var backdrop by rememberSaveable { mutableStateOf(YardBackdrop.BambooGrove) }
     var fence by rememberSaveable { mutableStateOf(YardFence.StoneWall) }
@@ -61,7 +59,7 @@ internal fun SceneSection(modifier: Modifier = Modifier) {
     val gap = AppTheme.spacing.itemGap
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
         Text(
-            text = stringResource(R.string.catalog_scene_title),
+            text = stringResource(R.string.catalog_yard_title),
             style = AppTheme.typography.titleMedium,
         )
         YardScene(
@@ -116,12 +114,6 @@ internal fun SceneSection(modifier: Modifier = Modifier) {
         )
     }
 }
-
-@Composable
-private fun NextButton(textRes: Int, onClick: () -> Unit) =
-    SecondaryActionButton(text = stringResource(textRes), onClick = onClick)
-
-private fun <E : Enum<E>> EnumEntries<E>.after(current: E): E = this[(current.ordinal + 1) % size]
 
 private object SceneTokens {
     /** The middle of the deck, on its boards. */
