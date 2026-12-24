@@ -19,10 +19,16 @@ package com.debugyu.kongi.core.pixelart
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.MotionDurationScale
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.transformLatest
 
 /**
  * Plays [animation] and returns the sprite sheet frame index to show now, for [PixelSprite]'s
@@ -49,15 +55,28 @@ fun animateSpriteFrame(animation: FrameAnimation): State<Int> =
  * each wake costs a display frame.
  *
  * For chaining animations, such as a reaction that plays once and then falls back to a loop,
- * from a `produceState` block; [animateSpriteFrame] covers a single animation. Follows the
- * system's animation speed in the same way.
+ * from a `produceState` block; [animateSpriteFrame] covers a single animation.
+ *
+ * Follows the system's animation speed. When it changes on the way, the animation starts over at
+ * the new speed; while animations are turned off, a loop holds the resting frame and an animation
+ * that plays once ends on it straight away.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 suspend fun FrameAnimation.play(onFrame: (Int) -> Unit) {
-    val scale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
-    if (scale == 0f) {
-        onFrame(restingFrame)
-        return
-    }
+    val motion = currentCoroutineContext()[MotionDurationScale]
+    val scales = if (motion == null) flowOf(1f) else snapshotFlow { motion.scaleFactor }
+    scales.transformLatest { scale ->
+        if (scale == 0f) {
+            onFrame(restingFrame)
+            if (repeats) awaitCancellation()
+        } else {
+            playAt(scale, onFrame)
+        }
+        emit(Unit)
+    }.first()
+}
+
+private suspend fun FrameAnimation.playAt(scale: Float, onFrame: (Int) -> Unit) {
     var startMillis: Long? = null
     while (true) {
         val nowMillis = withFrameMillis { it }

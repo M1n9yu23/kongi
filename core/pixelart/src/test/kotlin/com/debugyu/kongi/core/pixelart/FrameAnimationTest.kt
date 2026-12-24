@@ -17,6 +17,8 @@
 package com.debugyu.kongi.core.pixelart
 
 import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.MotionDurationScale
 import assertk.assertFailure
 import assertk.assertThat
@@ -26,6 +28,7 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -161,17 +164,67 @@ class FrameAnimationTest {
     }
 
     @Test
-    fun play_animationsOff_holdsFirstFrameOfLoopAndReturns() = runTest {
+    fun play_animationsOff_holdsFirstFrameOfLoop() = runTest {
         val shown = mutableListOf<Int>()
-        var returned = false
 
-        withContext(frameContext(testScheduler, scale = 0f)) {
-            loop.play { shown += it }
-            returned = true
-        }
+        val job = launch(frameContext(testScheduler, scale = 0f)) { loop.play { shown += it } }
+        advanceTimeBy(1_000)
+        runCurrent()
+        job.cancel()
 
         assertThat(shown).containsExactly(0)
+    }
+
+    @Test
+    fun play_animationsTurnedOffAndOn_restsAndStartsTheLoopOver() = runTest {
+        val speed = AnimationSpeed(1f)
+        val shown = mutableListOf<Int>()
+        val job = launch(CountingFrameClock(testScheduler) + speed) { loop.play { shown += it } }
+        advanceTimeBy(150)
+
+        shown.clear()
+        change { speed.scaleFactor = 0f }
+        advanceTimeBy(1_000)
+        assertThat(shown).containsExactly(0)
+
+        change { speed.scaleFactor = 1f }
+        advanceTimeBy(150)
+        runCurrent()
+        job.cancel()
+        assertThat(shown).containsExactly(0, 0, 1)
+    }
+
+    @Test
+    fun play_animationsTurnedOffDuringOnce_endsOnItsLastFrame() = runTest {
+        val speed = AnimationSpeed(1f)
+        val shown = mutableListOf<Int>()
+        var returned = false
+        launch(CountingFrameClock(testScheduler) + speed) {
+            once.play { shown += it }
+            returned = true
+        }
+        advanceTimeBy(50)
+
+        change { speed.scaleFactor = 0f }
+
+        assertThat(shown.last()).isEqualTo(2)
         assertThat(returned).isTrue()
+    }
+
+    /** Changes state the way the system does, and lets whoever watches it know. */
+    private fun TestScope.change(block: () -> Unit) {
+        Snapshot.withMutableSnapshot(block)
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+    }
+
+    private class AnimationSpeed(scale: Float) : MotionDurationScale {
+        private val state = mutableFloatStateOf(scale)
+        override var scaleFactor: Float
+            get() = state.floatValue
+            set(value) {
+                state.floatValue = value
+            }
     }
 
     /** A display whose frames arrive exactly on virtual time, with an animation speed setting. */
