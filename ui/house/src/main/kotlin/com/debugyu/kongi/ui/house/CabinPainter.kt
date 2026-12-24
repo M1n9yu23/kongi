@@ -28,18 +28,47 @@ internal const val TICKS_PER_STEP_OUTSIDE = 3
 
 /**
  * Paints [cabin] as it is at [tick], back to front: wall, floor, window, and then the furniture,
- * from what hangs on the wall to what stands closest.
+ * from what hangs on the wall to what stands closest. While [isBedInUse], the bed is drawn as it is
+ * over someone who lies in it, but without them.
  */
-internal fun SceneCanvas.drawCabin(cabin: Cabin, conditions: SceneConditions, tick: Int = 0) {
+internal fun SceneCanvas.drawCabin(
+    cabin: Cabin,
+    conditions: SceneConditions,
+    tick: Int = 0,
+    isBedInUse: Boolean = false,
+) {
     drawTiled(CabinArt.Wallpaper)
     drawRepeating(CabinArt.WoodenFloor)
     drawWindow(cabin.view, conditions, tick)
     if (Sunbeam.isIn(conditions)) drawSunbeam()
-    cabin.furniture
-        .sortedWith(compareBy({ it.item.spot }, { it.row }))
-        .forEach { drawFurniture(it, tick) }
+    cabin.backToFront().forEach { drawFurniture(it, tick, isBedInUse) }
     if (conditions.light == SceneLight.Night) lightLamps(cabin.furniture)
 }
+
+/**
+ * Paints only what covers whoever is at [spot] in [cabin], and nothing where they can be seen: the
+ * furniture that stands closer and, in the bed, its blanket.
+ */
+internal fun SceneCanvas.drawInFrontOf(spot: SceneSpot, cabin: Cabin, tick: Int = 0) {
+    if (spot == cabin.bedSpot) {
+        cabin.bed?.let { bed ->
+            val blanket = FurnitureArt.Blanket.let { if (bed.flipped) it.mirrored() else it }
+            draw(blanket, bed.column, bed.row + 1 - blanket.height)
+        }
+    }
+    cabin.inFrontOf(spot).forEach { drawFurniture(it, tick, isBedInUse = false) }
+}
+
+/** Returns what moves by itself of the furniture that covers whoever is at [spot]. */
+internal fun Cabin.movementsInFrontOf(spot: SceneSpot): List<Movement> =
+    inFrontOf(spot).mapNotNull { it.movement() }
+
+/** Returns the furniture in the order it is painted. */
+internal fun Cabin.backToFront(): List<PlacedFurniture> =
+    furniture.sortedWith(compareBy({ it.item.spot }, { it.row }))
+
+private fun Cabin.inFrontOf(spot: SceneSpot): List<PlacedFurniture> =
+    backToFront().drop(spot.piecesBehind)
 
 /** Returns what moves by itself in [cabin] and outside its window. */
 internal fun movementsOf(cabin: Cabin): List<Movement> {
@@ -53,12 +82,12 @@ internal fun movementsOf(cabin: Cabin): List<Movement> {
             it.movedBy(window.left - outlook.column, window.top - outlook.row)
                 .copy(ticks = it.ticks * TICKS_PER_STEP_OUTSIDE)
         }
-    return outside + cabin.furniture.mapNotNull { placed ->
-        FurnitureLook.of(placed.item).ticksPerFrame?.let { ticks ->
-            val grid = placed.gridAt(tick = 0)
-            grid.movement(placed.column, placed.row + 1 - grid.height, ticks)
-        }
-    }
+    return outside + cabin.furniture.mapNotNull { it.movement() }
+}
+
+private fun PlacedFurniture.movement(): Movement? = FurnitureLook.of(item).ticksPerFrame?.let {
+    val grid = gridAt(tick = 0)
+    grid.movement(column, row + 1 - grid.height, ticks = it)
 }
 
 /** Returns where steam rises from the furniture in this room. */
@@ -71,6 +100,15 @@ internal fun Cabin.steamSources(): List<SteamSource> = furniture.mapNotNull { pl
             row = placed.row - steam.row,
         )
     }
+}
+
+/** Returns where the bed in this room is, or null if there is none. */
+internal fun Cabin.bedArea(): SceneArea? = bed?.let { placed ->
+    val grid = placed.gridAt(tick = 0)
+    SceneArea(
+        columns = placed.column until placed.column + grid.width,
+        rows = placed.row + 1 - grid.height..placed.row,
+    )
 }
 
 private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditions, tick: Int) {
@@ -90,8 +128,12 @@ private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditio
     drawWindow(window, outdoors)
 }
 
-private fun SceneCanvas.drawFurniture(placed: PlacedFurniture, tick: Int) {
-    val grid = placed.gridAt(tick)
+private fun SceneCanvas.drawFurniture(placed: PlacedFurniture, tick: Int, isBedInUse: Boolean) {
+    val grid = if (isBedInUse && placed.item == Furniture.Bed) {
+        if (placed.flipped) CabinTokens.BedInUse.mirrored() else CabinTokens.BedInUse
+    } else {
+        placed.gridAt(tick)
+    }
     val top = placed.row + 1 - grid.height
     draw(grid, placed.column, top)
     if (placed.item.spot == FurnitureSpot.Ceiling) {
@@ -235,5 +277,6 @@ private class Outlook(val column: Int, val row: Int, val sun: SunPlace) {
 }
 
 private object CabinTokens {
+    val BedInUse = FurnitureArt.UncoveredBed.overlay(FurnitureArt.Blanket)
     val RugLight = ItemLight(column = 29, height = 11, glow = Glow(columns = 46, rows = 18))
 }

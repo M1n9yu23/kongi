@@ -17,11 +17,15 @@
 package com.debugyu.kongi.ui.house
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -92,6 +96,54 @@ class CabinSceneScreenshotTest {
         }.toTypedArray(),
     )
 
+    /** The blanket goes over whoever lies in the bed, in the light of the room. */
+    @Test fun cabin_bedInUse_coversWhoLiesInIt() = occupied(
+        listOf(
+            PlacedFurniture(Furniture.Bed, column = 3, row = 8),
+            PlacedFurniture(Furniture.Bed, column = 60, row = 30, flipped = true),
+        ).map { bed -> Cabin.Default.with(bed) },
+    ) { checkNotNull(bedSpot) }
+
+    /** What stands behind them must not show on top, nor what is in front end up behind. */
+    @Test fun cabin_furnitureCloserThanTheSpot_coversWhoIsThere() {
+        val lamp = PlacedFurniture(Furniture.FloorLamp, column = 14, row = 14)
+        val sofa = PlacedFurniture(Furniture.Sofa, column = 56, row = 22)
+        val plant = PlacedFurniture(Furniture.PottedBamboo, column = 60, row = 30)
+        occupied(
+            listOf(Cabin.Default.with(lamp), Cabin.Default.with(sofa).with(plant)),
+        ) { if (seatSpot == floorSpot) checkNotNull(bedSpot) else seatSpot }
+    }
+
+    /** Each of [cabins] by day and by night with a white block for Kongi at [spot]. */
+    private fun occupied(cabins: List<Cabin>, spot: Cabin.() -> SceneSpot) =
+        composeRule.captureThemed {
+            Column(verticalArrangement = Arrangement.spacedBy(CabinSheetTokens.Gap)) {
+                listOf(SceneLight.Day, SceneLight.Night).forEach { light ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(CabinSheetTokens.Gap)) {
+                        cabins.forEach { cabin ->
+                            CabinScene(
+                                cabin = cabin,
+                                conditions = SceneConditions(light),
+                                spot = cabin.spot(),
+                                modifier = Modifier.width(CabinSheetTokens.HalfWidth),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .at(cabin.spot())
+                                        .size(artPixelSize * CabinSheetTokens.SLEEPER_SIZE)
+                                        .drawBehind { drawRect(Color.White) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+    /** Returns this room with [placed] instead of the same piece elsewhere. */
+    private fun Cabin.with(placed: PlacedFurniture): Cabin =
+        copy(furniture = furniture.filter { it.item != placed.item } + placed)
+
     /** At the size the home screen shows it, seven device pixels to an art pixel. */
     @Test fun cabin_phoneWidth_keepsWholePixels() = composeRule.captureThemed {
         CabinScene(cabin = Cabin.Default, conditions = Day)
@@ -141,4 +193,10 @@ private object CabinSheetTokens {
 
     /** Two device pixels to an art pixel, a little wider than the room. */
     val Width = 122.dp
+
+    /** Three device pixels to an art pixel. */
+    val HalfWidth = 180.dp
+
+    /** As wide as the head of a small Kongi, in art pixels. */
+    const val SLEEPER_SIZE = 24
 }

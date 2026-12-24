@@ -30,25 +30,51 @@ import com.debugyu.kongi.domain.house.model.YardItem
  * from the farthest to the closest.
  */
 internal fun SceneCanvas.drawYard(yard: Yard, conditions: SceneConditions, tick: Int = 0) {
-    val snowy = conditions.snowing || yard.ground == YardGround.Snow
+    val snowy = yard.isSnowy(conditions)
     drawOutdoors(yard.backdrop, conditions.light, sunOver(yard, conditions), snowy, tick)
     drawFence(yard.fence, snowy)
     if (yard.fence != YardFence.None && yard.ground.hasPath) drawGate(snowy)
     drawGround(if (snowy) YardGround.Snow else yard.ground, open = yard.fence == YardFence.None)
     if (conditions.spring && !snowy && yard.backdrop == YardBackdrop.BambooGrove) drawShoots()
     val lampsLit = conditions.light == SceneLight.Night
-    yard.items.sortedBy { it.depth }.forEach { drawItem(it, snowy, lampsLit, tick) }
+    yard.backToFront().forEach { drawItem(it, snowy, lampsLit, tick) }
 }
+
+/**
+ * Paints only what covers whoever is at [spot] in [yard], and nothing where they can be seen: the
+ * items that stand closer, with the snow on them.
+ */
+internal fun SceneCanvas.drawInFrontOf(
+    spot: SceneSpot,
+    yard: Yard,
+    conditions: SceneConditions,
+    tick: Int = 0,
+) = yard.inFrontOf(spot).forEach {
+    drawItem(it, snowy = yard.isSnowy(conditions), lampsLit = false, tick)
+}
+
+/** Returns what moves by itself of the items that cover whoever is at [spot]. */
+internal fun Yard.movementsInFrontOf(spot: SceneSpot): List<Movement> =
+    inFrontOf(spot).mapNotNull { it.movement() }
+
+/** Returns the items in the order they are painted. */
+internal fun Yard.backToFront(): List<PlacedYardItem> = items.sortedBy { it.depth }
+
+private fun Yard.inFrontOf(spot: SceneSpot): List<PlacedYardItem> =
+    backToFront().drop(spot.piecesBehind)
+
+private fun Yard.isSnowy(conditions: SceneConditions): Boolean =
+    conditions.snowing || ground == YardGround.Snow
 
 /** Returns what moves by itself in [yard], in a scene that shows [columns]. */
 internal fun movementsOf(yard: Yard, columns: IntRange): List<Movement> =
-    movementsOf(yard.backdrop, columns) + yard.items.mapNotNull { placed ->
-        val look = YardItemLook.of(placed.item)
-        val grid = look.frames.first()
-        look.ticksPerFrame?.let { ticks ->
-            grid.movement(placed.column, placed.depth + 1 - grid.height, ticks)
-        }
-    }
+    movementsOf(yard.backdrop, columns) + yard.items.mapNotNull { it.movement() }
+
+private fun PlacedYardItem.movement(): Movement? {
+    val look = YardItemLook.of(item)
+    val grid = look.frames.first()
+    return look.ticksPerFrame?.let { grid.movement(column, depth + 1 - grid.height, ticks = it) }
+}
 
 /**
  * The sun and the moon move aside where a chimney smokes in the middle of the sky, and lower where

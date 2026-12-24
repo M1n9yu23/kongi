@@ -35,7 +35,8 @@ import com.debugyu.kongi.domain.house.model.Yard
  * screen. With animations turned off in the system settings or the battery saver on, it stays still.
  *
  * [content] is drawn on top, where [SceneScope] places each child on the floor; this is where Kongi
- * goes, so that nothing in the scene ever covers it.
+ * goes. Pass the place it has as [spot], and whatever stands closer than that covers it; without a
+ * spot, nothing does.
  */
 @Composable
 fun YardScene(
@@ -43,12 +44,22 @@ fun YardScene(
     conditions: SceneConditions,
     modifier: Modifier = Modifier,
     rows: Int = SceneFrame.DEFAULT_ROWS,
+    spot: SceneSpot? = null,
     content: @Composable SceneScope.() -> Unit = {},
 ) = HouseScene(
     rows = rows,
     floorRows = SceneFrame.YARD_FLOOR_ROWS,
     picture = { frame ->
         remember(yard, conditions, frame) { yardPicture(yard, conditions, frame) }
+    },
+    cover = { frame ->
+        remember(yard, conditions, spot, frame) {
+            spot?.let {
+                SceneCover(frame, yard.movementsInFrontOf(it)) { tick ->
+                    drawInFrontOf(it, yard, conditions, tick)
+                }
+            }
+        }
     },
     modifier = modifier,
     content = content,
@@ -73,7 +84,7 @@ internal fun yardPicture(yard: Yard, conditions: SceneConditions, frame: SceneFr
         tables = tables,
         movements = movementsOf(yard, frame.columns),
         effects = effects.takeIf { outdoors.effects.isNotEmpty() },
-        paint = { tick -> drawYard(yard, conditions, tick) },
+        paint = { tick, _ -> drawYard(yard, conditions, tick) },
     )
 }
 

@@ -170,6 +170,59 @@ internal class YardPainterTest {
         ).isEqualTo(canvas.toPixels(SceneTables(materials, materials)).toList())
     }
 
+    /** The deck hides what stands between its front and Kongi, so that must not come back on top. */
+    @Test
+    fun drawInFrontOf_onTheDeck_paintsOnlyWhatStandsCloserThanTheDeck() {
+        val deck = PlacedYardItem(YardItem.Deck, column = 54, depth = 22)
+        val hidden = PlacedYardItem(YardItem.Jars, column = 60, depth = 20)
+        val closer = PlacedYardItem(YardItem.StoneLantern, column = 70, depth = 23)
+        val yard = Yard.Default.copy(items = listOf(closer, deck, hidden))
+
+        val cover = cover(yard, yard.floorSpot)
+
+        val alone = Yard.Default.copy(items = listOf(closer))
+        assertThat(cover.symbols()).isEqualTo(cover(alone, FarthestSpot).symbols())
+    }
+
+    @Test
+    fun drawInFrontOf_withoutADeck_paintsWhatStandsCloserThanKongi() {
+        val back = PlacedYardItem(YardItem.Jars, column = 60, depth = 13)
+        val closer = PlacedYardItem(YardItem.Campfire, column = 70, depth = 14)
+        val yard = Yard.Default.copy(items = listOf(back, closer))
+
+        val cover = cover(yard, yard.floorSpot)
+
+        val alone = Yard.Default.copy(items = listOf(closer))
+        assertThat(cover.symbols()).isEqualTo(cover(alone, FarthestSpot).symbols())
+        assertThat(yard.movementsInFrontOf(yard.floorSpot).size).isEqualTo(1)
+    }
+
+    /** Snow lies one row higher than the item it covers. */
+    @Test
+    fun drawInFrontOf_snowing_holdsEveryPixelTheCloserItemsChange() {
+        val deck = PlacedYardItem(YardItem.Deck, column = 54, depth = 5)
+        val snowing = SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Snow))
+        val yard = Yard.Default.copy(items = EveryItem.filter { it.item != YardItem.Deck } + deck)
+        val bare = paint(yard.copy(items = listOf(deck)), snowing)
+        val full = paint(yard, snowing)
+
+        val cover = cover(yard, yard.floorSpot, snowing)
+
+        val uncovered = full.rows.flatMap { row -> full.columns.map { column -> column to row } }
+            .filter { (column, row) ->
+                bare[column, row] != full[column, row] &&
+                    cover[column, row] != full[column, row]
+            }
+        assertThat(uncovered).isEmpty()
+    }
+
+    private fun cover(
+        yard: Yard,
+        spot: SceneSpot,
+        conditions: SceneConditions = SceneConditions(SceneLight.Day),
+    ): SceneCanvas = SceneCanvas(columns = 0 until Yard.COLUMNS, rows = -86..49)
+        .apply { drawInFrontOf(spot, yard, conditions) }
+
     private fun paint(
         yard: Yard,
         conditions: SceneConditions = SceneConditions(SceneLight.Day),
@@ -183,6 +236,9 @@ internal class YardPainterTest {
 
     private companion object {
         const val WATER = 'w'
+
+        /** Behind everything. */
+        val FarthestSpot = SceneSpot(column = 0, depth = 0, piecesBehind = 0)
         val EveryItem = YardItem.entries.mapIndexed { index, item ->
             PlacedYardItem(item, column = 4 + index % 3 * 50, depth = 14 + index * 4)
         }

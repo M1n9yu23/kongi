@@ -17,13 +17,16 @@
 package com.debugyu.kongi.ui.house
 
 /**
- * A part of a scene that moves by itself: whatever is within [columns] and [rows] changes every
- * [ticks] ticks and stays the same in between.
+ * A part of a scene that moves by itself: whatever is within [area] changes every [ticks] ticks and
+ * stays the same in between.
  *
  * Knowing where and when the picture changes lets a scene repaint that part only, and sleep until
  * the next change.
  */
-internal data class Movement(val columns: IntRange, val rows: IntRange, val ticks: Int) {
+internal data class Movement(val area: SceneArea, val ticks: Int) {
+
+    constructor(columns: IntRange, rows: IntRange, ticks: Int) :
+        this(SceneArea(columns, rows), ticks)
 
     /** Whether the picture at [tick] differs from the one at [earlier]. */
     fun hasMoved(earlier: Int, tick: Int): Boolean = earlier / ticks != tick / ticks
@@ -32,19 +35,8 @@ internal data class Movement(val columns: IntRange, val rows: IntRange, val tick
     fun nextChangeAfter(tick: Int): Int = (tick / ticks + 1) * ticks
 
     /** Returns this movement as far as it is within [columns] and [rows], or null if it is not. */
-    fun within(columns: IntRange, rows: IntRange): Movement? {
-        val visible = copy(
-            columns = this.columns.intersectedWith(columns),
-            rows = this.rows.intersectedWith(rows),
-        )
-        return visible.takeUnless { it.columns.isEmpty() || it.rows.isEmpty() }
-    }
+    fun within(columns: IntRange, rows: IntRange): Movement? =
+        area.within(columns, rows)?.let { copy(area = it) }
 
-    fun movedBy(columns: Int, rows: Int): Movement = copy(
-        columns = this.columns.first + columns..this.columns.last + columns,
-        rows = this.rows.first + rows..this.rows.last + rows,
-    )
+    fun movedBy(columns: Int, rows: Int): Movement = copy(area = area.movedBy(columns, rows))
 }
-
-private fun IntRange.intersectedWith(other: IntRange): IntRange =
-    maxOf(first, other.first)..minOf(last, other.last)

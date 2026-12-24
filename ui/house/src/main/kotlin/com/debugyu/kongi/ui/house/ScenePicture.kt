@@ -24,20 +24,23 @@ import androidx.compose.ui.graphics.asImageBitmap
  * A scene as an image, one pixel per art pixel and as large as [frame] needs, that is brought up to
  * date in place as time passes.
  *
- * [paint] paints the whole scene as it is at a tick on whatever canvas it is given. After the first
- * picture it is only asked for the parts [movements] say have changed, on a canvas of that size,
- * because painting all of it for every picture would take the main thread several times as long.
- * Effects fill the whole picture and change with every tick, so they are kept out of it: they are
- * painted over a copy.
+ * [paint] paints the whole scene as it is at a tick on whatever canvas it is given, with someone in
+ * its bed or not. After the first picture it is only asked for the parts [movements] say have
+ * changed and for the [bed], on a canvas of that size, because painting all of it for every picture
+ * would take the main thread several times as long. Effects fill the whole picture and change with
+ * every tick, so they are kept out of it: they are painted over a copy.
  */
 internal class ScenePicture(
     private val frame: SceneFrame,
     private val tables: SceneTables,
     movements: List<Movement>,
     effects: ((SceneCanvas) -> EffectPainter)?,
-    private val paint: SceneCanvas.(tick: Int) -> Unit,
+    bed: SceneArea? = null,
+    private val paint: SceneCanvas.(tick: Int, isBedInUse: Boolean) -> Unit,
 ) {
     private val movements = movements.mapNotNull { it.within(frame.columns, frame.rows) }
+    private val bed = bed?.within(frame.columns, frame.rows)
+    private val whole = SceneArea(frame.columns, frame.rows)
     private val canvas = SceneCanvas(frame.columns, frame.rows)
     private val effects = effects?.invoke(canvas)
     private val bitmap = Bitmap.createBitmap(canvas.width, canvas.height, Bitmap.Config.ARGB_8888)
@@ -49,19 +52,27 @@ internal class ScenePicture(
     /** The scene with its effects, or the same array as [pixels] when it has none. */
     private var shown = pixels
     private var shownTick: Int? = null
+    private var isShownInUse = false
 
-    /** Returns the picture at [tick]. The same image each time, so draw it before the next call. */
-    fun at(tick: Int): ImageBitmap {
+    /**
+     * Returns the picture at [tick], with the bed ready for someone to lie in it while [isBedInUse].
+     * The same image each time, so draw it before the next call.
+     */
+    fun at(tick: Int, isBedInUse: Boolean = false): ImageBitmap {
         val earlier = shownTick
-        when (earlier) {
-            tick -> return image
-            null -> paintAll(tick)
-            else -> movements.forEach { if (it.hasMoved(earlier, tick)) repaint(it, tick) }
+        val bedChanged = isBedInUse != isShownInUse
+        if (tick == earlier && !bedChanged) return image
+        isShownInUse = isBedInUse
+        if (earlier == null) {
+            paintAll(tick)
+        } else {
+            movements.forEach { if (it.hasMoved(earlier, tick)) repaint(it.area, tick) }
+            if (bedChanged) bed?.let { repaint(it, tick) }
         }
         effects?.let { painter ->
             pixels.copyInto(shown)
             painter.drawOn(shown, tick)
-            show(frame.columns, frame.rows)
+            show(whole)
         }
         shownTick = tick
         return image
@@ -72,15 +83,15 @@ internal class ScenePicture(
         if (effects != null) tick + 1 else movements.minOfOrNull { it.nextChangeAfter(tick) }
 
     private fun paintAll(tick: Int) {
-        canvas.paint(tick)
+        canvas.paint(tick, isShownInUse)
         pixels = canvas.toPixels(tables)
         shown = if (effects == null) pixels else IntArray(pixels.size)
-        show(frame.columns, frame.rows)
+        show(whole)
     }
 
-    private fun repaint(movement: Movement, tick: Int) {
-        val part = SceneCanvas(movement.columns, movement.rows)
-        part.paint(tick)
+    private fun repaint(area: SceneArea, tick: Int) {
+        val part = SceneCanvas(area.columns, area.rows)
+        part.paint(tick, isShownInUse)
         canvas.draw(part)
         val changed = part.toPixels(tables)
         for (row in part.rows) {
@@ -92,16 +103,16 @@ internal class ScenePicture(
                 endIndex = start + part.width,
             )
         }
-        if (effects == null) show(movement.columns, movement.rows)
+        if (effects == null) show(area)
     }
 
-    private fun show(columns: IntRange, rows: IntRange) = bitmap.setPixels(
+    private fun show(area: SceneArea) = bitmap.setPixels(
         shown,
-        canvas.indexOf(columns.first, rows.first),
+        canvas.indexOf(area.columns.first, area.rows.first),
         canvas.width,
-        columns.first - frame.columns.first,
-        rows.first - frame.rows.first,
-        columns.count(),
-        rows.count(),
+        area.columns.first - frame.columns.first,
+        area.rows.first - frame.rows.first,
+        area.width,
+        area.height,
     )
 }

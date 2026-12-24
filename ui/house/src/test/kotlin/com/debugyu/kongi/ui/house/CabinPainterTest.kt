@@ -202,6 +202,85 @@ internal class CabinPainterTest {
     }
 
     @Test
+    fun drawCabin_bedInUse_changesNothingButTheBed() {
+        listOf(false, true).forEach { flipped ->
+            val bed = PlacedFurniture(Furniture.Bed, column = 50, row = 20, flipped = flipped)
+            val cabin = Cabin(YardBackdrop.BambooGrove, listOf(bed))
+            val made = paint(cabin)
+            val slept = SceneCanvas(made.columns, made.rows)
+                .apply { drawCabin(cabin, SceneConditions(SceneLight.Day), isBedInUse = true) }
+
+            val changed = made.positions().filter { (column, row) ->
+                made[column, row] != slept[column, row]
+            }
+
+            assertThat(changed).isNotEmpty()
+            val area = cabin.bedArea()!!
+            assertThat(
+                changed.filter { (column, row) -> column !in area.columns || row !in area.rows },
+            ).isEmpty()
+        }
+    }
+
+    /** In the rug's place Kongi sits at row 26: what stands farther back must not hide it. */
+    @Test
+    fun drawInFrontOf_onTheRug_paintsOnlyWhatStandsCloser() {
+        val behind = PlacedFurniture(Furniture.TeaTable, column = 60, row = 26)
+        val closer = PlacedFurniture(Furniture.Cushion, column = 70, row = 27)
+        val rug = PlacedFurniture(Furniture.Rug, column = 49, row = 31)
+
+        val cover = coverAt(listOf(closer, rug, behind)) { floorSpot }
+
+        assertThat(cover.symbols()).isEqualTo(coverOf(closer).symbols())
+    }
+
+    @Test
+    fun drawInFrontOf_inTheBed_paintsTheBlanketAndWhatStandsInFrontOfTheBed() {
+        listOf(false, true).forEach { flipped ->
+            val bed = PlacedFurniture(Furniture.Bed, column = 50, row = 20, flipped = flipped)
+            val behind = PlacedFurniture(Furniture.Bookshelf, column = 52, row = 19)
+            val closer = PlacedFurniture(Furniture.FloorLamp, column = 60, row = 21)
+
+            val alone = coverAt(listOf(bed)) { bedSpot!! }
+            val cover = coverAt(listOf(closer, bed, behind)) { bedSpot!! }
+
+            val blanket = FurnitureArt.Blanket.let { if (flipped) it.mirrored() else it }
+            assertThat(alone.symbols()).isEqualTo(
+                emptyCover().apply { draw(blanket, left = 50, top = 21 - blanket.height) }
+                    .symbols(),
+            )
+            cover.assertShows(FurnitureArt.FloorLamp, column = 60, row = 21)
+            val added = cover.positions().count { (column, row) ->
+                cover[column, row] != alone[column, row]
+            }
+            assertThat(added).isEqualTo(coverOf(closer).positionsPaintedOver(alone))
+        }
+    }
+
+    /** Something between the front of the sofa and whoever sits on it is hidden by the sofa. */
+    @Test
+    fun drawInFrontOf_onTheSofa_leavesOutTheSofaAndWhatItHides() {
+        val sofa = PlacedFurniture(Furniture.Sofa, column = 50, row = 20)
+        val hidden = PlacedFurniture(Furniture.Cushion, column = 52, row = 18)
+        val closer = PlacedFurniture(Furniture.TeaTable, column = 55, row = 24)
+
+        val cover = coverAt(listOf(closer, sofa, hidden)) { seatSpot }
+
+        assertThat(cover.symbols()).isEqualTo(coverOf(closer).symbols())
+    }
+
+    @Test
+    fun movementsInFrontOf_stove_areItsOnlyWhileItStandsCloser() {
+        val rug = PlacedFurniture(Furniture.Rug, column = 49, row = 31)
+        val back = PlacedFurniture(Furniture.Stove, column = 60, row = 5)
+        val behind = Cabin(YardBackdrop.CherryRiver, listOf(rug, back))
+        val inFront = behind.copy(furniture = listOf(rug, back.copy(row = 40)))
+
+        assertThat(behind.movementsInFrontOf(behind.floorSpot)).isEmpty()
+        assertThat(inFront.movementsInFrontOf(inFront.floorSpot).size).isEqualTo(1)
+    }
+
+    @Test
     fun drawCabin_defaultRoom_isFurnishedWithinWhatEveryScreenShows() {
         val bare = paint(emptyList())
         val pixels = Cabin.Default.furniture.map { placed ->
@@ -212,6 +291,22 @@ internal class CabinPainterTest {
         assertThat(pixels.filter { it == 0 }).isEmpty()
         assertThat(paint(Cabin.Default).symbols()).isNotEqualTo(bare.symbols())
     }
+
+    private fun coverAt(furniture: List<PlacedFurniture>, spot: Cabin.() -> SceneSpot) =
+        Cabin(YardBackdrop.BambooGrove, furniture).let { cabin ->
+            emptyCover().apply { drawInFrontOf(cabin.spot(), cabin) }
+        }
+
+    /** What [placed] alone looks like, on nothing. */
+    private fun coverOf(placed: PlacedFurniture): SceneCanvas =
+        coverAt(listOf(placed)) { SceneSpot(column = 0, depth = 0, piecesBehind = 0) }
+
+    private fun emptyCover() = SceneCanvas(columns = 0 until Cabin.COLUMNS, rows = -92..43)
+
+    private fun SceneCanvas.positionsPaintedOver(under: SceneCanvas): Int =
+        positions().count { (column, row) ->
+            this[column, row] != PixelGrid.TRANSPARENT && this[column, row] != under[column, row]
+        }
 
     private fun paint(
         furniture: List<PlacedFurniture>,

@@ -29,10 +29,11 @@ import androidx.compose.ui.platform.LocalContext
 /**
  * Returns whether the system's battery saver is on, kept up to date while in the composition.
  *
- * Compose follows the animation speed setting on its own, but not the battery saver.
+ * Compose follows the animation speed setting on its own, but not the battery saver. The scenes
+ * hold still while it is on, and so should whatever stands in them.
  */
 @Composable
-internal fun rememberPowerSaving(): State<Boolean> {
+fun rememberPowerSaving(): State<Boolean> {
     val context = LocalContext.current
     return produceState(initialValue = false, context) {
         val power = context.getSystemService(PowerManager::class.java)

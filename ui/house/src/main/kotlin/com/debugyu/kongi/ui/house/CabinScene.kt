@@ -31,8 +31,10 @@ import com.debugyu.kongi.domain.house.model.Cabin
  * show more wall; one with less room than that shows less of it. The picture itself is decoration
  * that accessibility services skip.
  *
- * [content] is drawn on top, where [SceneScope] places each child on the floor; this is where Kongi
- * goes, so that nothing in the scene ever covers it.
+ * [content] is drawn on top, where [SceneScope] places each child; this is where Kongi goes. Pass the
+ * place it has as [spot], and furniture that stands closer than that covers it; without a spot,
+ * nothing does. For someone at [bedSpot], the bed is drawn with its blanket folded back, and the
+ * blanket then goes over them.
  */
 @Composable
 fun CabinScene(
@@ -40,6 +42,7 @@ fun CabinScene(
     conditions: SceneConditions,
     modifier: Modifier = Modifier,
     rows: Int = SceneFrame.DEFAULT_ROWS,
+    spot: SceneSpot? = null,
     content: @Composable SceneScope.() -> Unit = {},
 ) = HouseScene(
     rows = rows,
@@ -47,7 +50,17 @@ fun CabinScene(
     picture = { frame ->
         remember(cabin, conditions, frame) { cabinPicture(cabin, conditions, frame) }
     },
+    cover = { frame ->
+        remember(cabin, spot, frame) {
+            spot?.let {
+                SceneCover(frame, cabin.movementsInFrontOf(it)) { tick ->
+                    drawInFrontOf(it, cabin, tick)
+                }
+            }
+        }
+    },
     modifier = modifier,
+    isBedInUse = spot != null && spot == cabin.bedSpot,
     content = content,
 )
 
@@ -72,7 +85,8 @@ internal fun cabinPicture(
         tables = tables,
         movements = movementsOf(cabin),
         effects = effects.takeIf { conditions.effects.isNotEmpty() },
-        paint = { tick -> drawCabin(cabin, conditions, tick) },
+        bed = cabin.bedArea(),
+        paint = { tick, isBedInUse -> drawCabin(cabin, conditions, tick, isBedInUse) },
     )
 }
 

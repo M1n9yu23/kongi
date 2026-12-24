@@ -38,6 +38,9 @@ interface SceneScope {
      * of the floor and its middle at the left edge of [column].
      */
     fun Modifier.standingAt(column: Int, depth: Int): Modifier
+
+    /** Puts the child at [spot], the middle of its bottom edge on it. */
+    fun Modifier.at(spot: SceneSpot): Modifier
 }
 
 internal class FrameSceneScope(
@@ -58,4 +61,14 @@ internal class FrameSceneScope(
                 )
             }
         }
+
+    override fun Modifier.at(spot: SceneSpot): Modifier = layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        layout(placeable.width, placeable.height) {
+            placeable.place(
+                x = frame.columnPx(spot.column) - placeable.width / 2,
+                y = frame.rowPx(spot.depth + 1) - placeable.height,
+            )
+        }
+    }
 }

@@ -23,6 +23,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
+import assertk.assertions.isTrue
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
@@ -104,6 +105,32 @@ class ScenePictureTest {
         assertThat(picture.pixelsAt(SceneClock.REST).toList()).isEqualTo(first.toList())
     }
 
+    /** Only the bed is repainted when someone lies down or gets up. */
+    @Test
+    fun at_bedInUseAndBack_matchesOnePaintedFromScratch() {
+        val night = SceneConditions(SceneLight.Night, setOf(HouseEffect.Steam))
+        val cabin = Cabin(YardBackdrop.CherryRiver, EveryPiece)
+        val moving = cabinPicture(cabin, night, CabinFrame).apply { at(0) }
+
+        listOf(3 to true, 3 to false, 7 to true, 8 to true, 9 to false).forEach { (tick, inUse) ->
+            val fresh = cabinPicture(cabin, night, CabinFrame)
+
+            assertThat(moving.pixelsAt(tick, inUse).toList(), name = "tick $tick, in use $inUse")
+                .isEqualTo(fresh.pixelsAt(tick, inUse).toList())
+        }
+    }
+
+    /** The default bed reaches above a picture that shows nothing but the floor. */
+    @Test
+    fun at_bedInUseOnALowScreen_matchesOnePaintedFromScratch() {
+        val low = SceneFrame(WIDTH, SceneFrame.CABIN_FLOOR_ROWS, SceneFrame.CABIN_FLOOR_ROWS)
+        val night = SceneConditions(SceneLight.Night)
+        val moving = cabinPicture(Cabin.Default, night, low).apply { at(0) }
+
+        assertThat(moving.pixelsAt(tick = 0, isBedInUse = true).toList())
+            .isEqualTo(cabinPicture(Cabin.Default, night, low).pixelsAt(0, true).toList())
+    }
+
     @Test
     fun at_anyTick_reusesTheImage() {
         val picture = yardPicture(Yard.Default, SceneConditions(SceneLight.Day), YardFrame)
@@ -136,8 +163,8 @@ class ScenePictureTest {
         assertThat(picture.nextChangeAfter(7)).isEqualTo(8)
     }
 
-    private fun ScenePicture.pixelsAt(tick: Int): IntArray {
-        val bitmap = at(tick).asAndroidBitmap()
+    private fun ScenePicture.pixelsAt(tick: Int, isBedInUse: Boolean = false): IntArray {
+        val bitmap = at(tick, isBedInUse).asAndroidBitmap()
         return IntArray(bitmap.width * bitmap.height).also {
             bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         }
