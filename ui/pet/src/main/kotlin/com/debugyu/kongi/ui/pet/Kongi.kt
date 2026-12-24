@@ -43,9 +43,7 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
  * Art pixels are [artPixelSize] rounded down to whole device pixels, as in [PixelSprite]. With
  * animations turned off in the system settings, Kongi stays still at rest in [mood].
  *
- * Without [onGrass] the patch of grass is left out and the sprite ends at the row Kongi sits on, so
- * that it can be placed on something else, such as the floor of a scene. While [isStill], Kongi
- * stays at rest as it does with animations turned off.
+ * [KongiAtHome] is Kongi without the grass, in a scene of its house.
  */
 @Composable
 fun Kongi(
@@ -54,13 +52,11 @@ fun Kongi(
     artPixelSize: Dp,
     modifier: Modifier = Modifier,
     feedings: Int = 0,
-    onGrass: Boolean = true,
-    isStill: Boolean = false,
     contentDescription: String? = kongiDescription(stage, mood),
 ) {
-    val frame by rememberKongiFrame(mood, feedings, isStill)
+    val frame by rememberKongiFrame(mood, feedings)
     PixelSprite(
-        sheet = KongiSheets.of(stage, mood, onGrass),
+        sheet = KongiSheets.of(stage, mood),
         artPixelSize = artPixelSize,
         contentDescription = contentDescription,
         modifier = modifier,
@@ -75,16 +71,12 @@ fun Kongi(
  * its timing.
  */
 @Composable
-private fun rememberKongiFrame(mood: KongiMood, feedings: Int, isStill: Boolean): State<Int> {
+private fun rememberKongiFrame(mood: KongiMood, feedings: Int): State<Int> {
     val reactedTo = remember { mutableIntStateOf(feedings) }
     val idle = KongiFrames.idle(mood)
-    return produceState(initialValue = KongiFrames.REST, idle, feedings, isStill) {
+    return produceState(initialValue = KongiFrames.REST, idle, feedings) {
         val fed = feedings > reactedTo.intValue
         reactedTo.intValue = feedings
-        if (isStill) {
-            value = KongiFrames.REST
-            return@produceState
-        }
         if (fed) KongiFrames.Feeding.play { value = it }
         idle.play { value = it }
     }

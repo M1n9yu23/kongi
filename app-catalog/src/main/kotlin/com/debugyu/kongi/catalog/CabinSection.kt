@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -41,11 +42,16 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.ui.house.CabinScene
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
-import com.debugyu.kongi.ui.pet.Kongi
+import com.debugyu.kongi.ui.house.bedSpot
+import com.debugyu.kongi.ui.house.floorSpot
+import com.debugyu.kongi.ui.house.seatSpot
+import com.debugyu.kongi.ui.pet.KongiAct
+import com.debugyu.kongi.ui.pet.KongiAtHome
+import com.debugyu.kongi.ui.pet.rememberKongiAtHomeState
 
 /**
- * The room inside Kongi's house with Kongi on its rug, and buttons to step through every light,
- * every view from the window and every effect.
+ * The room inside Kongi's house with Kongi in it, and buttons to step through every light, every
+ * view from the window, every effect, and what Kongi does at every stage.
  */
 @Composable
 internal fun CabinSection(modifier: Modifier = Modifier) {
@@ -54,32 +60,43 @@ internal fun CabinSection(modifier: Modifier = Modifier) {
     var effect by rememberSaveable { mutableStateOf<HouseEffect?>(null) }
     var strength by rememberSaveable { mutableStateOf(EffectStrength.Normal) }
     var everyPiece by rememberSaveable { mutableStateOf(false) }
+    var stage by rememberSaveable { mutableStateOf(KongiStage.Little) }
+    var act by rememberSaveable { mutableStateOf<KongiAct?>(null) }
+    var feedings by rememberSaveable { mutableIntStateOf(0) }
+    var asleep by rememberSaveable { mutableStateOf(false) }
+    val kongi = rememberKongiAtHomeState(
+        stage = stage,
+        mood = if (asleep) KongiMood.Asleep else KongiMood.Cheerful,
+        feedings = feedings,
+        act = act,
+        isStill = false,
+    )
     val gap = AppTheme.spacing.itemGap
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
         Text(
             text = stringResource(R.string.catalog_cabin_title),
             style = AppTheme.typography.titleMedium,
         )
+        val cabin = Cabin(
+            view = view,
+            furniture = if (everyPiece) CabinTokens.EveryPiece else Cabin.Default.furniture,
+        )
+        val bed = cabin.bedSpot.takeIf { kongi.isAsleep }
+        val spot = bed ?: if (kongi.needsFloor) cabin.floorSpot else cabin.seatSpot
         CabinScene(
-            cabin = Cabin(
-                view = view,
-                furniture = if (everyPiece) CabinTokens.EveryPiece else Cabin.Default.furniture,
-            ),
+            cabin = cabin,
             conditions = SceneConditions(
                 light = light,
                 effects = setOfNotNull(effect),
                 strength = strength,
             ),
+            spot = spot,
         ) {
-            Kongi(
-                stage = KongiStage.Little,
-                mood = KongiMood.Cheerful,
+            KongiAtHome(
+                state = kongi,
                 artPixelSize = artPixelSize,
-                onGrass = false,
-                modifier = Modifier.standingAt(
-                    column = CabinTokens.KONGI_COLUMN,
-                    depth = CabinTokens.KONGI_DEPTH,
-                ),
+                isInBed = bed != null,
+                modifier = Modifier.at(spot),
             )
         }
         FlowRow(
@@ -96,7 +113,19 @@ internal fun CabinSection(modifier: Modifier = Modifier) {
             NextButton(R.string.catalog_scene_next_strength) {
                 strength = EffectStrength.entries.after(strength)
             }
+            NextButton(R.string.catalog_kongi_next_stage) {
+                stage = KongiStage.entries.after(stage)
+            }
+            NextButton(R.string.catalog_cabin_next_act) {
+                act = act?.let { KongiAct.entries.after(it) } ?: KongiAct.entries.first()
+                feedings++
+            }
         }
+        PixelSwitchRow(
+            text = stringResource(R.string.catalog_cabin_asleep),
+            checked = asleep,
+            onCheckedChange = { asleep = it },
+        )
         PixelSwitchRow(
             text = stringResource(R.string.catalog_cabin_every_piece),
             checked = everyPiece,
@@ -106,10 +135,6 @@ internal fun CabinSection(modifier: Modifier = Modifier) {
 }
 
 private object CabinTokens {
-    /** The middle of the rug. */
-    const val KONGI_COLUMN = 78
-    const val KONGI_DEPTH = 26
-
     val EveryPiece = listOf(
         PlacedFurniture(Furniture.SeaPicture, column = 4, row = -52),
         PlacedFurniture(Furniture.LeafPicture, column = 24, row = -52),

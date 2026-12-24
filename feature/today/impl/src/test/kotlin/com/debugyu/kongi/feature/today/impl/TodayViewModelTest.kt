@@ -57,6 +57,7 @@ import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
+import com.debugyu.kongi.ui.pet.KongiAct
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -141,7 +142,7 @@ internal class TodayViewModelTest {
             TodayHabitUi(
                 id = 2,
                 name = "스트레칭",
-                icon = HabitIcon.BAMBOO,
+                icon = HabitIcon.STRETCH,
                 count = 0,
                 target = 3,
                 isFilled = false,
@@ -234,6 +235,18 @@ internal class TodayViewModelTest {
                 0.5f,
             ),
         )
+    }
+
+    @Test
+    fun checkIn_eachTime_hasKongiFollowTheHabitJustChecked() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(TodayAction.OnCheckInClick(habitId = 2))
+        assertThat(viewModel.state.value.act).isEqualTo(KongiAct.Exercise)
+
+        viewModel.onAction(TodayAction.OnCheckInClick(habitId = 1))
+        assertThat(viewModel.state.value.act).isNull()
+        assertThat(viewModel.state.value.feedings).isEqualTo(2)
     }
 
     @Test
@@ -387,7 +400,13 @@ internal class TodayViewModelTest {
         val CREATED: LocalDate = SATURDAY.minusDays(30)
 
         val WATER = habit(id = 1, name = "물 한 잔", schedule = Schedule.Daily, dailyTarget = 1)
-        val STRETCH = habit(id = 2, name = "스트레칭", schedule = Schedule.Daily, dailyTarget = 3)
+        val STRETCH = habit(
+            id = 2,
+            name = "스트레칭",
+            schedule = Schedule.Daily,
+            dailyTarget = 3,
+            icon = HabitIcon.STRETCH,
+        )
         val READING = habit(
             id = 3,
             name = "책 읽기",
@@ -395,10 +414,16 @@ internal class TodayViewModelTest {
             dailyTarget = 1,
         )
 
-        fun habit(id: Long, name: String, schedule: Schedule, dailyTarget: Int) = Habit(
+        fun habit(
+            id: Long,
+            name: String,
+            schedule: Schedule,
+            dailyTarget: Int,
+            icon: HabitIcon = HabitIcon.BAMBOO,
+        ) = Habit(
             id = HabitId(id),
             name = name,
-            icon = HabitIcon.BAMBOO,
+            icon = icon,
             schedule = schedule,
             dailyTarget = dailyTarget,
             reminderTimes = emptyList(),

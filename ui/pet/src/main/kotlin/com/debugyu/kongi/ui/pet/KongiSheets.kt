@@ -44,10 +44,10 @@ internal object KongiSheets {
 
     /**
      * Returns the frames of Kongi at [stage] and in [mood], in the order of [KongiFrames], sitting
-     * on its patch of grass or, without [onGrass], on nothing.
+     * on its patch of grass.
      */
-    fun of(stage: KongiStage, mood: KongiMood, onGrass: Boolean = true): SpriteSheet =
-        (if (onGrass) this.onGrass else offGrass).getValue(stage).getValue(mood).value
+    fun of(stage: KongiStage, mood: KongiMood): SpriteSheet =
+        onGrass.getValue(stage).getValue(mood).value
 
     /** Returns the frames of [of] without the grass, ending at the row Kongi sits on. */
     fun offGrass(stage: KongiStage, mood: KongiMood): SpriteSheet =

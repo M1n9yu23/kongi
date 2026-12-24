@@ -308,6 +308,7 @@ private fun House(
         stage = state.stage,
         mood = state.mood,
         feedings = state.feedings,
+        act = state.act,
         onKongiClick = { onAction(TodayAction.OnKongiClick) },
         pagerState = pagerState,
         modifier = modifier,

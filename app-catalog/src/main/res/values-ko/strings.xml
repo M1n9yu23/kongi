@@ -39,6 +39,12 @@
     <!-- Catalog switch that puts every piece of furniture there is into the room instead of the ones it starts with. [CHAR LIMIT=30] -->
     <string name="catalog_cabin_every_piece">가구 모두 놓기</string>
 
+    <!-- Catalog button that has the pet do the next thing it can do along with the user, such as reading a book or sweeping. [CHAR LIMIT=20] -->
+    <string name="catalog_cabin_next_act">다음 동작</string>
+
+    <!-- Catalog switch that has the pet sleep in the bed of the room, as it does at night. [CHAR LIMIT=30] -->
+    <string name="catalog_cabin_asleep">잠든 콩이</string>
+
     <!-- Heading of the catalog section that shows the yard of the pet's house as a painted scene. [CHAR LIMIT=40] -->
     <string name="catalog_yard_title">콩이네 마당</string>
 

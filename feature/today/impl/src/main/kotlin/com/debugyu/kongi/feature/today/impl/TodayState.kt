@@ -25,6 +25,7 @@ import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
+import com.debugyu.kongi.ui.pet.KongiAct
 import java.time.LocalDate
 
 /**
@@ -33,8 +34,8 @@ import java.time.LocalDate
  * While [isLoading], only [date] means anything. [house] is Kongi's house as the user has arranged
  * it, seen in [conditions]. [kongiName] is null if no name is stored, and the screen then uses the
  * default name. [feedings] goes up by one for each successful check-in, which makes Kongi catch a
- * bamboo leaf. [leaves] are the bamboo leaves left to spend. [progress] is null while no habit is
- * due.
+ * bamboo leaf and then do [act], the latest habit's, unless it is null. [leaves] are the bamboo
+ * leaves left to spend. [progress] is null while no habit is due.
  */
 @Immutable
 internal data class TodayState(
@@ -45,6 +46,7 @@ internal data class TodayState(
     val stage: KongiStage = KongiStage.Newborn,
     val mood: KongiMood = KongiMood.Calm,
     val feedings: Int = 0,
+    val act: KongiAct? = null,
     val leaves: Int = 0,
     val habits: List<TodayHabitUi> = emptyList(),
     val progress: TodayProgressUi? = null,

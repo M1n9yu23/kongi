@@ -43,7 +43,9 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.house.YardScene
-import com.debugyu.kongi.ui.pet.Kongi
+import com.debugyu.kongi.ui.house.floorSpot
+import com.debugyu.kongi.ui.pet.KongiAtHome
+import com.debugyu.kongi.ui.pet.rememberKongiAtHomeState
 
 /**
  * The yard of Kongi's house with Kongi on its deck, and buttons to step through every light,
@@ -65,29 +67,32 @@ internal fun YardSection(modifier: Modifier = Modifier) {
             text = stringResource(R.string.catalog_yard_title),
             style = AppTheme.typography.titleMedium,
         )
+        val yard = Yard(
+            backdrop = backdrop,
+            fence = fence,
+            ground = ground,
+            items = if (everyItem) SceneTokens.EveryItem else Yard.Default.items,
+        )
         YardScene(
-            yard = Yard(
-                backdrop = backdrop,
-                fence = fence,
-                ground = ground,
-                items = if (everyItem) SceneTokens.EveryItem else Yard.Default.items,
-            ),
+            yard = yard,
             conditions = SceneConditions(
                 light = light,
                 effects = setOfNotNull(effect),
                 strength = strength,
                 spring = spring,
             ),
+            spot = yard.floorSpot,
         ) {
-            Kongi(
-                stage = KongiStage.Little,
-                mood = KongiMood.Cheerful,
-                artPixelSize = artPixelSize,
-                onGrass = false,
-                modifier = Modifier.standingAt(
-                    column = SceneTokens.KONGI_COLUMN,
-                    depth = SceneTokens.KONGI_DEPTH,
+            KongiAtHome(
+                state = rememberKongiAtHomeState(
+                    stage = KongiStage.Little,
+                    mood = KongiMood.Cheerful,
+                    feedings = 0,
+                    act = null,
+                    isStill = false,
                 ),
+                artPixelSize = artPixelSize,
+                modifier = Modifier.at(yard.floorSpot),
             )
         }
         FlowRow(
@@ -125,10 +130,6 @@ internal fun YardSection(modifier: Modifier = Modifier) {
 }
 
 private object SceneTokens {
-    /** The middle of the deck, on its boards. */
-    const val KONGI_COLUMN = 75
-    const val KONGI_DEPTH = 13
-
     val EveryItem = listOf(
         PlacedYardItem(YardItem.PersimmonTree, column = 0, depth = 4),
         PlacedYardItem(YardItem.StoneLantern, column = 40, depth = 6),

@@ -76,9 +76,7 @@ internal fun HouseScene(
             }
         }
         val density = LocalDensity.current
-        val scope = remember(frame, density, isPowerSaving) {
-            FrameSceneScope(frame, density, isPowerSaving)
-        }
+        val scope = remember(frame, density) { FrameSceneScope(frame, density) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()

@@ -29,6 +29,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +49,16 @@ import com.debugyu.kongi.feature.today.impl.model.HousePlace
 import com.debugyu.kongi.ui.house.CabinScene
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneScope
+import com.debugyu.kongi.ui.house.SceneSpot
 import com.debugyu.kongi.ui.house.YardScene
-import com.debugyu.kongi.ui.pet.Kongi
+import com.debugyu.kongi.ui.house.bedSpot
+import com.debugyu.kongi.ui.house.floorSpot
+import com.debugyu.kongi.ui.house.rememberPowerSaving
+import com.debugyu.kongi.ui.house.seatSpot
+import com.debugyu.kongi.ui.pet.KongiAct
+import com.debugyu.kongi.ui.pet.KongiAtHome
+import com.debugyu.kongi.ui.pet.KongiAtHomeState
+import com.debugyu.kongi.ui.pet.rememberKongiAtHomeState
 import kotlinx.coroutines.launch
 import com.debugyu.kongi.ui.pet.R as PetR
 
@@ -59,8 +68,10 @@ import com.debugyu.kongi.ui.pet.R as PetR
  * for each [HousePlace], remembers which one is shown. Given less height than the picture needs, it
  * shows less of the wall and the sky. A line under the picture sets it off from what follows.
  *
- * Kongi catches a bamboo leaf each time [feedings] goes up. Tapping it calls [onKongiClick]; screen
- * readers hear its [name] with how it feels.
+ * Kongi catches a bamboo leaf each time [feedings] goes up and then does [act] on the rug or the
+ * deck. The rest of the time it sits there, or on the sofa if the room has one, and at night it
+ * sleeps in its bed. Tapping it calls [onKongiClick]; screen readers hear its [name] with what it
+ * does or how it feels.
  */
 @Composable
 internal fun TodayHouse(
@@ -70,18 +81,20 @@ internal fun TodayHouse(
     stage: KongiStage,
     mood: KongiMood,
     feedings: Int,
+    act: KongiAct?,
     onKongiClick: () -> Unit,
     pagerState: PagerState,
     modifier: Modifier = Modifier,
 ) {
-    val kongi: @Composable SceneScope.(column: Int, depth: Int) -> Unit = { column, depth ->
+    val isPowerSaving by rememberPowerSaving()
+    val kongi = rememberKongiAtHomeState(stage, mood, feedings, act, isStill = isPowerSaving)
+    val kongiAt: @Composable SceneScope.(SceneSpot, Boolean) -> Unit = { spot, isInBed ->
         SceneKongi(
             name = name ?: stringResource(PetR.string.pet_kongi_default_name),
-            stage = stage,
-            mood = mood,
-            feedings = feedings,
+            state = kongi,
+            isInBed = isInBed,
             onClick = onKongiClick,
-            modifier = Modifier.standingAt(column, depth),
+            modifier = Modifier.at(spot),
         )
     }
     val line = AppTheme.spacing.uiPixel
@@ -92,12 +105,16 @@ internal fun TodayHouse(
             modifier = Modifier.padding(bottom = line),
         ) { page ->
             when (HousePlace.entries[page]) {
-                HousePlace.Cabin -> CabinScene(house.cabin, conditions) {
-                    kongi(HouseTokens.CABIN_COLUMN, HouseTokens.CABIN_DEPTH)
+                HousePlace.Cabin -> {
+                    val cabin = house.cabin
+                    val bed = cabin.bedSpot.takeIf { kongi.isAsleep }
+                    val spot = bed ?: if (kongi.needsFloor) cabin.floorSpot else cabin.seatSpot
+                    CabinScene(cabin, conditions, spot = spot) { kongiAt(spot, bed != null) }
                 }
 
-                HousePlace.Yard -> YardScene(house.yard, conditions) {
-                    kongi(HouseTokens.YARD_COLUMN, HouseTokens.YARD_DEPTH)
+                HousePlace.Yard -> {
+                    val spot = house.yard.floorSpot
+                    YardScene(house.yard, conditions, spot = spot) { kongiAt(spot, false) }
                 }
             }
         }
@@ -118,13 +135,12 @@ internal fun TodayHouse(
     }
 }
 
-/** Kongi on the floor of a scene, as one button that opens its growth. */
+/** Kongi in a scene, as one button that opens its growth. */
 @Composable
 private fun SceneScope.SceneKongi(
     name: String,
-    stage: KongiStage,
-    mood: KongiMood,
-    feedings: Int,
+    state: KongiAtHomeState,
+    isInBed: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -135,14 +151,7 @@ private fun SceneScope.SceneKongi(
             .testTag(TodayHouseTags.BTN_KONGI)
             .semantics { contentDescription = name },
     ) {
-        Kongi(
-            stage = stage,
-            mood = mood,
-            artPixelSize = artPixelSize,
-            feedings = feedings,
-            onGrass = false,
-            isStill = isPowerSaving,
-        )
+        KongiAtHome(state = state, artPixelSize = artPixelSize, isInBed = isInBed)
     }
 }
 
@@ -186,14 +195,6 @@ internal object TodayHouseTags {
 }
 
 private object HouseTokens {
-    /** The middle of the rug everyone starts with. */
-    const val CABIN_COLUMN = 78
-    const val CABIN_DEPTH = 26
-
-    /** The middle of the deck everyone starts with, on its boards. */
-    const val YARD_COLUMN = 75
-    const val YARD_DEPTH = 13
-
     /**
      * How far the tabs' touch targets reach below the picture, which leaves their frames 8 dp above
      * its edge whatever the font size.

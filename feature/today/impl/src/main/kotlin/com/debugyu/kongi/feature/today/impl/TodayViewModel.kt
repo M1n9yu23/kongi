@@ -38,7 +38,9 @@ import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
+import com.debugyu.kongi.feature.today.impl.model.toKongiAct
 import com.debugyu.kongi.ui.house.toSceneConditions
+import com.debugyu.kongi.ui.pet.KongiAct
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -78,7 +80,7 @@ internal class TodayViewModel @Inject constructor(
     private val undoCheckIn: UndoCheckInUseCase,
 ) : ViewModel() {
 
-    private val feedings = MutableStateFlow(0)
+    private val feeding = MutableStateFlow(Feeding())
     private val userMessage = MutableStateFlow<UiText?>(null)
 
     /** Habits with a check-in or undo still being written; another tap on them is ignored. */
@@ -129,9 +131,9 @@ internal class TodayViewModel @Inject constructor(
     val state: StateFlow<TodayState> = combine(
         day,
         home,
-        feedings,
+        feeding,
         userMessage,
-    ) { day, home, feedings, message ->
+    ) { day, home, feeding, message ->
         TodayState(
             date = day.hour.toLocalDate(),
             house = home.house,
@@ -139,7 +141,8 @@ internal class TodayViewModel @Inject constructor(
             kongiName = home.kongiName,
             stage = home.stage,
             mood = day.mood,
-            feedings = feedings,
+            feedings = feeding.count,
+            act = feeding.act,
             leaves = home.leaves,
             habits = day.habits.map { it.toUi() },
             progress = progressOf(day.habits),
@@ -171,12 +174,13 @@ internal class TodayViewModel @Inject constructor(
     private fun write(id: HabitId, checkIn: Boolean) {
         if (id in writing.value) return
         writing.update { it + id }
+        val icon = state.value.habits.find { it.id == id.value }?.icon
         viewModelScope.launch {
             val outcome = if (checkIn) checkInHabit(id) else undoCheckIn(id)
             outcome
                 .onSuccess { day ->
                     Timber.d("오늘 기록을 %d/%d로 바꿨어요 (habitId=%d)", day.count, day.target, id.value)
-                    if (checkIn) feedings.update { it + 1 }
+                    if (checkIn) feeding.update { Feeding(it.count + 1, icon?.toKongiAct()) }
                 }
                 .onFailure { error ->
                     Timber.w("오늘 기록을 바꾸지 못했어요 (habitId=%d, 오류=%s)", id.value, error)
@@ -197,6 +201,9 @@ internal class TodayViewModel @Inject constructor(
         val habits: List<HabitProgress>,
         val mood: KongiMood,
     )
+
+    /** How many leaves Kongi got since the screen opened, and what it does after the last one. */
+    private data class Feeding(val count: Int = 0, val act: KongiAct? = null)
 
     /** Kongi and its house: everything on the screen that does not change with the hour. */
     private data class Home(

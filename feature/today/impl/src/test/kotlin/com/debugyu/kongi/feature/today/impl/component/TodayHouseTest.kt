@@ -18,6 +18,11 @@ package com.debugyu.kongi.feature.today.impl.component
 
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -30,14 +35,21 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThan
+import assertk.assertions.isLessThan
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.House
+import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.today.impl.model.HousePlace
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
+import com.debugyu.kongi.ui.pet.KongiAct
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +63,10 @@ internal class TodayHouseTest {
     @get:Rule val composeRule = createComposeRule()
 
     private lateinit var pagerState: PagerState
+    private var house by mutableStateOf(House.Default)
+    private var mood by mutableStateOf(KongiMood.Cheerful)
+    private var feedings by mutableIntStateOf(0)
+    private var act by mutableStateOf<KongiAct?>(null)
 
     @Test
     fun kongi_tap_opensGrowthAndReadsKongiWithItsName() {
@@ -58,7 +74,7 @@ internal class TodayHouseTest {
         setHouse(onKongiClick = { opened++ })
 
         composeRule.onNodeWithTag(TodayHouseTags.BTN_KONGI)
-            .assertContentDescriptionEquals("Bao", "Baby Kongi, smiling")
+            .assertContentDescriptionEquals("Bao", "Little Kongi, smiling")
             .assert(
                 SemanticsMatcher("click label is See growth") {
                     it.config.getOrNull(SemanticsActions.OnClick)?.label == "See growth"
@@ -82,6 +98,90 @@ internal class TodayHouseTest {
         assertThat(pagerState.settledPage).isEqualTo(HousePlace.Yard.ordinal)
     }
 
+    @Test
+    fun checkedHabit_kongiFollowsItInTheRoomAndInTheYard() {
+        setHouse()
+
+        follow(KongiAct.Read)
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_KONGI)
+            .assertContentDescriptionEquals("Bao", "Little Kongi, reading a book")
+
+        composeRule.runOnIdle { runBlocking { pagerState.scrollToPage(HousePlace.Yard.ordinal) } }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_KONGI)
+            .assertContentDescriptionEquals("Bao", "Little Kongi, reading a book")
+    }
+
+    /** Only what Kongi holds may reach further than Kongi: the button stays as it was. */
+    @Test
+    fun checkedHabit_leavesTheButtonWhereItWas() {
+        setHouse()
+        val resting = kongiBounds()
+
+        KongiAct.entries.filter { it != KongiAct.Sleep }.forEach { next ->
+            follow(next)
+
+            assertThat(kongiBounds(), name = next.name).isEqualTo(resting)
+        }
+    }
+
+    @Test
+    fun night_kongiLiesInItsBedAndIsStillAButton() {
+        var opened = 0
+        setHouse(onKongiClick = { opened++ })
+        val onTheRug = kongiBounds()
+
+        mood = KongiMood.Asleep
+        composeRule.mainClock.advanceTimeBy(MOMENT_MILLIS)
+
+        assertThat(kongiBounds().left).isLessThan(onTheRug.left)
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_KONGI)
+            .assertContentDescriptionEquals("Bao", "Little Kongi, asleep")
+            .performClick()
+        assertThat(opened).isEqualTo(1)
+    }
+
+    @Test
+    fun night_withoutABed_kongiSleepsWhereItSits() {
+        house = House.Default.copy(cabin = Cabin.Default.without(Furniture.Bed))
+        setHouse()
+        val onTheRug = kongiBounds()
+
+        mood = KongiMood.Asleep
+        composeRule.mainClock.advanceTimeBy(MOMENT_MILLIS)
+
+        assertThat(kongiBounds()).isEqualTo(onTheRug)
+    }
+
+    @Test
+    fun sofa_kongiSitsOnItAndGetsUpToFollowAHabit() {
+        setHouse()
+        val onTheRug = kongiBounds()
+        val sofa = PlacedFurniture(Furniture.Sofa, column = 100, row = 30)
+        house = House.Default.copy(
+            cabin = Cabin.Default.copy(furniture = Cabin.Default.furniture + sofa),
+        )
+        composeRule.mainClock.advanceTimeBy(MOMENT_MILLIS)
+        assertThat(kongiBounds().left).isGreaterThan(onTheRug.left)
+
+        follow(KongiAct.Sweep)
+
+        assertThat(kongiBounds()).isEqualTo(onTheRug)
+    }
+
+    /** Checks off a habit and waits until Kongi has eaten its leaf. */
+    private fun follow(next: KongiAct) {
+        act = next
+        feedings++
+        composeRule.mainClock.advanceTimeBy(FEEDING_MILLIS)
+    }
+
+    private fun kongiBounds(): Rect =
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_KONGI).fetchSemanticsNode().boundsInRoot
+
+    private fun Cabin.without(item: Furniture) =
+        copy(furniture = furniture.filter { it.item != item })
+
     private fun setHouse(onKongiClick: () -> Unit = {}) {
         // The scene and Kongi's idle loop never end; a frozen clock lets the test settle.
         composeRule.mainClock.autoAdvance = false
@@ -89,12 +189,13 @@ internal class TodayHouseTest {
             pagerState = rememberPagerState { HousePlace.entries.size }
             AppTheme {
                 TodayHouse(
-                    house = House.Default,
+                    house = house,
                     conditions = SceneConditions(SceneLight.Day),
                     name = "Bao",
-                    stage = KongiStage.Baby,
-                    mood = KongiMood.Cheerful,
-                    feedings = 0,
+                    stage = KongiStage.Little,
+                    mood = mood,
+                    feedings = feedings,
+                    act = act,
                     onKongiClick = onKongiClick,
                     pagerState = pagerState,
                 )
@@ -104,5 +205,9 @@ internal class TodayHouseTest {
 
     private companion object {
         const val PAGE_CHANGE_MILLIS = 1_000L
+        const val MOMENT_MILLIS = 100L
+
+        /** A little longer than Kongi takes over a leaf. */
+        const val FEEDING_MILLIS = 900L
     }
 }
