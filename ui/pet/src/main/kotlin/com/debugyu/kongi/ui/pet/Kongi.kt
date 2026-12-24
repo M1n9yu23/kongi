@@ -42,6 +42,9 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
  *
  * Art pixels are [artPixelSize] rounded down to whole device pixels, as in [PixelSprite]. With
  * animations turned off in the system settings, Kongi stays still at rest in [mood].
+ *
+ * Without [onGrass] the patch of grass is left out and the sprite ends at the row Kongi sits on, so
+ * that it can be placed on something else, such as the floor of a scene.
  */
 @Composable
 fun Kongi(
@@ -50,11 +53,12 @@ fun Kongi(
     artPixelSize: Dp,
     modifier: Modifier = Modifier,
     feedings: Int = 0,
+    onGrass: Boolean = true,
     contentDescription: String? = kongiDescription(stage, mood),
 ) {
     val frame by rememberKongiFrame(mood = mood, feedings = feedings)
     PixelSprite(
-        sheet = KongiSheets.of(stage, mood),
+        sheet = KongiSheets.of(stage, mood, onGrass),
         artPixelSize = artPixelSize,
         contentDescription = contentDescription,
         modifier = modifier,

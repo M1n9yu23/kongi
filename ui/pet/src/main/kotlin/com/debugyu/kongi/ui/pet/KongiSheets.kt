@@ -24,19 +24,26 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
  * Kongi's sprite sheets, each drawn the first time it is asked for and then shared by every
  * screen for the life of the process.
  *
- * All of them together take a little over 1 MB, so none is ever dropped. Safe to call from any
- * thread; a caller that needs a sheet another thread is drawing waits for it.
+ * All of them together take just under 3 MB, half of it Kongi without its grass, so none is ever
+ * dropped. Safe to call from any thread; a caller that needs a sheet another thread is drawing
+ * waits for it.
  */
 internal object KongiSheets {
 
-    private val sheets: Map<KongiStage, Map<KongiMood, Lazy<SpriteSheet>>> =
+    private val onGrass = sheets(onGrass = true)
+    private val offGrass = sheets(onGrass = false)
+
+    /**
+     * Returns the frames of Kongi at [stage] and in [mood], in the order of [KongiFrames], sitting
+     * on its patch of grass or, without [onGrass], on nothing.
+     */
+    fun of(stage: KongiStage, mood: KongiMood, onGrass: Boolean = true): SpriteSheet =
+        (if (onGrass) this.onGrass else offGrass).getValue(stage).getValue(mood).value
+
+    private fun sheets(onGrass: Boolean): Map<KongiStage, Map<KongiMood, Lazy<SpriteSheet>>> =
         KongiStage.entries.associateWith { stage ->
             KongiMood.entries.associateWith { mood ->
-                lazy { SpriteSheet.of(KongiFrames.of(stage, mood), KongiArt.palette) }
+                lazy { SpriteSheet.of(KongiFrames.of(stage, mood, onGrass), KongiArt.palette) }
             }
         }
-
-    /** Returns the frames of Kongi at [stage] and in [mood], in the order of [KongiFrames]. */
-    fun of(stage: KongiStage, mood: KongiMood): SpriteSheet =
-        sheets.getValue(stage).getValue(mood).value
 }

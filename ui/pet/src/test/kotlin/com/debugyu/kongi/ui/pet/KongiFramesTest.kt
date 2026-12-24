@@ -54,6 +54,17 @@ internal class KongiFramesTest {
     }
 
     @ParameterizedTest
+    @EnumSource(KongiStage::class)
+    fun of_withoutGrass_isTheSamePictureAboveTheGrass(stage: KongiStage) {
+        KongiMood.entries.forEach { mood ->
+            val onGrass = KongiFrames.of(stage, mood).map { it.rows().take(KongiArt.Grass.top) }
+            val bare = KongiFrames.of(stage, mood, onGrass = false).map { it.rows() }
+
+            assertThat(bare.map { it.dropLast(1) }).isEqualTo(onGrass)
+        }
+    }
+
+    @ParameterizedTest
     @EnumSource(KongiMood::class)
     fun of_laterStage_standsTaller(mood: KongiMood) {
         val tops = KongiStage.entries.map { stage ->

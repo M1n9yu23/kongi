@@ -101,20 +101,24 @@ internal object KongiFrames {
     fun idle(mood: KongiMood): FrameAnimation =
         if (mood == KongiMood.Asleep) AsleepIdle else AwakeIdle
 
-    /** Returns the [COUNT] frames of Kongi at [stage] and in [mood], in index order. */
-    fun of(stage: KongiStage, mood: KongiMood): List<PixelGrid> {
+    /**
+     * Returns the [COUNT] frames of Kongi at [stage] and in [mood], in index order. Without
+     * [onGrass] they are as wide but shorter: their last row is the one Kongi sits on.
+     */
+    fun of(stage: KongiStage, mood: KongiMood, onGrass: Boolean = true): List<PixelGrid> {
+        val seat = if (onGrass) Seat.Grass else Seat.Bare
         val art = artOf(stage)
         val face = faceOf(mood)
         val leafFalling =
             Placement(Leaf, x = -FrameTokens.LEAF_DRIFT, shift = FrameTokens.LEAF_FALL)
         return listOf(
-            art.draw(Pose.Rest, face, idleEffects(mood, REST)),
-            art.draw(Pose.Breath, face, idleEffects(mood, BREATH)),
-            art.draw(Pose.Rest, face.copy(eyes = EyeShape.Closed), idleEffects(mood, ACCENT)),
-            art.draw(Pose.Rest, face, listOf(Placement(Leaf))),
-            art.draw(Pose.Rest, face, listOf(leafFalling)),
-            art.draw(Pose.Breath, Face(EyeShape.Squint, MouthMunch, cheeks = false)),
-            art.draw(Pose.Hop, Face(EyeShape.Squint, MouthGrin, cheeks = true)),
+            art.draw(seat, Pose.Rest, face, idleEffects(mood, REST)),
+            art.draw(seat, Pose.Breath, face, idleEffects(mood, BREATH)),
+            art.draw(seat, Pose.Rest, face.copy(eyes = EyeShape.Closed), idleEffects(mood, ACCENT)),
+            art.draw(seat, Pose.Rest, face, listOf(Placement(Leaf))),
+            art.draw(seat, Pose.Rest, face, listOf(leafFalling)),
+            art.draw(seat, Pose.Breath, Face(EyeShape.Squint, MouthMunch, cheeks = false)),
+            art.draw(seat, Pose.Hop, Face(EyeShape.Squint, MouthGrin, cheeks = true)),
         )
     }
 
@@ -162,17 +166,24 @@ private enum class Pose(val breathing: Boolean, val lift: Int = 0, val shadow: L
     Hop(breathing = false, lift = FrameTokens.HOP_HEIGHT, shadow = HopShadow),
 }
 
+/** What Kongi sits on, and how many rows of the canvas that leaves in the picture. */
+private enum class Seat(val rows: Int) {
+    Grass(rows = KongiArt.CANVAS_HEIGHT),
+    Bare(rows = KongiArt.Grass.top + 1),
+}
+
 private data class Face(val eyes: EyeShape, val mouth: PixelGrid, val cheeks: Boolean)
 
 /** [effect] moved [x] columns to the right and [shift] rows lower than its own place. */
 private class Placement(val effect: Effect, val x: Int = 0, val shift: Int = 0)
 
 /**
- * Kongi on the grass in [pose] with [face], and [effects] placed from the top of its head. The
+ * Kongi on [seat] in [pose] with [face], and [effects] placed from the top of its head. The
  * face moves with the head: one row down while breathing out, and up with the whole body in a
  * hop. An effect that would start above the canvas starts at its top row instead.
  */
 private fun StageArt.draw(
+    seat: Seat,
     pose: Pose,
     face: Face,
     effects: List<Placement> = emptyList(),
@@ -180,7 +191,7 @@ private fun StageArt.draw(
     val body = if (pose.breathing) breath else rest
     val headTop = body.top - pose.lift
     val faceShift = (if (pose.breathing) FrameTokens.BREATH_SINK else 0) - pose.lift
-    var grid = PixelGrid.blank(KongiArt.CANVAS_WIDTH, KongiArt.CANVAS_HEIGHT)
+    var grid = PixelGrid.blank(KongiArt.CANVAS_WIDTH, seat.rows)
         .overlay(body.grid, y = headTop)
         .overlay(eyes[face.eyes], y = eyeRow + faceShift)
         .overlay(face.mouth, y = noseRow + faceShift)
@@ -189,8 +200,10 @@ private fun StageArt.draw(
         val top = headTop + placement.effect.fromHeadTop + placement.shift
         grid = grid.overlay(placement.effect.grid, x = placement.x, y = top.coerceAtLeast(0))
     }
-    grid = grid.overlay(Grass.grid, y = Grass.top)
-    pose.shadow?.let { grid = grid.overlay(it.grid, y = it.top) }
+    if (seat == Seat.Grass) {
+        grid = grid.overlay(Grass.grid, y = Grass.top)
+        pose.shadow?.let { grid = grid.overlay(it.grid, y = it.top) }
+    }
     return grid
 }
 
