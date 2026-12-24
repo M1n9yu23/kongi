@@ -27,8 +27,8 @@ import javax.inject.Inject
 /**
  * Emits Kongi's growth: its bamboo leaves, its stage and its journal.
  *
- * It re-emits when a habit day becomes filled or unfilled, from the phone or the watch, and when
- * a milestone is recorded. The stage never goes down; see [KongiGrowth].
+ * It re-emits when a habit earns a leaf, from the phone or the watch, and when a milestone is
+ * recorded. The stage never goes down; see [KongiGrowth].
  */
 class ObserveKongiGrowthUseCase @Inject constructor(
     private val habitRepository: HabitRepository,
@@ -36,7 +36,7 @@ class ObserveKongiGrowthUseCase @Inject constructor(
 ) {
 
     operator fun invoke(): Flow<KongiGrowth> = combine(
-        habitRepository.observeFilledCheckInCount(),
+        habitRepository.observeEarnedLeafCount(),
         petRepository.observeMilestones(),
     ) { bambooLeaves, milestones ->
         KongiGrowth.of(bambooLeaves, milestones)

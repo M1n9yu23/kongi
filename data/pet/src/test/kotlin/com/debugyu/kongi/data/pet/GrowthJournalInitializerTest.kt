@@ -93,7 +93,7 @@ internal class GrowthJournalInitializerTest {
     @Test
     fun initialize_readFails_stopsWithoutCrashing() = runTest {
         val habits = object : HabitRepository by FakeHabitRepository() {
-            override fun observeFilledCheckInCount(): Flow<Int> =
+            override fun observeEarnedLeafCount(): Flow<Int> =
                 flow { throw IllegalStateException("habit.db could not be opened") }
         }
 

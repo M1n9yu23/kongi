@@ -18,12 +18,14 @@ package com.debugyu.kongi.data.habit.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import com.debugyu.kongi.data.habit.entity.CheckInEntity
 import com.debugyu.kongi.data.habit.entity.HabitEntity
+import com.debugyu.kongi.data.habit.entity.LeafEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.LocalDate
@@ -59,9 +61,9 @@ internal interface HabitDao {
     @Query("SELECT * FROM check_ins WHERE habit_id = :habitId AND count > 0 ORDER BY date")
     fun observeCheckIns(habitId: Long): Flow<List<CheckInEntity>>
 
-    /** Emits how many days, over every habit, reached the target recorded with them. */
-    @Query("SELECT COUNT(*) FROM check_ins WHERE count >= target")
-    fun observeFilledCheckInCount(): Flow<Int>
+    /** Emits how many leaves were ever earned, those of deleted habits included. */
+    @Query("SELECT COUNT(*) FROM leaves")
+    fun observeLeafCount(): Flow<Int>
 
     @Query("SELECT * FROM habits WHERE id = :id AND deleted = 0")
     suspend fun getHabit(id: Long): HabitEntity?
@@ -77,8 +79,9 @@ internal interface HabitDao {
     suspend fun updateHabit(habit: HabitEntity)
 
     /**
-     * Deletes the habit's check-ins and turns the habit into a deletion mark that only the sync
-     * reads, without its name. Returns whether there was a habit to delete.
+     * Deletes the habit's check-ins, but not the leaves they earned, and turns the habit into a
+     * deletion mark that only the sync reads, without its name. Returns whether there was a habit
+     * to delete.
      */
     @Transaction
     suspend fun markHabitDeleted(id: Long, at: Instant): Boolean {
@@ -99,6 +102,10 @@ internal interface HabitDao {
     @Upsert
     suspend fun upsertCheckIn(checkIn: CheckInEntity)
 
+    /** Records the leaf, unless the habit already earned one on that date. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLeafIfAbsent(leaf: LeafEntity)
+
     /** Every habit's row id, deletion marks included. */
     @Query("SELECT id FROM habits")
     suspend fun getAllHabitIds(): List<Long>
@@ -111,6 +118,7 @@ internal interface HabitDao {
     suspend fun deleteAll() {
         deleteAllCheckIns()
         deleteAllHabits()
+        deleteAllLeaves()
         deleteAllSyncStates()
     }
 
@@ -119,6 +127,9 @@ internal interface HabitDao {
 
     @Query("DELETE FROM habits")
     suspend fun deleteAllHabits()
+
+    @Query("DELETE FROM leaves")
+    suspend fun deleteAllLeaves()
 
     @Query("DELETE FROM sync_state")
     suspend fun deleteAllSyncStates()

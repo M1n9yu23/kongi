@@ -42,7 +42,7 @@ class RecordGrowthMilestonesUseCase @Inject constructor(
 ) {
 
     suspend operator fun invoke() {
-        habitRepository.observeFilledCheckInCount()
+        habitRepository.observeEarnedLeafCount()
             .map { KongiStage.forBambooLeaves(it) }
             .distinctUntilChanged()
             .collect { stage ->

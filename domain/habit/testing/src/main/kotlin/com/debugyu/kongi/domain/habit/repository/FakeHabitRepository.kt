@@ -26,6 +26,7 @@ import com.debugyu.kongi.domain.habit.model.HabitDraft
 import com.debugyu.kongi.domain.habit.model.HabitId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -34,7 +35,8 @@ import java.time.LocalDate
 /**
  * An in-memory [HabitRepository] that follows the real contract, for tests.
  *
- * [habits] and [checkIns] can be read and replaced directly to arrange a scene. Set
+ * [habits] and [checkIns] can be read and replaced directly to arrange a scene; every filled day
+ * in [checkIns] counts as having earned its leaf. Set
  * [writeFailure] to make every write fail with that error without changing anything, the way a
  * full disk would.
  */
@@ -52,6 +54,9 @@ class FakeHabitRepository(
     /** When not null, every write fails with this error and stores nothing. */
     var writeFailure: DataError.Local? = null
 
+    /** The habit and date of every day known to have earned a leaf before the last write. */
+    private val daysWithLeaves = MutableStateFlow(emptySet<Pair<HabitId, LocalDate>>())
+
     private var nextId = (initialHabits.maxOfOrNull { it.id.value } ?: 0L) + 1
 
     override fun observeHabits(): Flow<List<Habit>> = habits
@@ -65,8 +70,9 @@ class FakeHabitRepository(
     override fun observeCheckIns(habitId: HabitId): Flow<List<CheckIn>> =
         checkIns.map { list -> list.filter { it.habitId == habitId }.sortedBy { it.date } }
 
-    override fun observeFilledCheckInCount(): Flow<Int> =
-        checkIns.map { list -> list.count { it.isFilled } }.distinctUntilChanged()
+    override fun observeEarnedLeafCount(): Flow<Int> =
+        combine(checkIns, daysWithLeaves) { list, earlier -> (list.filledDays() + earlier).size }
+            .distinctUntilChanged()
 
     override suspend fun addHabit(
         draft: HabitDraft,
@@ -99,6 +105,7 @@ class FakeHabitRepository(
             reminderTimes = draft.reminderTimes,
         )
     }.onSuccess { updated ->
+        keepLeaves()
         checkIns.update { list ->
             list.map { day ->
                 val isToday = day.habitId == id && day.date == today
@@ -119,6 +126,7 @@ class FakeHabitRepository(
     ): Outcome<Habit, DataError.Local> = replace(id) { it.copy(archived = archived) }
 
     override suspend fun deleteHabit(id: HabitId): EmptyOutcome<DataError.Local> = write {
+        keepLeaves()
         habits.update { list -> list.filterNot { it.id == id } }
         checkIns.update { list -> list.filterNot { it.habitId == id } }
         Outcome.Success(Unit)
@@ -137,6 +145,14 @@ class FakeHabitRepository(
     ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date) { habit, current ->
         habit.countAfterUndo(current)
     }
+
+    /** Remembers the leaves of the days filled now, before a write that may change those days. */
+    private fun keepLeaves() {
+        daysWithLeaves.update { it + checkIns.value.filledDays() }
+    }
+
+    private fun List<CheckIn>.filledDays(): Set<Pair<HabitId, LocalDate>> =
+        filter { it.isFilled }.mapTo(mutableSetOf()) { it.habitId to it.date }
 
     private inline fun <T> write(
         block: () -> Outcome<T, DataError.Local>,
@@ -162,6 +178,7 @@ class FakeHabitRepository(
             ?: return@write Outcome.Failure(DataError.Local.NOT_FOUND)
         val current = checkIns.value.find { it.habitId == habitId && it.date == date }?.count ?: 0
         val day = CheckIn(habitId, date, newCount(habit, current), habit.dailyTarget)
+        keepLeaves()
         checkIns.update { list ->
             val others = list.filterNot { it.habitId == habitId && it.date == date }
             if (day.count == 0) others else others + day

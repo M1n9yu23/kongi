@@ -24,6 +24,7 @@ import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.data.habit.HabitDatabase
 import com.debugyu.kongi.data.habit.dao.HabitSyncDao
 import com.debugyu.kongi.data.habit.entity.HabitEntity
+import com.debugyu.kongi.data.habit.mapper.earnedLeaf
 import com.debugyu.kongi.data.habit.mapper.toHabit
 import com.debugyu.kongi.data.habit.nowInMillis
 import com.debugyu.kongi.domain.account.CloudBackupParticipant
@@ -270,7 +271,9 @@ internal class HabitCloudSync @Inject constructor(
 
             Newer.NEITHER -> stored?.takeUnless { it.deleted }?.id
         }
-        if (habitId != null) document.days.forEach { mergeDay(habitId, it, changes) }
+        if (habitId != null) {
+            document.days.forEach { mergeDay(habitId, document.syncId, it, changes) }
+        }
     }
 
     /** Stores the backup's version of the habit; returns its row id, or null once it is gone. */
@@ -300,9 +303,19 @@ internal class HabitCloudSync @Inject constructor(
         return entity.id
     }
 
-    private suspend fun mergeDay(habitId: Long, day: DayRecord, changes: MergeChanges) {
+    private suspend fun mergeDay(
+        habitId: Long,
+        habitSyncId: String,
+        day: DayRecord,
+        changes: MergeChanges,
+    ) {
         val stored = dao.getCheckIn(habitId, day.date)
-        when (newerOf(stored?.updatedAt, day.updatedAt)) {
+        val newer = newerOf(stored?.updatedAt, day.updatedAt)
+        // A day another device filled earned its leaf there, even if this device undid it since.
+        if (newer != Newer.NEITHER) {
+            day.toEntity(habitId).earnedLeaf(habitSyncId)?.let { dao.insertLeafIfAbsent(it) }
+        }
+        when (newer) {
             // An undone day the device already forgot, such as its own undo coming back, is no
             // change.
             Newer.BACKUP -> when {

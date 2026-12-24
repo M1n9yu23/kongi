@@ -270,6 +270,38 @@ internal class HabitCloudSyncTest {
     }
 
     @Test
+    fun filledDayFromTheBackup_earnsItsLeafAndKeepsItOnceUndoneOrDeleted() = runBlocking<Unit> {
+        signInAndCatchUp(document(record(), days = listOf(DAY)))
+        await(repository.observeEarnedLeafCount()) { it == 1 }
+        val undone = DAY.copy(count = 0, updatedAt = LATER)
+
+        backup.emit(snapshot(document(record(), days = listOf(undone))))
+        await(repository.observeCheckIns(TODAY, TODAY)) { it.isEmpty() }
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
+
+        backup.emit(snapshot(deletionMark("backup-habit", at = LATER)))
+        await(repository.observeHabits()) { it.isEmpty() }
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
+    }
+
+    @Test
+    fun dayFilledOnBothDevices_earnsOneLeaf() = runBlocking<Unit> {
+        val habit = sendOneHabit()
+        repository.checkIn(habit.id, TODAY)
+        awaitUploads(2)
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+        val theirs = DayRecord(TODAY, count = 1, target = 1, updatedAt = LATER)
+        val yesterday = theirs.copy(date = TODAY.minusDays(1))
+
+        backup.emit(
+            snapshot(document(record(), syncIdOf(habit), NOW, days = listOf(theirs, yesterday))),
+        )
+
+        await(repository.observeCheckIns(habit.id)) { it.size == 2 }
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(2)
+    }
+
+    @Test
     fun failedUpload_staysPendingAndIsSentAgain() = runBlocking<Unit> {
         backup.uploadFailure = IllegalStateException("offline")
         repository.addHabit(draft(), TODAY)
@@ -436,7 +468,7 @@ internal class HabitCloudSyncTest {
             .clearUserData()
 
         assertThat(outcome).isEqualTo(Outcome.Success(Unit))
-        for (table in listOf("habits", "check_ins", "sync_state")) {
+        for (table in listOf("habits", "check_ins", "leaves", "sync_state")) {
             assertThat(rowCount(table), table).isEqualTo(0)
         }
         assertThat(reminders.scheduled).isEmpty()

@@ -21,7 +21,6 @@ import java.time.LocalDate
 /**
  * One line of Kongi's growth journal: the local date Kongi first reached [stage].
  *
- * The date is the device's date when the stage was first recorded and never changes afterwards,
- * even if Kongi falls below the stage's bamboo leaves and climbs back.
+ * The date is the device's date when the stage was first recorded and never changes afterwards.
  */
 data class GrowthMilestone(val stage: KongiStage, val reachedOn: LocalDate)

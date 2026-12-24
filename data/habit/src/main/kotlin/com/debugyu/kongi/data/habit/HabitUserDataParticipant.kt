@@ -29,8 +29,8 @@ import timber.log.Timber
 import javax.inject.Inject
 
 /**
- * Deletes the habits, their days and the sync's own state from `habit.db`, then cancels each
- * habit's reminder and takes down its notification.
+ * Deletes the habits, their days, the leaves they earned and the sync's own state from
+ * `habit.db`, then cancels each habit's reminder and takes down its notification.
  *
  * It waits for the sync to stop first, so a merge cannot put a habit back. The rows go before the
  * reminders: an alarm that rings in between finds no habit and does nothing.

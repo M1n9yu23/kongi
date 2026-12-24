@@ -48,11 +48,13 @@ interface HabitRepository {
     fun observeCheckIns(habitId: HabitId): Flow<List<CheckIn>>
 
     /**
-     * Emits how many stored check-ins reached their target ([CheckIn.isFilled]), over every
-     * habit and date. Each is one bamboo leaf for Kongi. It goes down when a check-in is taken
-     * back below its target or a habit is deleted with its history.
+     * Emits the bamboo leaves the user has earned so far. A habit earns one leaf for each date it
+     * is filled on ([CheckIn.isFilled]), the first time it is.
+     *
+     * It never goes down: undoing the day, filling it again or deleting the habit neither takes
+     * the leaf back nor earns another.
      */
-    fun observeFilledCheckInCount(): Flow<Int>
+    fun observeEarnedLeafCount(): Flow<Int>
 
     /** Stores a new, unarchived habit created on [createdOn] and returns it with its new id. */
     suspend fun addHabit(draft: HabitDraft, createdOn: LocalDate): Outcome<Habit, DataError.Local>
@@ -63,7 +65,7 @@ interface HabitRepository {
      *
      * When the daily target changes and the habit has a check-in on [today], that day is
      * recorded again with the new target, so the today list, which judges by the current target,
-     * and the filled-day count agree on it. Its count is kept, except that a count above a lowered
+     * and the history agree on it. Its count is kept, except that a count above a lowered
      * target falls to the target, so no screen shows more completions than the day asks for.
      * Earlier days keep the target they were recorded with.
      *
@@ -83,8 +85,8 @@ interface HabitRepository {
     suspend fun setArchived(id: HabitId, archived: Boolean): Outcome<Habit, DataError.Local>
 
     /**
-     * Deletes the habit with [id] together with all of its check-ins. Deleting a habit that is
-     * already gone succeeds.
+     * Deletes the habit with [id] together with all of its check-ins. The leaves they earned stay.
+     * Deleting a habit that is already gone succeeds.
      */
     suspend fun deleteHabit(id: HabitId): EmptyOutcome<DataError.Local>
 

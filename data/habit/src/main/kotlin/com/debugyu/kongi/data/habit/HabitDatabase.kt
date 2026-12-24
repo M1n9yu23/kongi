@@ -23,6 +23,7 @@ import com.debugyu.kongi.data.habit.dao.HabitDao
 import com.debugyu.kongi.data.habit.dao.HabitSyncDao
 import com.debugyu.kongi.data.habit.entity.CheckInEntity
 import com.debugyu.kongi.data.habit.entity.HabitEntity
+import com.debugyu.kongi.data.habit.entity.LeafEntity
 import com.debugyu.kongi.data.habit.entity.SyncStateEntity
 
 /**
@@ -30,11 +31,17 @@ import com.debugyu.kongi.data.habit.entity.SyncStateEntity
  *
  * Its schema is exported to `data/habit/schemas/` and committed, so a later version can declare
  * an auto-migration from this one. Version 2 added the cloud backup's columns ([MIGRATION_1_2]),
- * version 3 the time each habit was made ([MIGRATION_2_3]).
+ * version 3 the time each habit was made ([MIGRATION_2_3]), version 4 the leaves the habits
+ * earned ([MIGRATION_3_4]).
  */
 @Database(
-    entities = [HabitEntity::class, CheckInEntity::class, SyncStateEntity::class],
-    version = 3,
+    entities = [
+        HabitEntity::class,
+        CheckInEntity::class,
+        LeafEntity::class,
+        SyncStateEntity::class,
+    ],
+    version = 4,
 )
 @TypeConverters(HabitTypeConverters::class)
 internal abstract class HabitDatabase : RoomDatabase() {

@@ -389,41 +389,62 @@ internal class RoomHabitRepositoryTest {
     }
 
     @Test
-    fun observeFilledCheckInCount_partialFilledAndLoweredTarget_countsDaysAtTheirTarget() =
-        runTest {
-            val single = repository.addHabit(draft(dailyTarget = 1), TODAY).requireValue()
-            val double = repository.addHabit(draft(dailyTarget = 2), TODAY).requireValue()
-            repository.checkIn(single.id, TODAY)
-            // One of two completions on each day: not filled.
-            repository.checkIn(double.id, TODAY.minusDays(1))
-            repository.checkIn(double.id, TODAY)
+    fun earnedLeaves_partialFilledAndLoweredTarget_countsDaysAtTheirTarget() = runTest {
+        val single = repository.addHabit(draft(dailyTarget = 1), TODAY).requireValue()
+        val double = repository.addHabit(draft(dailyTarget = 2), TODAY).requireValue()
+        repository.checkIn(single.id, TODAY)
+        // One of two completions on each day: not filled.
+        repository.checkIn(double.id, TODAY.minusDays(1))
+        repository.checkIn(double.id, TODAY)
 
-            assertThat(repository.observeFilledCheckInCount().first()).isEqualTo(1)
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
 
-            // Lowering the target fills today, which takes the new target, but no past day.
-            repository.updateHabit(double.id, draft(dailyTarget = 1), TODAY)
-            assertThat(repository.observeFilledCheckInCount().first()).isEqualTo(2)
-        }
+        // Lowering the target fills today, which takes the new target, but no past day.
+        repository.updateHabit(double.id, draft(dailyTarget = 1), TODAY)
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(2)
+    }
 
     @Test
-    fun observeFilledCheckInCount_fillUndoAndDelete_reEmitsEachChange() = runTest {
+    fun earnedLeaves_filledUndoneAndFilledAgain_earnsOneLeafForTheDay() = runTest {
         val habit = repository.addHabit(draft(), TODAY).requireValue()
 
-        repository.observeFilledCheckInCount().test {
+        repository.observeEarnedLeafCount().test {
             assertThat(awaitItem()).isEqualTo(0)
 
             repository.checkIn(habit.id, TODAY)
             assertThat(awaitItem()).isEqualTo(1)
 
+            repeat(3) {
+                repository.undoCheckIn(habit.id, TODAY)
+                repository.checkIn(habit.id, TODAY)
+            }
             repository.checkIn(habit.id, TODAY.minusDays(1))
             assertThat(awaitItem()).isEqualTo(2)
-
-            repository.undoCheckIn(habit.id, TODAY)
-            assertThat(awaitItem()).isEqualTo(1)
-
-            repository.deleteHabit(habit.id)
-            assertThat(awaitItem()).isEqualTo(0)
         }
+    }
+
+    @Test
+    fun earnedLeaves_targetRaisedAfterTheDayWasFilled_earnsNoSecondLeaf() = runTest {
+        val habit = repository.addHabit(draft(dailyTarget = 1), TODAY).requireValue()
+        repository.checkIn(habit.id, TODAY)
+
+        repository.updateHabit(habit.id, draft(dailyTarget = 2), TODAY)
+        repository.checkIn(habit.id, TODAY)
+
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
+    }
+
+    @Test
+    fun earnedLeaves_dayUndoneAndHabitDeleted_stay() = runTest {
+        val habit = repository.addHabit(draft(), TODAY).requireValue()
+        repository.checkIn(habit.id, TODAY)
+        repository.checkIn(habit.id, TODAY.minusDays(1))
+
+        repository.undoCheckIn(habit.id, TODAY)
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(2)
+
+        repository.deleteHabit(habit.id)
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(2)
     }
 
     @Test

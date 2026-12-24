@@ -17,6 +17,7 @@
 package com.debugyu.kongi.data.habit.mapper
 
 import com.debugyu.kongi.data.habit.entity.CheckInEntity
+import com.debugyu.kongi.data.habit.entity.LeafEntity
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.HabitId
 import java.time.Instant
@@ -37,3 +38,7 @@ internal fun CheckIn.toEntity(updatedAt: Instant): CheckInEntity = CheckInEntity
     target = target,
     updatedAt = updatedAt,
 )
+
+/** The leaf [this] day earns the habit with [habitSyncId], or null when the day is not filled. */
+internal fun CheckInEntity.earnedLeaf(habitSyncId: String): LeafEntity? =
+    if (toCheckIn().isFilled) LeafEntity(habitSyncId, date) else null

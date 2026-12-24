@@ -20,10 +20,11 @@ package com.debugyu.kongi.domain.pet.model
  * How far Kongi has grown and how far it is from the next stage.
  *
  * [stage] is the higher of the stage [bambooLeaves] reach and the highest stage in [milestones].
- * Bamboo leaves can go down, when the user takes back a check-in or deletes a habit, but a stage
- * once reached stays: that is the promise that Kongi never shrinks.
+ * Earned leaves never go down, but a device can know fewer than it once did, after restoring a
+ * backup that lacks the habits deleted since. The journal keeps the promise that Kongi never
+ * shrinks.
  *
- * @property bambooLeaves the filled habit days still stored, one leaf each.
+ * @property bambooLeaves every leaf earned so far, spent on the house or not.
  * @property milestones the stages reached so far, in stage order; [KongiStage.Newborn] is not among
  *   them, since Kongi starts there.
  */
@@ -41,7 +42,7 @@ data class KongiGrowth(
         get() = nextStage?.let { (it.requiredBambooLeaves - bambooLeaves).coerceAtLeast(0) }
 
     companion object {
-        /** Combines the stored [bambooLeaves] with the recorded [milestones] into Kongi's growth. */
+        /** Combines the earned [bambooLeaves] with the recorded [milestones] into Kongi's growth. */
         fun of(bambooLeaves: Int, milestones: List<GrowthMilestone>): KongiGrowth {
             val reached = milestones.maxOfOrNull { it.stage } ?: KongiStage.Newborn
             return KongiGrowth(

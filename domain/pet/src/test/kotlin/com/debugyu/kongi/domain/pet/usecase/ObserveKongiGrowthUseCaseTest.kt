@@ -28,6 +28,7 @@ import com.debugyu.kongi.domain.pet.model.TODAY
 import com.debugyu.kongi.domain.pet.model.day
 import com.debugyu.kongi.domain.pet.model.habit
 import com.debugyu.kongi.domain.pet.repository.FakePetRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
@@ -64,37 +65,29 @@ internal class ObserveKongiGrowthUseCaseTest {
     }
 
     @Test
-    fun invoke_undoBelowRecordedStage_keepsStageWhileLeavesFall() = runTest {
+    fun invoke_dayUndoneAndHabitDeleted_keepsLeavesAndStage() = runTest {
         habits.checkIn(stored.id, TODAY)
-        pets.milestones.value = listOf(GrowthMilestone(KongiStage.Baby, TODAY))
 
         observeGrowth().test {
-            assertThat(awaitItem().bambooLeaves).isEqualTo(7)
+            val grown = awaitItem()
+            assertThat(grown.bambooLeaves).isEqualTo(7)
+            assertThat(grown.stage).isEqualTo(KongiStage.Baby)
 
             habits.undoCheckIn(stored.id, TODAY)
+            habits.checkIn(stored.id, TODAY)
+            habits.deleteHabit(stored.id)
 
-            val afterUndo = awaitItem()
-            assertThat(afterUndo.bambooLeaves).isEqualTo(6)
-            assertThat(afterUndo.stage).isEqualTo(KongiStage.Baby)
+            expectNoEvents()
         }
     }
 
     @Test
-    fun invoke_habitDeletedWithHistory_keepsRecordedStage() = runTest {
-        pets.milestones.value = listOf(GrowthMilestone(KongiStage.Baby, TODAY))
+    fun invoke_fewerLeavesThanTheJournalSays_keepsRecordedStage() = runTest {
+        val journal = listOf(GrowthMilestone(KongiStage.Baby, TODAY))
+        pets.milestones.value = journal
 
-        observeGrowth().test {
-            awaitItem()
-
-            habits.deleteHabit(stored.id)
-
-            assertThat(awaitItem()).isEqualTo(
-                KongiGrowth(
-                    bambooLeaves = 0,
-                    stage = KongiStage.Baby,
-                    milestones = listOf(GrowthMilestone(KongiStage.Baby, TODAY)),
-                ),
-            )
-        }
+        assertThat(observeGrowth().first()).isEqualTo(
+            KongiGrowth(bambooLeaves = 6, stage = KongiStage.Baby, milestones = journal),
+        )
     }
 }

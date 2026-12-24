@@ -20,13 +20,13 @@ package com.debugyu.kongi.domain.pet.model
  * How far Kongi, a panda, has grown, in order.
  *
  * A stage is reached once the bamboo leaves fed to Kongi reach [requiredBambooLeaves], and it is
- * never lost again: Kongi keeps the highest stage it has reached even if leaves are later taken
- * away by an undo or a deleted habit (see [KongiGrowth]).
+ * never lost again: earned leaves are not taken back, and spending them on the house does not
+ * count against them (see [KongiGrowth]).
  *
  * The thresholds are part of the app, never fetched remotely, so a user's stage cannot change
  * under them.
  *
- * @property requiredBambooLeaves the bamboo leaves, counted over the whole history, that reach
+ * @property requiredBambooLeaves the bamboo leaves, counted from the very first one, that reach
  *   this stage.
  */
 enum class KongiStage(val requiredBambooLeaves: Int) {

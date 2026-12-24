@@ -27,8 +27,7 @@ import java.time.LocalDate
 /**
  * Owns what is stored about Kongi itself: its name and adoption date, and its growth journal.
  *
- * Kongi's bamboo leaves are not stored here. They are the filled check-ins the habit domain keeps,
- * so they can never disagree with the user's history.
+ * Kongi's bamboo leaves are not stored here. The habit domain keeps them, since a habit earns them.
  *
  * The device's database is the source of truth: every write lands there before the call returns,
  * and every flow re-emits after a write that changes what it shows.

@@ -20,11 +20,13 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
 import com.debugyu.kongi.data.habit.entity.CheckInEntity
 import com.debugyu.kongi.data.habit.entity.HabitEntity
+import com.debugyu.kongi.data.habit.entity.LeafEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.LocalDate
@@ -75,6 +77,10 @@ internal interface HabitSyncDao {
 
     @Upsert
     suspend fun upsertCheckIn(checkIn: CheckInEntity)
+
+    /** Records the leaf, unless the habit already earned one on that date. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLeafIfAbsent(leaf: LeafEntity)
 
     @Query("DELETE FROM check_ins WHERE habit_id = :habitId AND date = :date")
     suspend fun deleteCheckIn(habitId: Long, date: LocalDate)

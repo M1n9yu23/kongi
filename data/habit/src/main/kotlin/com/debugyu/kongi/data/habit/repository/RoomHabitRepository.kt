@@ -25,6 +25,9 @@ import com.debugyu.kongi.core.domain.Outcome
 import com.debugyu.kongi.data.habit.HabitDatabase
 import com.debugyu.kongi.data.habit.changeTimeAfter
 import com.debugyu.kongi.data.habit.dao.HabitDao
+import com.debugyu.kongi.data.habit.entity.CheckInEntity
+import com.debugyu.kongi.data.habit.entity.HabitEntity
+import com.debugyu.kongi.data.habit.mapper.earnedLeaf
 import com.debugyu.kongi.data.habit.mapper.toCheckIn
 import com.debugyu.kongi.data.habit.mapper.toEntity
 import com.debugyu.kongi.data.habit.mapper.toHabit
@@ -75,8 +78,7 @@ internal class RoomHabitRepository @Inject constructor(
             rows.map { it.toCheckIn() }
         }.distinctUntilChanged()
 
-    override fun observeFilledCheckInCount(): Flow<Int> =
-        dao.observeFilledCheckInCount().distinctUntilChanged()
+    override fun observeEarnedLeafCount(): Flow<Int> = dao.observeLeafCount().distinctUntilChanged()
 
     override suspend fun addHabit(
         draft: HabitDraft,
@@ -93,7 +95,7 @@ internal class RoomHabitRepository @Inject constructor(
         today: LocalDate,
     ): Outcome<Habit, DataError.Local> = replace(
         id,
-        afterWrite = { updated -> retargetDay(updated.id.value, today, updated.dailyTarget) },
+        afterWrite = { updated -> retargetDay(updated, today) },
     ) {
         it.copy(
             name = draft.name,
@@ -134,36 +136,44 @@ internal class RoomHabitRepository @Inject constructor(
     }
 
     /**
-     * Reads the habit, applies [transform], writes it back and runs [afterWrite] on the result,
-     * all in one transaction.
+     * Reads the habit, applies [transform], writes it back and runs [afterWrite] on the row
+     * written, all in one transaction.
      */
     private suspend fun replace(
         id: HabitId,
-        afterWrite: suspend (Habit) -> Unit = {},
+        afterWrite: suspend (HabitEntity) -> Unit = {},
         transform: (Habit) -> Habit,
     ): Outcome<Habit, DataError.Local> = storageCall(SUBJECT) {
         database.writeTransaction {
             val stored = dao.getHabit(id.value)
                 ?: return@writeTransaction Outcome.Failure(DataError.Local.NOT_FOUND)
             val updated = transform(stored.toHabit())
-            dao.updateHabit(
-                updated.toEntity(stored, updatedAt = clock.changeTimeAfter(stored.updatedAt)),
-            )
-            afterWrite(updated)
+            val row = updated.toEntity(stored, updatedAt = clock.changeTimeAfter(stored.updatedAt))
+            dao.updateHabit(row)
+            afterWrite(row)
             Outcome.Success(updated)
         }
     }
 
     /**
-     * Records the day [date] of the habit [habitId] again with [target], keeping its count up to
-     * [target] and marking it for the backup. A day without a row, or already at [target], is
-     * left alone.
+     * Records the day [date] of [habit] again with the habit's target, keeping its count up to it
+     * and marking it for the backup. A day without a row, or already at that target, is left
+     * alone.
      */
-    private suspend fun retargetDay(habitId: Long, date: LocalDate, target: Int) {
-        val stored = dao.getCheckIn(habitId, date) ?: return
-        if (stored.target == target) return
-        val day = stored.toCheckIn().retargeted(target)
-        dao.upsertCheckIn(day.toEntity(clock.changeTimeAfter(stored.updatedAt)))
+    private suspend fun retargetDay(habit: HabitEntity, date: LocalDate) {
+        val stored = dao.getCheckIn(habit.id, date) ?: return
+        if (stored.target == habit.dailyTarget) return
+        storeDay(habit, stored.toCheckIn().retargeted(habit.dailyTarget), previous = stored)
+    }
+
+    /**
+     * Stores [day] over [previous] together with the leaf it earns if it is filled. The caller's
+     * transaction holds both, so a filled day never goes without its leaf.
+     */
+    private suspend fun storeDay(habit: HabitEntity, day: CheckIn, previous: CheckInEntity?) {
+        val row = day.toEntity(clock.changeTimeAfter(previous?.updatedAt))
+        dao.upsertCheckIn(row)
+        row.earnedLeaf(habit.syncId)?.let { dao.insertLeafIfAbsent(it) }
     }
 
     /**
@@ -178,15 +188,13 @@ internal class RoomHabitRepository @Inject constructor(
         newCount: (Habit, Int) -> Int,
     ): Outcome<CheckIn, DataError.Local> = storageCall(SUBJECT) {
         database.writeTransaction {
-            val habit = dao.getHabit(habitId.value)?.toHabit()
+            val row = dao.getHabit(habitId.value)
                 ?: return@writeTransaction Outcome.Failure(DataError.Local.NOT_FOUND)
             val stored = dao.getCheckIn(habitId.value, date)
+            val habit = row.toHabit()
             val current = stored?.count ?: 0
             val day = CheckIn(habitId, date, newCount(habit, current), habit.dailyTarget)
-            if (stored != null || day.count > 0) {
-                val updatedAt = clock.changeTimeAfter(stored?.updatedAt)
-                dao.upsertCheckIn(day.toEntity(updatedAt))
-            }
+            if (stored != null || day.count > 0) storeDay(row, day, previous = stored)
             Outcome.Success(day)
         }
     }

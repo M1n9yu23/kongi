@@ -105,6 +105,39 @@ internal class HabitMigrationTest {
             }
     }
 
+    @Test
+    fun migrate3To4_givesEachDayFilledSoFarItsLeaf() {
+        helper.createDatabase(NAME, 3).use { db ->
+            db.execSQL(
+                "INSERT INTO habits (id, name, icon, schedule_days, daily_target, reminder_time, " +
+                    "archived, created_on, created_at, sync_id, updated_at, pending, deleted) " +
+                    "VALUES " +
+                    "(1, 'Read', 'BOOK', NULL, 1, NULL, 0, '2026-12-01', 0, 'read', 0, 0, 0), " +
+                    "(2, 'Walk', 'WALK', NULL, 2, NULL, 1, '2026-12-01', 0, 'walk', 0, 0, 0), " +
+                    "(3, '', 'WALK', NULL, 2, NULL, 0, '2026-12-01', 0, 'gone', 0, 1, 1)",
+            )
+            // Filled, undone, half done, filled in an archived habit, and filled when the target
+            // was lower.
+            db.execSQL(
+                "INSERT INTO check_ins (habit_id, date, count, target, updated_at, pending) " +
+                    "VALUES (1, '2026-12-02', 1, 1, 0, 0), (1, '2026-12-03', 0, 1, 0, 1), " +
+                    "(2, '2026-12-02', 1, 2, 0, 0), (2, '2026-12-03', 2, 2, 0, 0), " +
+                    "(2, '2026-12-04', 1, 1, 0, 0)",
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(NAME, 4, true, MIGRATION_3_4)
+
+        val leaves = db.query("SELECT habit_sync_id, date FROM leaves ORDER BY 1, 2").use {
+            buildList { while (it.moveToNext()) add(it.getString(0) to it.getString(1)) }
+        }
+        assertThat(leaves).containsExactly(
+            "read" to "2026-12-02",
+            "walk" to "2026-12-03",
+            "walk" to "2026-12-04",
+        )
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
     }

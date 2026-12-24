@@ -64,5 +64,26 @@ internal val MIGRATION_2_3: Migration = object : Migration(2, 3) {
     }
 }
 
+/**
+ * Version 4 adds the `leaves` table and records a leaf for every day filled so far.
+ *
+ * Until then the leaves were counted from the filled days, so everyone keeps exactly the number
+ * they had. Written by hand because an auto-migration would leave the new table empty.
+ */
+internal val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS leaves (habit_sync_id TEXT NOT NULL, " +
+                "date TEXT NOT NULL, PRIMARY KEY(habit_sync_id, date))",
+        )
+        db.execSQL(
+            "INSERT INTO leaves (habit_sync_id, date) " +
+                "SELECT habits.sync_id, check_ins.date FROM check_ins " +
+                "JOIN habits ON habits.id = check_ins.habit_id " +
+                "WHERE check_ins.count >= check_ins.target",
+        )
+    }
+}
+
 /** The migration's own time in epoch milliseconds, as SQLite computes it. */
 private const val NOW_MILLIS = "CAST(strftime('%s', 'now') AS INTEGER) * 1000"
