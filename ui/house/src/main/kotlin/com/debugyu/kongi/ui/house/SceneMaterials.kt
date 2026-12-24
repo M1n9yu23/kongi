@@ -37,10 +37,13 @@ import com.debugyu.kongi.core.pixelart.ScreenColors
  * - Rooms: `m` wall, `M` its pattern, `x` floorboards, `X` the gaps between them, `h` cloth and
  *   paper, `e` straw, `i` the dark inside of a shelf.
  * - Stone: `t` stone, `T` dark stone, `A` stepping stone.
- * - Water: `w` water, `W` deep water, `c` ripples, `F` ice, `N` foam and glints.
+ * - Water: `w` water, `W` deep water, `c` ripples, `F` ice, `N` foam, glints, raindrops and
+ *   steam.
  * - Snow: `E` snow, `C` its shade.
  * - Paint and light: `n` white, `a` its shade, `f` red, `r` dark red, `y` yellow, `u` flame,
- *   `p` pink, `L` lantern paper.
+ *   `p` pink, `L` lantern paper, `S` wall in the sun.
+ * - In the air: `F` fog and the top of a raindrop, `V` a shooting star and the middle of a firefly,
+ *   `R` the green light around it.
  * - `o` is the outline, and `.` lets what is behind show through.
  */
 @OptIn(InternalPaletteApi::class)
@@ -117,6 +120,9 @@ internal class SceneMaterials private constructor(private val colors: Map<Char, 
                 'u' to ScreenColors.Firefly,
                 'p' to Art.blush,
                 'L' to Art.fur,
+                'S' to SceneColors.SunWall,
+                'V' to Art.cream,
+                'R' to Art.leaf,
                 'o' to Art.ink,
             ),
         )
@@ -236,6 +242,77 @@ internal class SceneMaterials private constructor(private val colors: Map<Char, 
             'n' to Art.cream,
             'L' to ScreenColors.Firefly,
         )
+
+        /**
+         * What fog does to a colour: the dark ones go, and what is left is close to the sky. The
+         * colours it leaves alone are of things that never stand far enough away.
+         */
+        private val PaleFog = arrayOf(
+            '1' to SceneColors.SkyPale,
+            '2' to SceneColors.SkyPale,
+            '3' to SceneColors.SkyPale,
+            'v' to Art.fur,
+            'H' to SceneColors.Haze,
+            'J' to SceneColors.RainPale,
+            'l' to SceneColors.Haze,
+            'g' to SceneColors.RainPale,
+            'G' to SceneColors.Mist,
+            'q' to SceneColors.MossShade,
+            'Q' to SceneColors.Mist,
+            'd' to SceneColors.RainPale,
+            'D' to SceneColors.Stone,
+            't' to SceneColors.Haze,
+            'T' to SceneColors.RainPale,
+            'F' to Art.fur,
+            'E' to SceneColors.Haze,
+            'L' to Art.fur,
+            'o' to SceneColors.Rain,
+        )
+
+        /** Fog with the low sun in it. The sky keeps its colours. */
+        private val DuskFog = arrayOf(
+            'v' to SceneColors.Peach,
+            'H' to Art.blush,
+            'J' to SceneColors.Plum,
+            'l' to SceneColors.Petal,
+            'g' to SceneColors.Peach,
+            'G' to Art.blush,
+            'd' to Art.blush,
+            'D' to SceneColors.Plum,
+            't' to SceneColors.Peach,
+            'T' to Art.blush,
+            'o' to SceneColors.Plum,
+        )
+
+        /** Fog in the dark, which only lamps shine through. */
+        private val NightFog = arrayOf(
+            '1' to ScreenColors.NightDivider,
+            '2' to ScreenColors.NightDivider,
+            '3' to ScreenColors.NightDivider,
+            'v' to ScreenColors.Dusk,
+            'H' to SceneColors.NightMossShade,
+            'J' to SceneColors.NightMossShade,
+            'l' to SceneColors.NightMoss,
+            'g' to SceneColors.NightMoss,
+            'G' to SceneColors.NightMossShade,
+            'q' to SceneColors.NightMoss,
+            'Q' to SceneColors.NightMossShade,
+            'd' to SceneColors.NightMoss,
+            'D' to SceneColors.NightMossShade,
+            'o' to ScreenColors.NightSurface,
+        )
+
+        private val Foggy = SceneLight.entries.associateWith { light ->
+            val fog = when (light) {
+                SceneLight.Dusk -> DuskFog
+                SceneLight.Night -> NightFog
+                else -> PaleFog
+            }
+            of(light).with(*fog)
+        }
+
+        /** Returns the colours of everything in [light] that stands behind fog. */
+        fun inFog(light: SceneLight): SceneMaterials = Foggy.getValue(light)
 
         /** Returns the colours of everything in [light], away from any lantern. */
         fun of(light: SceneLight): SceneMaterials = when (light) {

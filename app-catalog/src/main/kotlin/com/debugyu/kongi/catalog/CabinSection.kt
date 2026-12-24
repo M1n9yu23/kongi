@@ -31,7 +31,9 @@ import androidx.compose.ui.res.stringResource
 import com.debugyu.kongi.core.designsystem.component.PixelSwitchRow
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 import com.debugyu.kongi.domain.pet.model.KongiMood
@@ -42,14 +44,15 @@ import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.pet.Kongi
 
 /**
- * The room inside Kongi's house with Kongi on its rug, and buttons to step through every light and
- * every view from the window.
+ * The room inside Kongi's house with Kongi on its rug, and buttons to step through every light,
+ * every view from the window and every effect.
  */
 @Composable
 internal fun CabinSection(modifier: Modifier = Modifier) {
     var light by rememberSaveable { mutableStateOf(SceneLight.Day) }
     var view by rememberSaveable { mutableStateOf(YardBackdrop.BambooGrove) }
-    var snowing by rememberSaveable { mutableStateOf(false) }
+    var effect by rememberSaveable { mutableStateOf<HouseEffect?>(null) }
+    var strength by rememberSaveable { mutableStateOf(EffectStrength.Normal) }
     var everyPiece by rememberSaveable { mutableStateOf(false) }
     val gap = AppTheme.spacing.itemGap
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -62,7 +65,11 @@ internal fun CabinSection(modifier: Modifier = Modifier) {
                 view = view,
                 furniture = if (everyPiece) CabinTokens.EveryPiece else Cabin.Default.furniture,
             ),
-            conditions = SceneConditions(light = light, snowing = snowing),
+            conditions = SceneConditions(
+                light = light,
+                effects = setOfNotNull(effect),
+                strength = strength,
+            ),
         ) {
             Kongi(
                 stage = KongiStage.Little,
@@ -83,12 +90,13 @@ internal fun CabinSection(modifier: Modifier = Modifier) {
                 light = SceneLight.entries.after(light)
             }
             NextButton(R.string.catalog_cabin_next_view) { view = YardBackdrop.entries.after(view) }
+            NextButton(R.string.catalog_scene_next_effect) {
+                effect = HouseEffect.entries.afterOrNone(effect)
+            }
+            NextButton(R.string.catalog_scene_next_strength) {
+                strength = EffectStrength.entries.after(strength)
+            }
         }
-        PixelSwitchRow(
-            text = stringResource(R.string.catalog_scene_snowing),
-            checked = snowing,
-            onCheckedChange = { snowing = it },
-        )
         PixelSwitchRow(
             text = stringResource(R.string.catalog_cabin_every_piece),
             checked = everyPiece,

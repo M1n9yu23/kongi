@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.debugyu.kongi.core.designsystem.component.PixelSwitchRow
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
+import com.debugyu.kongi.domain.house.model.EffectStrength
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -45,7 +47,7 @@ import com.debugyu.kongi.ui.pet.Kongi
 
 /**
  * The yard of Kongi's house with Kongi on its deck, and buttons to step through every light,
- * backdrop, fence and floor, in any combination.
+ * backdrop, fence, floor and effect, in any combination.
  */
 @Composable
 internal fun YardSection(modifier: Modifier = Modifier) {
@@ -53,7 +55,8 @@ internal fun YardSection(modifier: Modifier = Modifier) {
     var backdrop by rememberSaveable { mutableStateOf(YardBackdrop.BambooGrove) }
     var fence by rememberSaveable { mutableStateOf(YardFence.StoneWall) }
     var ground by rememberSaveable { mutableStateOf(YardGround.Grass) }
-    var snowing by rememberSaveable { mutableStateOf(false) }
+    var effect by rememberSaveable { mutableStateOf<HouseEffect?>(null) }
+    var strength by rememberSaveable { mutableStateOf(EffectStrength.Normal) }
     var spring by rememberSaveable { mutableStateOf(false) }
     var everyItem by rememberSaveable { mutableStateOf(false) }
     val gap = AppTheme.spacing.itemGap
@@ -69,7 +72,12 @@ internal fun YardSection(modifier: Modifier = Modifier) {
                 ground = ground,
                 items = if (everyItem) SceneTokens.EveryItem else Yard.Default.items,
             ),
-            conditions = SceneConditions(light = light, snowing = snowing, spring = spring),
+            conditions = SceneConditions(
+                light = light,
+                effects = setOfNotNull(effect),
+                strength = strength,
+                spring = spring,
+            ),
         ) {
             Kongi(
                 stage = KongiStage.Little,
@@ -96,12 +104,13 @@ internal fun YardSection(modifier: Modifier = Modifier) {
             NextButton(R.string.catalog_scene_next_ground) {
                 ground = YardGround.entries.after(ground)
             }
+            NextButton(R.string.catalog_scene_next_effect) {
+                effect = HouseEffect.entries.afterOrNone(effect)
+            }
+            NextButton(R.string.catalog_scene_next_strength) {
+                strength = EffectStrength.entries.after(strength)
+            }
         }
-        PixelSwitchRow(
-            text = stringResource(R.string.catalog_scene_snowing),
-            checked = snowing,
-            onCheckedChange = { snowing = it },
-        )
         PixelSwitchRow(
             text = stringResource(R.string.catalog_scene_spring),
             checked = spring,

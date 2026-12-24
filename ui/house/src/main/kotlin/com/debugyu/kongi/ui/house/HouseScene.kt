@@ -16,19 +16,21 @@
 
 package com.debugyu.kongi.ui.house
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -36,14 +38,18 @@ import androidx.compose.ui.unit.IntSize
 /**
  * Lays out a scene [rows] art pixels high, [floorRows] of them floor, across the width it is given.
  *
- * [image] returns the picture for the frame that fits that width, one pixel per art pixel, and is
- * expected to remember it. [content] is drawn on top.
+ * [picture] returns the picture for the frame that fits that width, and is expected to remember it.
+ * [content] is drawn on top.
+ *
+ * The picture moves only while some of it is on the screen, and stops with the rest of Compose while
+ * the app is in the background. With animations turned off or the battery saver on, it rests on its
+ * first picture.
  */
 @Composable
 internal fun HouseScene(
     rows: Int,
     floorRows: Int,
-    image: @Composable (SceneFrame) -> ImageBitmap,
+    picture: @Composable (SceneFrame) -> ScenePicture,
     modifier: Modifier = Modifier,
     content: @Composable SceneScope.() -> Unit,
 ) {
@@ -51,21 +57,32 @@ internal fun HouseScene(
         val frame = remember(constraints.maxWidth, rows, floorRows) {
             SceneFrame(constraints.maxWidth, rows, floorRows)
         }
-        val picture = image(frame)
+        val shown = picture(frame)
+        val clock = remember { SceneClock() }
+        var isVisible by remember { mutableStateOf(false) }
+        val isPowerSaving by rememberPowerSaving()
+        LaunchedEffect(clock, shown, isVisible, isPowerSaving) {
+            when {
+                isPowerSaving -> clock.rest()
+                isVisible -> clock.run(shown::nextChangeAfter)
+            }
+        }
         val density = LocalDensity.current
         val scope = remember(frame, density) { FrameSceneScope(frame, density) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(with(density) { frame.heightPx.toDp() })
+                .onVisibilityChanged(minFractionVisible = 0f) { isVisible = it }
                 .clipToBounds()
                 .drawBehind {
+                    val image = shown.at(clock.tick)
                     drawImage(
-                        image = picture,
+                        image = image,
                         dstOffset = IntOffset(frame.columnPx(frame.columns.first), 0),
                         dstSize = IntSize(
-                            picture.width * frame.cellPx,
-                            picture.height * frame.cellPx,
+                            image.width * frame.cellPx,
+                            image.height * frame.cellPx,
                         ),
                         filterQuality = FilterQuality.None,
                     )
@@ -74,24 +91,4 @@ internal fun HouseScene(
             scope.content()
         }
     }
-}
-
-/**
- * Returns what [paint] paints, in the colours of [light], at one pixel per art pixel and as large
- * as [frame] needs. [materials] colours everything but what is seen through a window.
- */
-internal fun sceneImage(
-    frame: SceneFrame,
-    light: SceneLight,
-    materials: SceneMaterials = SceneMaterials.of(light),
-    paint: SceneCanvas.() -> Unit,
-): ImageBitmap {
-    val canvas = SceneCanvas(frame.columns, frame.rows).apply(paint)
-    val lamplit = if (light == SceneLight.Night) SceneMaterials.Lamplit else materials
-    return Bitmap.createBitmap(
-        canvas.toPixels(materials, lamplit, behindGlass = SceneMaterials.of(light)),
-        canvas.width,
-        canvas.height,
-        Bitmap.Config.ARGB_8888,
-    ).asImageBitmap()
 }

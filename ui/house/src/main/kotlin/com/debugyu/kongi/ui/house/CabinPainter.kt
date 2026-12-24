@@ -20,36 +20,75 @@ import com.debugyu.kongi.core.pixelart.PixelGrid
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 
 /**
- * Paints [cabin] back to front: wall, floor, window, and then the furniture, from what hangs on the
- * wall to what stands closest.
+ * Paints [cabin] as it is at [tick], back to front: wall, floor, window, and then the furniture,
+ * from what hangs on the wall to what stands closest.
  */
-internal fun SceneCanvas.drawCabin(cabin: Cabin, conditions: SceneConditions) {
+internal fun SceneCanvas.drawCabin(cabin: Cabin, conditions: SceneConditions, tick: Int = 0) {
     drawTiled(CabinArt.Wallpaper)
     drawRepeating(CabinArt.WoodenFloor)
-    drawWindow(cabin.view, conditions)
+    drawWindow(cabin.view, conditions, tick)
+    if (Sunbeam.isIn(conditions)) drawSunbeam()
     cabin.furniture
         .sortedWith(compareBy({ it.item.spot }, { it.row }))
-        .forEach { drawFurniture(it) }
+        .forEach { drawFurniture(it, tick) }
     if (conditions.light == SceneLight.Night) lightLamps(cabin.furniture)
 }
 
-private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditions) {
+/** Returns what moves by itself in [cabin] and outside its window. */
+internal fun movementsOf(cabin: Cabin): List<Movement> {
+    val window = CabinArt.Window
+    val outlook = Outlook.of(cabin.view)
+    val columns = outlook.column until outlook.column + window.grid.width
+    val rows = outlook.row until outlook.row + window.grid.height
+    val outside = movementsOf(cabin.view, columns)
+        .mapNotNull { it.within(columns, rows) }
+        .map { it.movedBy(window.left - outlook.column, window.top - outlook.row) }
+    return outside + cabin.furniture.mapNotNull { placed ->
+        FurnitureLook.of(placed.item).ticksPerFrame?.let { ticks ->
+            val grid = placed.gridAt(tick = 0)
+            grid.movement(placed.column, placed.row + 1 - grid.height, ticks)
+        }
+    }
+}
+
+/** Returns where steam rises from the furniture in this room. */
+internal fun Cabin.steamSources(): List<SteamSource> = furniture.mapNotNull { placed ->
+    FurnitureLook.of(placed.item).steam?.let { steam ->
+        val width = placed.gridAt(tick = 0).width
+        SteamSource(
+            column = placed.column +
+                if (placed.flipped) width - steam.column - SteamSource.WIDTH else steam.column,
+            row = placed.row - steam.row,
+        )
+    }
+}
+
+private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditions, tick: Int) {
     val window = CabinArt.Window
     val outlook = Outlook.of(view)
     val outdoors = SceneCanvas(
         columns = outlook.column until outlook.column + window.grid.width,
         rows = outlook.row until outlook.row + window.grid.height,
     )
-    outdoors.drawOutdoors(view, conditions.light, outlook.sun, conditions.snowing)
+    outdoors.drawOutdoors(
+        backdrop = view,
+        light = conditions.light,
+        sun = outlook.sun,
+        snowy = conditions.snowing,
+        tick = tick,
+        // The window is too small for a shooting star to pass beside the moon.
+        moonless = HouseEffect.ShootingStars in conditions.effects,
+    )
     drawWindow(window, outdoors)
 }
 
-private fun SceneCanvas.drawFurniture(placed: PlacedFurniture) {
-    val grid = placed.grid
+private fun SceneCanvas.drawFurniture(placed: PlacedFurniture, tick: Int) {
+    val grid = placed.gridAt(tick)
     val top = placed.row + 1 - grid.height
     draw(grid, placed.column, top)
     if (placed.item.spot == FurnitureSpot.Ceiling) {
@@ -72,22 +111,40 @@ private fun SceneCanvas.lightLamps(furniture: List<PlacedFurniture>) {
     furniture.filter { it.item.spot == FurnitureSpot.FloorCovering }.forEach { rug ->
         lightAround(rug, CabinTokens.RugLight)
         lightAll(
-            columns = rug.column until rug.column + rug.grid.width,
-            rows = rug.row + 1 - rug.grid.height..rug.row,
+            columns = rug.column until rug.column + FurnitureArt.Rug.width,
+            rows = rug.row + 1 - FurnitureArt.Rug.height..rug.row,
         )
     }
 }
 
 private fun SceneCanvas.lightAround(placed: PlacedFurniture, light: ItemLight) =
-    light(light, placed.grid, placed.column, placed.row, placed.flipped)
+    light(light, placed.gridAt(tick = 0), placed.column, placed.row, placed.flipped)
 
-private val PlacedFurniture.grid: PixelGrid
-    get() = FurnitureLook.of(item).let { if (flipped) it.mirrored else it.grid }
+private fun PlacedFurniture.gridAt(tick: Int): PixelGrid {
+    val look = FurnitureLook.of(item)
+    val frames = if (flipped) look.mirrored else look.frames
+    return if (look.ticksPerFrame == null) {
+        frames.first()
+    } else {
+        frames[tick / look.ticksPerFrame % frames.size]
+    }
+}
 
-/** How a piece of [Furniture] is drawn, and what light it gives. */
-private class FurnitureLook(val grid: PixelGrid, val light: ItemLight? = null) {
+/**
+ * How a piece of [Furniture] is drawn, what light it gives and where it steams: [steam] is counted
+ * from its left edge and up from its lowest row. One that moves shows its [frames] over and over,
+ * each for [ticksPerFrame] ticks.
+ */
+private class FurnitureLook(
+    val frames: List<PixelGrid>,
+    val ticksPerFrame: Int? = null,
+    val light: ItemLight? = null,
+    val steam: SteamSource? = null,
+) {
+    constructor(grid: PixelGrid, light: ItemLight? = null, steam: SteamSource? = null) :
+        this(listOf(grid), ticksPerFrame = null, light, steam)
 
-    val mirrored: PixelGrid by lazy { grid.mirrored() }
+    val mirrored: List<PixelGrid> by lazy { frames.map { it.mirrored() } }
 
     companion object {
         private val looks = Furniture.entries.associateWith { item ->
@@ -97,13 +154,18 @@ private class FurnitureLook(val grid: PixelGrid, val light: ItemLight? = null) {
                 Furniture.Bookshelf -> FurnitureLook(FurnitureArt.Bookshelf)
 
                 Furniture.Stove -> FurnitureLook(
-                    grid = FurnitureArt.Stove,
+                    frames = FurnitureArt.Stove,
+                    ticksPerFrame = 3,
                     light = ItemLight(column = 11, height = 11, glow = Glow(26, 26)),
+                    steam = SteamSource(column = 3, row = 31),
                 )
 
                 Furniture.PottedBamboo -> FurnitureLook(FurnitureArt.PottedBamboo)
 
-                Furniture.TeaTable -> FurnitureLook(FurnitureArt.TeaTable)
+                Furniture.TeaTable -> FurnitureLook(
+                    grid = FurnitureArt.TeaTable,
+                    steam = SteamSource(column = 18, row = 12),
+                )
 
                 Furniture.Rug -> FurnitureLook(FurnitureArt.Rug)
 

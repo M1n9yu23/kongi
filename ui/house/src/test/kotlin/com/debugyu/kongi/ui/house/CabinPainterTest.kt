@@ -26,6 +26,7 @@ import assertk.assertions.isTrue
 import com.debugyu.kongi.core.pixelart.PixelGrid
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 import org.junit.jupiter.api.Test
@@ -41,9 +42,14 @@ internal class CabinPainterTest {
         SceneLight.entries.forEach { light ->
             listOf(true, false).forEach { snowing ->
                 val canvas = SceneCanvas(columns = -40..194, rows = -132..43)
-                canvas.drawCabin(Cabin(view, EveryPiece), SceneConditions(light, snowing))
+                canvas.drawCabin(
+                    Cabin(view, EveryPiece),
+                    SceneConditions(light, if (snowing) setOf(HouseEffect.Snow) else emptySet()),
+                )
 
-                val pixels = canvas.toPixels(SceneMaterials.of(light), SceneMaterials.Lamplit)
+                val pixels = canvas.toPixels(
+                    SceneTables(SceneMaterials.of(light), SceneMaterials.Lamplit),
+                )
 
                 assertThat(pixels.count { it == 0 }).isEqualTo(0)
             }
@@ -106,7 +112,7 @@ internal class CabinPainterTest {
     fun drawCabin_snowing_changesOnlyWhatIsBehindTheWindow() {
         val river = Cabin.Default.copy(view = YardBackdrop.CherryRiver)
         val dry = paint(river, SceneConditions(SceneLight.Cloudy))
-        val snowy = paint(river, SceneConditions(SceneLight.Cloudy, snowing = true))
+        val snowy = paint(river, SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Snow)))
 
         val changed = dry.positions().filter { (column, row) ->
             dry[column, row] != snowy[column, row]
@@ -160,9 +166,11 @@ internal class CabinPainterTest {
         val canvas = paint(Cabin.Default, SceneConditions(light))
         val materials = SceneMaterials.of(light)
 
-        val lit = canvas.toPixels(materials, SceneMaterials.Lamplit)
+        val lit = canvas.toPixels(SceneTables(materials, SceneMaterials.Lamplit))
 
-        assertThat(lit.toList()).isEqualTo(canvas.toPixels(materials, materials).toList())
+        assertThat(
+            lit.toList(),
+        ).isEqualTo(canvas.toPixels(SceneTables(materials, materials)).toList())
     }
 
     @Test
@@ -171,8 +179,10 @@ internal class CabinPainterTest {
         val indoors = SceneMaterials.indoors(SceneLight.Misty)
         val day = SceneMaterials.of(SceneLight.Day)
 
-        val foggy = canvas.toPixels(indoors, indoors, SceneMaterials.of(SceneLight.Misty))
-        val clear = canvas.toPixels(day, day)
+        val foggy = canvas.toPixels(
+            SceneTables(indoors, indoors, SceneMaterials.of(SceneLight.Misty)),
+        )
+        val clear = canvas.toPixels(SceneTables(day, day))
 
         val changed = canvas.positions().filterIndexed { index, _ -> foggy[index] != clear[index] }
         assertThat(changed).isNotEmpty()
@@ -222,8 +232,8 @@ internal class CabinPainterTest {
 
     private fun SceneCanvas.positionsLitAtNight(): List<Pair<Int, Int>> {
         val night = SceneMaterials.of(SceneLight.Night)
-        val lit = toPixels(night, SceneMaterials.Lamplit)
-        val dark = toPixels(night, night)
+        val lit = toPixels(SceneTables(night, SceneMaterials.Lamplit))
+        val dark = toPixels(SceneTables(night, night))
         return positions().filterIndexed { index, _ -> lit[index] != dark[index] }
     }
 

@@ -23,6 +23,7 @@ import assertk.assertions.isGreaterThan
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.isTrue
 import com.debugyu.kongi.core.pixelart.PixelGrid
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -47,7 +48,7 @@ internal class YardPainterTest {
                     val canvas = SceneCanvas(columns = -40..194, rows = -126..49)
                     canvas.drawYard(yard, SceneConditions(light))
 
-                    val pixels = canvas.toPixels(materials, SceneMaterials.Lamplit)
+                    val pixels = canvas.toPixels(SceneTables(materials, SceneMaterials.Lamplit))
 
                     assertThat(pixels.count { it == 0 }).isEqualTo(0)
                 }
@@ -97,7 +98,7 @@ internal class YardPainterTest {
     fun drawYard_snowing_buriesThePathAndFreezesThePond() {
         val yard = Yard.Default.copy(ground = YardGround.DirtPath)
 
-        val canvas = paint(yard, SceneConditions(SceneLight.Cloudy, snowing = true))
+        val canvas = paint(yard, SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Snow)))
 
         val floor = canvas.symbols(rows = 0..49)
         assertThat(floor.filter { it == Material.GRASS || it == Material.SAND }).isEmpty()
@@ -110,7 +111,7 @@ internal class YardPainterTest {
         val yard = Yard.Default.copy(ground = YardGround.Snow)
 
         val still = paint(yard, SceneConditions(SceneLight.Day))
-        val falling = paint(yard, SceneConditions(SceneLight.Day, snowing = true))
+        val falling = paint(yard, SceneConditions(SceneLight.Day, setOf(HouseEffect.Snow)))
 
         assertThat(still.symbols()).isEqualTo(falling.symbols())
     }
@@ -147,8 +148,8 @@ internal class YardPainterTest {
         )
         val night = SceneMaterials.of(SceneLight.Night)
 
-        val lit = canvas.toPixels(night, SceneMaterials.Lamplit)
-        val dark = canvas.toPixels(night, night)
+        val lit = canvas.toPixels(SceneTables(night, SceneMaterials.Lamplit))
+        val dark = canvas.toPixels(SceneTables(night, night))
 
         val changed = lit.indices.filter { lit[it] != dark[it] }.map { it % canvas.width }
         assertThat(changed.size).isGreaterThan(100)
@@ -162,9 +163,11 @@ internal class YardPainterTest {
         val canvas = paint(Yard.Default.copy(items = listOf(lantern)), SceneConditions(light))
         val materials = SceneMaterials.of(light)
 
-        val lit = canvas.toPixels(materials, SceneMaterials.Lamplit)
+        val lit = canvas.toPixels(SceneTables(materials, SceneMaterials.Lamplit))
 
-        assertThat(lit.toList()).isEqualTo(canvas.toPixels(materials, materials).toList())
+        assertThat(
+            lit.toList(),
+        ).isEqualTo(canvas.toPixels(SceneTables(materials, materials)).toList())
     }
 
     private fun paint(

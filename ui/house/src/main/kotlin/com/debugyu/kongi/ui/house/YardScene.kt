@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.Yard
 
 /**
@@ -28,6 +29,9 @@ import com.debugyu.kongi.domain.house.model.Yard
  * Fills the width it is given, which decides how many whole device pixels one art pixel covers, and
  * is [rows] art pixels high. A wider screen shows more of the yard on both sides, and more [rows]
  * show more sky. The picture itself is decoration that accessibility services skip.
+ *
+ * The wind, the water, fires and [effects][SceneConditions.effects] move while the scene is on the
+ * screen. With animations turned off in the system settings or the battery saver on, it stays still.
  *
  * [content] is drawn on top, where [SceneScope] places each child on the floor; this is where Kongi
  * goes, so that nothing in the scene ever covers it.
@@ -42,14 +46,34 @@ fun YardScene(
 ) = HouseScene(
     rows = rows,
     floorRows = SceneFrame.YARD_FLOOR_ROWS,
-    image = { frame ->
-        remember(yard, conditions, frame) {
-            sceneImage(frame, conditions.light) { drawYard(yard, conditions) }
-        }
+    picture = { frame ->
+        remember(yard, conditions, frame) { yardPicture(yard, conditions, frame) }
     },
     modifier = modifier,
     content = content,
 )
+
+internal fun yardPicture(yard: Yard, conditions: SceneConditions, frame: SceneFrame): ScenePicture {
+    val tables = SceneTables.outdoors(conditions.light)
+    // Dust and steam are only ever indoors.
+    val outdoors = conditions.copy(effects = conditions.effects.filterNot { it.isIndoors }.toSet())
+    val effects = { canvas: SceneCanvas ->
+        EffectPainter(
+            canvas = canvas,
+            tables = tables,
+            fog = SceneMaterials.inFog(conditions.light),
+            area = EffectArea.yard(canvas),
+            conditions = outdoors,
+        )
+    }
+    return ScenePicture(
+        frame = frame,
+        tables = tables,
+        movements = movementsOf(yard, frame.columns),
+        effects = effects.takeIf { outdoors.effects.isNotEmpty() },
+        paint = { tick -> drawYard(yard, conditions, tick) },
+    )
+}
 
 @Preview
 @Composable
@@ -68,6 +92,6 @@ private fun YardSceneNightPreview() {
 private fun YardSceneSnowPreview() {
     YardScene(
         yard = Yard.Default,
-        conditions = SceneConditions(SceneLight.Cloudy, snowing = true),
+        conditions = SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Snow)),
     )
 }

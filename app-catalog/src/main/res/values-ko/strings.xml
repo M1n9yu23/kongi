@@ -54,8 +54,11 @@
     <!-- Catalog button that lays the next floor in the yard, such as grass or sand. [CHAR LIMIT=20] -->
     <string name="catalog_scene_next_ground">다음 바닥</string>
 
-    <!-- Catalog switch that makes it snow outdoors, in the yard and behind the window of the room. [CHAR LIMIT=30] -->
-    <string name="catalog_scene_snowing">눈</string>
+    <!-- Catalog button that puts the next effect, such as rain, petals or fireflies, or none into the air of the room or the yard. [CHAR LIMIT=20] -->
+    <string name="catalog_scene_next_effect">다음 효과</string>
+
+    <!-- Catalog button that shows more of the effect in the air, such as rain, going back to the least after the most. [CHAR LIMIT=20] -->
+    <string name="catalog_scene_next_strength">다음 세기</string>
 
     <!-- Catalog switch that brings up bamboo shoots, which only grow in spring, in the yard. [CHAR LIMIT=30] -->
     <string name="catalog_scene_spring">봄 죽순</string>

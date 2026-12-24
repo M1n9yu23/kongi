@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureThemed
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 import org.junit.Rule
@@ -40,12 +42,14 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The room in every light, with every view and every piece of furniture, three to a row. The scene
  * has its own light and shows no text, so there are no night theme or large font variants.
+ * Animations are turned off, so every image is the picture a scene rests on.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDevice.SDK], qualifiers = ScreenshotDevice.QUALIFIERS)
 class CabinSceneScreenshotTest {
-    @get:Rule val composeRule = createComposeRule()
+    @get:Rule val composeRule =
+        createComposeRule(ComposeUiTestConfig(effectContext = AnimationsOff))
 
     private fun sheet(vararg scenes: Pair<Cabin, SceneConditions>) = composeRule.captureThemed {
         Column(verticalArrangement = Arrangement.spacedBy(CabinSheetTokens.Gap)) {
@@ -68,7 +72,8 @@ class CabinSceneScreenshotTest {
 
     @Test fun cabin_snowing_staysOutside() = sheet(
         *YardBackdrop.entries.map {
-            Cabin.Default.copy(view = it) to SceneConditions(SceneLight.Cloudy, snowing = true)
+            Cabin.Default.copy(view = it) to
+                SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Snow))
         }.toTypedArray(),
     )
 
@@ -80,6 +85,12 @@ class CabinSceneScreenshotTest {
             cabin.copy(furniture = EveryPiece.map { it.copy(flipped = true) }) to Day,
         )
     }
+
+    @Test fun cabin_everyEffect_staysBehindTheWindowOrInTheRoom() = sheet(
+        *HouseEffect.entries.map { effect ->
+            Cabin.Default to SceneConditions(lightFor(effect), setOf(effect))
+        }.toTypedArray(),
+    )
 
     /** At the size the home screen shows it, seven device pixels to an art pixel. */
     @Test fun cabin_phoneWidth_keepsWholePixels() = composeRule.captureThemed {

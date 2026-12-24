@@ -35,6 +35,7 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
     private val symbols = CharArray(width * height) { PixelGrid.TRANSPARENT }
     private val lit = BooleanArray(width * height)
     private val outside = BooleanArray(width * height)
+    private val near = BooleanArray(width * height)
 
     operator fun get(column: Int, row: Int): Char = symbols[indexOf(column, row)]
 
@@ -45,6 +46,12 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
             outside[index] = false
         }
     }
+
+    /** Whether the pixel is part of what is seen through a window. */
+    fun isOutside(column: Int, row: Int): Boolean = outside[indexOf(column, row)]
+
+    /** Whether the pixel is part of something that stands [near][markNear]. */
+    fun isNear(column: Int, row: Int): Boolean = near[indexOf(column, row)]
 
     /** Paints every pixel for which [symbolAt] gives a material. */
     inline fun paint(symbolAt: (column: Int, row: Int) -> Char) {
@@ -83,14 +90,34 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
      * Paints [art] and carries its outermost columns and its top row on to the edges of the
      * canvas, so a scene wider or taller than the art has no gap.
      */
-    fun drawExtended(art: SceneArt) = paint { column, row ->
-        if (row < art.bottom) {
-            art.grid[
-                (column - art.left).coerceIn(0, art.grid.width - 1),
-                (row - art.top).coerceAtLeast(0),
-            ]
-        } else {
-            PixelGrid.TRANSPARENT
+    fun drawExtended(art: SceneArt) = paint(art::extendedAt)
+
+    /** Paints everything on [part], a smaller canvas of the same scene, over what is here. */
+    fun draw(part: SceneCanvas) {
+        for (row in part.rows) {
+            for (column in part.columns) {
+                val from = part.indexOf(column, row)
+                val to = indexOf(column, row)
+                symbols[to] = part.symbols[from]
+                lit[to] = part.lit[from]
+                outside[to] = part.outside[from]
+                near[to] = part.near[from]
+            }
+        }
+    }
+
+    /**
+     * Marks the pixels of [grid], which was drawn at [left] and [top], as standing so close that
+     * fog does not hide them.
+     */
+    fun markNear(grid: PixelGrid, left: Int, top: Int) {
+        for (y in 0 until grid.height) {
+            for (x in 0 until grid.width) {
+                val isPainted = grid[x, y] != PixelGrid.TRANSPARENT
+                if (isPainted && left + x in columns && top + y in rows) {
+                    near[indexOf(left + x, top + y)] = true
+                }
+            }
         }
     }
 
@@ -168,29 +195,49 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
         }
     }
 
-    /**
-     * Returns the picture row by row as ARGB colours, taking them from [lamplit] where a [light]
-     * fell, from [behindGlass] for what is seen through a window, and from [materials] everywhere
-     * else.
-     */
-    fun toPixels(
-        materials: SceneMaterials,
-        lamplit: SceneMaterials,
-        behindGlass: SceneMaterials = materials,
-    ): IntArray = IntArray(symbols.size) { index ->
-        val table = when {
-            outside[index] -> behindGlass
-            lit[index] -> lamplit
-            else -> materials
-        }
-        table.argbOf(symbols[index])
+    /** Returns the picture row by row as ARGB colours. */
+    fun toPixels(tables: SceneTables): IntArray =
+        IntArray(symbols.size) { index -> tableAt(index, tables).argbOf(symbols[index]) }
+
+    /** Returns the ARGB colour [symbol] would have in the light that falls on a pixel. */
+    fun argbAt(column: Int, row: Int, symbol: Char, tables: SceneTables): Int =
+        tableAt(indexOf(column, row), tables).argbOf(symbol)
+
+    private fun tableAt(index: Int, tables: SceneTables): SceneMaterials = when {
+        outside[index] -> tables.behindGlass
+        lit[index] -> tables.lamplit
+        else -> tables.materials
     }
 
-    private fun indexOf(column: Int, row: Int): Int =
-        (row - rows.first) * width + column - columns.first
+    /** Returns the position of a pixel in [toPixels]. */
+    fun indexOf(column: Int, row: Int): Int = (row - rows.first) * width + column - columns.first
 
     private companion object {
         const val PIXEL_CENTER = 0.5f
+    }
+}
+
+/**
+ * The colours of one picture: [lamplit] where a lamp shines, [behindGlass] for what is seen through
+ * a window, and [materials] everywhere else.
+ */
+internal class SceneTables(
+    val materials: SceneMaterials,
+    val lamplit: SceneMaterials = materials,
+    val behindGlass: SceneMaterials = materials,
+) {
+    companion object {
+        /** Returns the colours of a yard in [light]. */
+        fun outdoors(light: SceneLight) = inLight(light, SceneMaterials.of(light))
+
+        /** Returns the colours of a room, and of what is outside its window, in [light]. */
+        fun indoors(light: SceneLight) = inLight(light, SceneMaterials.indoors(light))
+
+        private fun inLight(light: SceneLight, materials: SceneMaterials) = SceneTables(
+            materials = materials,
+            lamplit = if (light == SceneLight.Night) SceneMaterials.Lamplit else materials,
+            behindGlass = SceneMaterials.of(light),
+        )
     }
 }
 

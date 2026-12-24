@@ -27,4 +27,14 @@ internal class SceneArt(val left: Int, val top: Int, art: String) {
 
     /** The row below the last one. */
     val bottom: Int get() = top + grid.height
+
+    /**
+     * Returns what is at [column] and [row] when the outermost columns and the top row are carried
+     * on without end, so that a scene wider or taller than the art has no gap.
+     */
+    fun extendedAt(column: Int, row: Int): Char = if (row < bottom) {
+        grid[(column - left).coerceIn(0, grid.width - 1), (row - top).coerceAtLeast(0)]
+    } else {
+        PixelGrid.TRANSPARENT
+    }
 }

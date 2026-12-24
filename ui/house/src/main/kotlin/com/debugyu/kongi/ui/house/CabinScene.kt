@@ -24,7 +24,7 @@ import com.debugyu.kongi.domain.house.model.Cabin
 
 /**
  * The room inside Kongi's house, laid out as [cabin] and seen in [conditions]. Weather and season
- * show only through the window.
+ * show only through the window. The scene moves; see [YardScene] for when it does not.
  *
  * Fills the width it is given, which decides how many whole device pixels one art pixel covers, and
  * is [rows] art pixels high. A wider screen shows more of the room on both sides, and more [rows]
@@ -43,15 +43,37 @@ fun CabinScene(
 ) = HouseScene(
     rows = rows,
     floorRows = SceneFrame.CABIN_FLOOR_ROWS,
-    image = { frame ->
-        remember(cabin, conditions, frame) {
-            val materials = SceneMaterials.indoors(conditions.light)
-            sceneImage(frame, conditions.light, materials) { drawCabin(cabin, conditions) }
-        }
+    picture = { frame ->
+        remember(cabin, conditions, frame) { cabinPicture(cabin, conditions, frame) }
     },
     modifier = modifier,
     content = content,
 )
+
+internal fun cabinPicture(
+    cabin: Cabin,
+    conditions: SceneConditions,
+    frame: SceneFrame,
+): ScenePicture {
+    val tables = SceneTables.indoors(conditions.light)
+    val effects = { canvas: SceneCanvas ->
+        EffectPainter(
+            canvas = canvas,
+            tables = tables,
+            fog = SceneMaterials.inFog(conditions.light),
+            area = EffectArea.window(),
+            conditions = conditions,
+            steamSources = cabin.steamSources(),
+        )
+    }
+    return ScenePicture(
+        frame = frame,
+        tables = tables,
+        movements = movementsOf(cabin),
+        effects = effects.takeIf { conditions.effects.isNotEmpty() },
+        paint = { tick -> drawCabin(cabin, conditions, tick) },
+    )
+}
 
 @Preview
 @Composable

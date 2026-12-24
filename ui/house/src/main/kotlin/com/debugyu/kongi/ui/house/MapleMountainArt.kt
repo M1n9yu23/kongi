@@ -22,7 +22,7 @@ package com.debugyu.kongi.ui.house
  * Empty where the sky shows. See [SceneMaterials] for the symbols.
  */
 internal object MapleMountainArt {
-    /** The whole backdrop, down to the row above the yard. */
+    /** The whole backdrop without what moves in it, down to the row above the yard. */
     val Backdrop = SceneArt(
         left = -20,
         top = -86,

@@ -17,6 +17,7 @@
 package com.debugyu.kongi.ui.house
 
 import com.debugyu.kongi.core.pixelart.PixelGrid
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -25,23 +26,39 @@ import com.debugyu.kongi.domain.house.model.YardGround
 import com.debugyu.kongi.domain.house.model.YardItem
 
 /**
- * Paints [yard] back to front: sky, backdrop, fence, ground, and then the items from the farthest
- * to the closest.
+ * Paints [yard] as it is at [tick], back to front: sky, backdrop, fence, ground, and then the items
+ * from the farthest to the closest.
  */
-internal fun SceneCanvas.drawYard(yard: Yard, conditions: SceneConditions) {
+internal fun SceneCanvas.drawYard(yard: Yard, conditions: SceneConditions, tick: Int = 0) {
     val snowy = conditions.snowing || yard.ground == YardGround.Snow
-    drawOutdoors(yard.backdrop, conditions.light, sunOver(yard.backdrop), snowy)
+    drawOutdoors(yard.backdrop, conditions.light, sunOver(yard, conditions), snowy, tick)
     drawFence(yard.fence, snowy)
     if (yard.fence != YardFence.None && yard.ground.hasPath) drawGate(snowy)
     drawGround(if (snowy) YardGround.Snow else yard.ground, open = yard.fence == YardFence.None)
     if (conditions.spring && !snowy && yard.backdrop == YardBackdrop.BambooGrove) drawShoots()
     val lampsLit = conditions.light == SceneLight.Night
-    yard.items.sortedBy { it.depth }.forEach { drawItem(it, snowy, lampsLit) }
+    yard.items.sortedBy { it.depth }.forEach { drawItem(it, snowy, lampsLit, tick) }
 }
 
-/** The sun and the moon move aside where a chimney smokes in the middle of the sky. */
-private fun sunOver(backdrop: YardBackdrop): SunPlace =
-    if (backdrop == YardBackdrop.SnowyVillage) YardTokens.SunAside else YardTokens.Sun
+/** Returns what moves by itself in [yard], in a scene that shows [columns]. */
+internal fun movementsOf(yard: Yard, columns: IntRange): List<Movement> =
+    movementsOf(yard.backdrop, columns) + yard.items.mapNotNull { placed ->
+        val look = YardItemLook.of(placed.item)
+        val grid = look.frames.first()
+        look.ticksPerFrame?.let { ticks ->
+            grid.movement(placed.column, placed.depth + 1 - grid.height, ticks)
+        }
+    }
+
+/**
+ * The sun and the moon move aside where a chimney smokes in the middle of the sky, and lower where
+ * a shooting star would otherwise seem to come out of the moon.
+ */
+private fun sunOver(yard: Yard, conditions: SceneConditions): SunPlace = when {
+    yard.backdrop == YardBackdrop.SnowyVillage -> YardTokens.SunAside
+    HouseEffect.ShootingStars in conditions.effects -> YardTokens.SunBelowTheStars
+    else -> YardTokens.Sun
+}
 
 private val YardGround.hasPath: Boolean
     get() = this == YardGround.DirtPath || this == YardGround.SteppingStones
@@ -89,25 +106,45 @@ private fun SceneCanvas.drawShoots() {
     YardTokens.Shoots.forEach { (column, depth) -> draw(shoot, column, depth + 1 - shoot.height) }
 }
 
-private fun SceneCanvas.drawItem(placed: PlacedYardItem, snowy: Boolean, lampsLit: Boolean) {
+private fun SceneCanvas.drawItem(
+    placed: PlacedYardItem,
+    snowy: Boolean,
+    lampsLit: Boolean,
+    tick: Int,
+) {
     val look = YardItemLook.of(placed.item)
-    val art = if (snowy && look.frozen != null) look.frozen else look.grid
+    val art = if (snowy && look.frozen != null) look.frozen else look.frameAt(tick)
     val grid = if (placed.flipped) art.mirrored() else art
     val top = placed.depth + 1 - grid.height
     draw(grid, placed.column, top)
+    if (placed.depth > YardTokens.FOG_DEPTH) markNear(grid, placed.column, top)
     if (snowy && look.catchesSnow) coverTops(grid, placed.column, top, Material.SNOW)
     look.light?.takeIf { lampsLit }?.let { light ->
         light(light, grid, placed.column, placed.depth, placed.flipped)
     }
 }
 
-/** How a [YardItem] is drawn, what the snow does to it and what light it gives. */
+/**
+ * How a [YardItem] is drawn, what the snow does to it and what light it gives. One that moves shows
+ * its [frames] over and over, each for [ticksPerFrame] ticks.
+ */
 private class YardItemLook(
-    val grid: PixelGrid,
+    val frames: List<PixelGrid>,
+    val ticksPerFrame: Int? = null,
     val catchesSnow: Boolean = true,
     val frozen: PixelGrid? = null,
     val light: ItemLight? = null,
 ) {
+    constructor(
+        grid: PixelGrid,
+        catchesSnow: Boolean = true,
+        frozen: PixelGrid? = null,
+        light: ItemLight? = null,
+    ) : this(listOf(grid), ticksPerFrame = null, catchesSnow, frozen, light)
+
+    fun frameAt(tick: Int): PixelGrid =
+        if (ticksPerFrame == null) frames.first() else frames[tick / ticksPerFrame % frames.size]
+
     companion object {
         private val looks = YardItem.entries.associateWith { item ->
             when (item) {
@@ -135,7 +172,8 @@ private class YardItemLook(
                 YardItem.VegetablePatch -> YardItemLook(YardItemArt.VegetablePatch)
 
                 YardItem.Campfire -> YardItemLook(
-                    grid = YardItemArt.Campfire,
+                    frames = YardItemArt.Campfire,
+                    ticksPerFrame = 2,
                     catchesSnow = false,
                     light = ItemLight(
                         column = 11,
@@ -147,7 +185,14 @@ private class YardItemLook(
                 YardItem.PersimmonTree -> YardItemLook(YardItemArt.PersimmonTree)
 
                 // Swings in the wind, so nothing stays on it.
-                YardItem.Swing -> YardItemLook(YardItemArt.Swing, catchesSnow = false)
+                YardItem.Swing -> {
+                    val (rest, right, left) = YardItemArt.Swing
+                    YardItemLook(
+                        frames = listOf(rest, right, right, rest, left, left),
+                        ticksPerFrame = 4,
+                        catchesSnow = false,
+                    )
+                }
             }
         }
 
@@ -156,7 +201,11 @@ private class YardItemLook(
 }
 
 private object YardTokens {
+    /** Things up to this depth, such as the fence and what stands by it, are lost in fog. */
+    const val FOG_DEPTH = 12
+
     val Sun = SunPlace(column = 85, raised = 0)
+    val SunBelowTheStars = SunPlace(column = 100, raised = -14)
     val SunAside = SunPlace(column = 122, raised = 10)
 
     /** Column and depth of each bamboo shoot. */

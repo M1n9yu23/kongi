@@ -22,10 +22,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureThemed
+import com.debugyu.kongi.domain.house.model.EffectStrength
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -41,13 +44,15 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The yard in every light and with every part, three to a row. The scene has its own light and
- * shows no text, so there are no night theme or large font variants.
+ * shows no text, so there are no night theme or large font variants. Animations are turned off, so
+ * every image is the picture a scene rests on.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDevice.SDK], qualifiers = ScreenshotDevice.QUALIFIERS)
 class YardSceneScreenshotTest {
-    @get:Rule val composeRule = createComposeRule()
+    @get:Rule val composeRule =
+        createComposeRule(ComposeUiTestConfig(effectContext = AnimationsOff))
 
     private fun sheet(vararg scenes: Pair<Yard, SceneConditions>) = composeRule.captureThemed {
         Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap)) {
@@ -80,7 +85,7 @@ class YardSceneScreenshotTest {
     @Test fun yard_snowing_coversEveryBackdrop() = sheet(
         *YardBackdrop.entries.map {
             val yard = Yard.Default.copy(backdrop = it, fence = YardFence.WoodenFence)
-            yard to SceneConditions(SceneLight.Cloudy, snowing = true)
+            yard to SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Snow))
         }.toTypedArray(),
     )
 
@@ -89,11 +94,32 @@ class YardSceneScreenshotTest {
         sheet(
             yard to Day,
             yard to SceneConditions(SceneLight.Night),
-            yard to SceneConditions(SceneLight.Cloudy, snowing = true),
+            yard to SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Snow)),
             yard.copy(items = EveryItem.map { it.copy(flipped = true) }) to Day,
             Yard.Default to SceneConditions(SceneLight.Day, spring = true),
         )
     }
+
+    @Test fun yard_everyEffect_showsInOnePicture() = sheet(
+        *HouseEffect.entries.filterNot { it.isIndoors }.map { effect ->
+            Yard.Default to SceneConditions(lightFor(effect), setOf(effect))
+        }.toTypedArray(),
+    )
+
+    @Test fun yard_everyStrength_growsDenser() = sheet(
+        *listOf(HouseEffect.Rain, HouseEffect.Petals, HouseEffect.Fog).flatMap { effect ->
+            EffectStrength.entries.map { strength ->
+                Yard.Default to SceneConditions(lightFor(effect), setOf(effect), strength)
+            }
+        }.toTypedArray(),
+    )
+
+    /** Fog changes colours instead of adding any, so each light needs its own. */
+    @Test fun yard_fogInEveryLight_fitsTheSky() = sheet(
+        *SceneLight.entries.map { light ->
+            Yard.Default.copy(items = EveryItem) to SceneConditions(light, setOf(HouseEffect.Fog))
+        }.toTypedArray(),
+    )
 
     /** At the size the home screen shows it, seven device pixels to an art pixel. */
     @Test fun yard_phoneWidth_keepsWholePixels() = composeRule.captureThemed {

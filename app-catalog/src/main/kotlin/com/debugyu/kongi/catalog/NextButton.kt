@@ -27,5 +27,9 @@ import kotlin.enums.EnumEntries
 internal fun NextButton(@StringRes textRes: Int, onClick: () -> Unit) =
     SecondaryActionButton(text = stringResource(textRes), onClick = onClick)
 
+/** Like [after], with null, for none of them, before the first and after the last. */
+internal fun <E : Enum<E>> EnumEntries<E>.afterOrNone(current: E?): E? =
+    if (current == null) first() else getOrNull(current.ordinal + 1)
+
 /** Returns the entry that follows [current], going back to the first after the last. */
 internal fun <E : Enum<E>> EnumEntries<E>.after(current: E): E = this[(current.ordinal + 1) % size]

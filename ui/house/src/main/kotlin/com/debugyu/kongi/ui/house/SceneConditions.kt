@@ -17,17 +17,26 @@
 package com.debugyu.kongi.ui.house
 
 import androidx.compose.runtime.Immutable
+import com.debugyu.kongi.domain.house.model.EffectStrength
+import com.debugyu.kongi.domain.house.model.HouseEffect
 
 /**
  * The time of day, weather and season a scene is drawn in.
  *
- * @property snowing covers the ground, the hills and the tops of things outdoors in snow and freezes
- *   the pond, whatever ground the yard has.
+ * @property effects what is in the air. Any of them go together, in any light.
+ * @property strength how much there is of each of [effects].
  * @property spring brings up bamboo shoots in front of the bamboo grove.
  */
 @Immutable
 data class SceneConditions(
     val light: SceneLight,
-    val snowing: Boolean = false,
+    val effects: Set<HouseEffect> = emptySet(),
+    val strength: EffectStrength = EffectStrength.Normal,
     val spring: Boolean = false,
-)
+) {
+    /**
+     * Whether snow covers the ground, the hills and the tops of things outdoors and the pond is
+     * frozen, whatever ground the yard has.
+     */
+    internal val snowing: Boolean get() = HouseEffect.Snow in effects
+}

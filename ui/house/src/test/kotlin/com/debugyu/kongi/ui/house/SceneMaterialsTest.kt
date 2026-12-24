@@ -39,6 +39,7 @@ internal class SceneMaterialsTest {
         val day = SceneMaterials.of(SceneLight.Day)
 
         assertThat(SceneMaterials.of(light).symbols).isEqualTo(day.symbols)
+        assertThat(SceneMaterials.inFog(light).symbols).isEqualTo(day.symbols)
         assertThat(SceneMaterials.Lamplit.symbols).isEqualTo(day.symbols)
     }
 
@@ -58,8 +59,9 @@ internal class SceneMaterialsTest {
     /** A picture reads as pixel art only while its colours stay few. */
     @Test
     fun palette_allLightsTogether_staysSmall() {
-        val all = SceneLight.entries.flatMap { SceneMaterials.of(it).palette }.toSet() +
-            SceneMaterials.Lamplit.palette
+        val all = SceneLight.entries.flatMap { light ->
+            SceneMaterials.of(light).palette + SceneMaterials.inFog(light).palette
+        }.toSet() + SceneMaterials.Lamplit.palette
 
         assertThat(all.size).isLessThanOrEqualTo(MAX_COLORS)
     }
@@ -79,6 +81,8 @@ internal class SceneMaterialsTest {
             assertThat(contrast(statusBar, Color(materials.argbOf(symbol))))
                 .isGreaterThanOrEqualTo(BODY_TEXT_CONTRAST)
         }
+        assertThat(contrast(statusBar, Color(SceneMaterials.inFog(light).argbOf('1'))))
+            .isGreaterThanOrEqualTo(BODY_TEXT_CONTRAST)
     }
 
     /** In the room the wall is what the status bar lies on, and lamplight may fall on it. */
