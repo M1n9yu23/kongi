@@ -55,6 +55,7 @@ import com.debugyu.kongi.core.designsystem.component.PixelEmptyState
 import com.debugyu.kongi.core.designsystem.component.PixelIcon
 import com.debugyu.kongi.core.designsystem.component.PixelIconButton
 import com.debugyu.kongi.core.designsystem.component.PixelMonthCalendar
+import com.debugyu.kongi.core.designsystem.component.PixelNumberField
 import com.debugyu.kongi.core.designsystem.component.PixelOptionTile
 import com.debugyu.kongi.core.designsystem.component.PixelPanel
 import com.debugyu.kongi.core.designsystem.component.PixelProgressBar
@@ -96,6 +97,7 @@ internal fun ComponentsSection(modifier: Modifier = Modifier) {
         OptionTiles()
         MonthCalendar()
         TextFields()
+        NumberFields()
         Snackbar()
         Dialog()
         Icons()
@@ -419,6 +421,30 @@ private fun TextFields() {
     }
 }
 
+/** The field the habit editor takes a reminder's hour and minutes in. */
+@Composable
+private fun NumberFields() {
+    var minute by rememberSaveable { mutableIntStateOf(0) }
+    val label = stringResource(R.string.catalog_number_field_minute)
+    Group(stringResource(R.string.catalog_number_fields_title)) {
+        PixelNumberField(
+            value = minute,
+            onValueChange = { minute = it },
+            range = ComponentsTokens.MINUTES,
+            label = label,
+            minDigits = 2,
+        )
+        Caption(stringResource(R.string.catalog_disabled))
+        PixelNumberField(
+            value = ComponentsTokens.MINUTES.last,
+            onValueChange = {},
+            range = ComponentsTokens.MINUTES,
+            label = label,
+            enabled = false,
+        )
+    }
+}
+
 /** A button that shows a message in the snackbar right below it, as a screen shows a failure. */
 @Composable
 private fun Snackbar() {
@@ -565,6 +591,7 @@ private fun EmptyState() {
 private object ComponentsTokens {
     /** The limit on Kongi's name in the app. */
     const val NAME_MAX_LENGTH = 10
+    val MINUTES = 0..59
 
     val EmptyStateMinHeight = 240.dp
 }

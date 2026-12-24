@@ -134,6 +134,10 @@
     <string name="catalog_text_field_habit_placeholder">물 한 잔 마시기</string>
     <!-- Error under a sample text field in the catalog, shown while it is empty. [CHAR LIMIT=NONE] -->
     <string name="catalog_text_field_error">한 글자 이상 적어 주세요.</string>
+    <!-- Heading of the catalog section that shows small fields for typing a number, such as a reminder's minutes. [CHAR LIMIT=40] -->
+    <string name="catalog_number_fields_title">숫자 칸</string>
+    <!-- Screen reader label of the sample number fields in the catalog, which take minutes from 0 to 59. [CHAR LIMIT=NONE] -->
+    <string name="catalog_number_field_minute">분</string>
     <!-- Heading of the catalog section that shows the message bar at the bottom of a screen. [CHAR LIMIT=40] -->
     <string name="catalog_snackbar_title">스낵바</string>
     <!-- Button in the catalog that shows a sample message bar. [CHAR LIMIT=24] -->

@@ -16,19 +16,14 @@
 
 package com.debugyu.kongi.core.designsystem.component
 
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,14 +35,11 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -56,7 +48,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.R
-import com.debugyu.kongi.core.designsystem.interaction.PixelIndication
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 
 /**
@@ -87,19 +78,9 @@ fun PixelTextField(
     onKeyboardAction: KeyboardActionHandler? = null,
 ) {
     val scheme = AppTheme.colorScheme
-    val shape = AppTheme.shapes.control
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
-    val bringIntoView = remember { BringIntoViewRequester() }
-    val ime = WindowInsets.ime
-    val density = LocalDensity.current
-    // The text field alone keeps only its cursor in view, which leaves the border and the error
-    // under it behind the keyboard.
-    LaunchedEffect(focused, errorText) {
-        if (focused) {
-            snapshotFlow { ime.getBottom(density) }.collect { bringIntoView.bringIntoView() }
-        }
-    }
+    val bringIntoView = rememberKeptInView(focused, errorText)
     val inputTransformation = remember(maxLength) { maxLength?.let(::MaxCodePoints) }
     val line = when {
         !enabled -> scheme.outlineVariant
@@ -138,14 +119,7 @@ fun PixelTextField(
             cursorBrush = SolidColor(scheme.onSurface),
             decorator = { innerTextField ->
                 Box(
-                    modifier = Modifier
-                        .heightIn(min = TextFieldTokens.MinHeight)
-                        .indication(
-                            interactionSource,
-                            PixelIndication(shape = shape, focusColor = scheme.secondary),
-                        )
-                        .pixelFrame(shape, scheme.surface, line)
-                        .padding(horizontal = TextFieldTokens.HorizontalPadding),
+                    modifier = Modifier.textFieldFrame(interactionSource, line),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (placeholder != null && state.text.isEmpty()) {
@@ -202,8 +176,6 @@ private class MaxCodePoints(private val max: Int) : InputTransformation {
 private fun CharSequence.codePointCount(): Int = Character.codePointCount(this, 0, length)
 
 private object TextFieldTokens {
-    val MinHeight = 48.dp
-    val HorizontalPadding = 12.dp
     val LabelGap = 4.dp
 }
 
