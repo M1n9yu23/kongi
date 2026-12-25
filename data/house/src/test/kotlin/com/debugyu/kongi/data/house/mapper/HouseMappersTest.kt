@@ -32,6 +32,7 @@ import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HouseTime
+import com.debugyu.kongi.domain.house.model.ItemColor
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
@@ -62,6 +63,11 @@ internal class HouseMappersTest {
                 PlacedFurniture(Furniture.SeaPicture, column = 6, row = -38),
                 PlacedFurniture(Furniture.Sofa, column = 60, row = 12, flipped = true),
             ),
+            colors = mapOf(
+                Furniture.Sofa to ItemColor.Blue,
+                // Put away, but not forgotten.
+                Furniture.Desk to ItemColor.DarkWood,
+            ),
         )
 
         assertThat(cabin.toEntity().toCabin()).isEqualTo(cabin)
@@ -86,6 +92,16 @@ internal class HouseMappersTest {
 
         assertThat(cabin.view).isEqualTo(YardBackdrop.BambooGrove)
         assertThat(cabin.furniture).containsExactly(PlacedFurniture(Furniture.Bed, 3, 8))
+    }
+
+    @Test
+    fun cabin_coloursFromANewerVersion_keepsWhatItKnows() {
+        val stored = Cabin.Default.toEntity().copy(
+            colors = """{"Piano":"Red","Bed":"Pink","Rug":"Yellow","Cushion":"Red"}""",
+        )
+
+        assertThat(stored.toCabin().colors)
+            .isEqualTo(mapOf(Furniture.Cushion to ItemColor.Red))
     }
 
     @Test

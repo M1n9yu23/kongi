@@ -29,7 +29,8 @@ import com.debugyu.kongi.data.house.entity.YardEntity
  * The house domain's own database, stored as `house.db`.
  *
  * Its schema is exported to `data/house/schemas/` and committed for the auto-migrations. Version 2
- * added the time of day and the daily change to the `ambience` table.
+ * added the time of day and the daily change to the `ambience` table, and version 3 the colours of
+ * the furniture to `cabin`.
  */
 @Database(
     entities = [
@@ -38,8 +39,8 @@ import com.debugyu.kongi.data.house.entity.YardEntity
         YardEntity::class,
         AmbienceEntity::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 internal abstract class HouseDatabase : RoomDatabase() {
 

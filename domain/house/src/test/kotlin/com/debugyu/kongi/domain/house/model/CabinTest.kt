@@ -65,4 +65,34 @@ internal class CabinTest {
         assertThat(flipped.furniture).containsExactly(rug.copy(flipped = true), bed)
         assertThat(flipped.flip(Furniture.Rug)).isEqualTo(cabin)
     }
+
+    @Test
+    fun recolor_everyPiece_goesThroughItsColoursBackToTheFirst() {
+        Furniture.entries.forEach { item ->
+            val rooms = generateSequence(cabin) { it.recolor(item) }
+                .take(item.colors.size + 1)
+                .toList()
+
+            assertThat(rooms.dropLast(1).mapNotNull { it.colorOf(item) }, item.name)
+                .isEqualTo(item.colors)
+            assertThat(rooms.last(), item.name).isEqualTo(cabin)
+        }
+    }
+
+    @Test
+    fun recolor_pieceInOneLookOnly_changesNothing() {
+        assertThat(cabin.recolor(Furniture.Stove)).isEqualTo(cabin)
+        assertThat(cabin.colorOf(Furniture.Stove)).isNull()
+    }
+
+    @Test
+    fun putAway_recoloredPiece_comesBackInThatColour() {
+        val blue = cabin.recolor(Furniture.Rug).recolor(Furniture.Rug)
+
+        val back = blue.putAway(Furniture.Rug).put(rug)
+
+        assertThat(back.colorOf(Furniture.Rug)).isEqualTo(ItemColor.Blue)
+        assertThat(back.colorOf(Furniture.Bed)).isEqualTo(ItemColor.Blue)
+        assertThat(cabin.colorOf(Furniture.Rug)).isEqualTo(ItemColor.Red)
+    }
 }

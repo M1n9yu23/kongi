@@ -24,4 +24,10 @@ sealed interface PlaceableItem : HouseItem {
 
     /** Whether it can be mirrored. */
     val isFlippable: Boolean
+
+    /**
+     * The colours to choose from, starting with the one it has until the user picks another. Empty
+     * for an item that comes in one look only.
+     */
+    val colors: List<ItemColor>
 }

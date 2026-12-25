@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.house.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -27,12 +28,15 @@ import androidx.room.PrimaryKey
  * @property furniture the placed furniture as JSON, a list of
  *   [com.debugyu.kongi.data.house.dto.PlacedItemDto]. The cabin is only ever read and replaced as
  *   a whole, so the list needs no table of its own.
+ * @property colors the colours the user picked as a JSON object, from the furniture's constant name
+ *   to the colour's.
  */
 @Entity(tableName = "cabin")
 internal data class CabinEntity(
     @PrimaryKey val id: Int = ONLY_ID,
     val view: String,
     val furniture: String,
+    @ColumnInfo(defaultValue = "{}") val colors: String = "{}",
 ) {
     companion object {
         /** The id of the one row the table ever holds. */

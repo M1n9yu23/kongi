@@ -24,6 +24,7 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseTime
+import com.debugyu.kongi.domain.house.model.ItemColor
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
@@ -37,7 +38,8 @@ private const val EFFECT_SEPARATOR = ","
 
 /**
  * Reads a stored cabin. Furniture this version does not know is left out, and an unknown view
- * becomes the one every house starts with.
+ * becomes the one every house starts with. A piece in a colour it does not come in has its first
+ * one.
  */
 internal fun CabinEntity.toCabin(): Cabin = Cabin(
     view = enumOrNull(view) ?: Cabin.Default.view,
@@ -46,6 +48,10 @@ internal fun CabinEntity.toCabin(): Cabin = Cabin(
             PlacedFurniture(it, placed.column, placed.row, placed.flipped)
         }
     },
+    colors = layoutJson.decodeFromString<Map<String, String>>(colors).mapNotNull { (item, color) ->
+        val furniture = enumOrNull<Furniture>(item) ?: return@mapNotNull null
+        enumOrNull<ItemColor>(color)?.takeIf { it in furniture.colors }?.let { furniture to it }
+    }.toMap(),
 )
 
 internal fun Cabin.toEntity(): CabinEntity = CabinEntity(
@@ -53,6 +59,9 @@ internal fun Cabin.toEntity(): CabinEntity = CabinEntity(
     furniture = furniture
         .map { PlacedItemDto(it.item.name, it.column, it.row, it.flipped) }
         .toJson(),
+    colors = layoutJson.encodeToString(
+        colors.entries.associate { (item, color) -> item.name to color.name },
+    ),
 )
 
 /** Reads a stored yard, treating what this version does not know as [toCabin] does. */

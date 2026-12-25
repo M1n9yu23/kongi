@@ -57,6 +57,23 @@ internal class HouseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate2To3_keepsTheRoomInItsFirstColours() {
+        val furniture = """[{"item":"Sofa","column":60,"row":12}]"""
+        helper.createDatabase(NAME, 2).use { db ->
+            db.execSQL("INSERT INTO cabin VALUES (0, 'SummerSea', '$furniture')")
+        }
+
+        val db = helper.runMigrationsAndValidate(NAME, 3, true)
+
+        db.query("SELECT view, furniture, colors FROM cabin").use { cursor ->
+            cursor.moveToFirst()
+            assertThat(cursor.getString(0)).isEqualTo("SummerSea")
+            assertThat(cursor.getString(1)).isEqualTo(furniture)
+            assertThat(cursor.getString(2)).isEqualTo("{}")
+        }
+    }
+
     private companion object {
         const val NAME = "house-migration-test.db"
     }

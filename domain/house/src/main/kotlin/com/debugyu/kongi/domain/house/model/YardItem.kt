@@ -40,4 +40,5 @@ enum class YardItem(override val price: Int = 0) : PlaceableItem {
 
     override val hangs: Boolean get() = false
     override val isFlippable: Boolean get() = true
+    override val colors: List<ItemColor> get() = emptyList()
 }

@@ -57,4 +57,28 @@ enum class Furniture(val spot: FurnitureSpot, override val price: Int = 0) : Pla
 
     /** A mirrored clock would tell the wrong time. */
     override val isFlippable: Boolean get() = this != Clock
+
+    /**
+     * Leaves out the two that lose their colour at night: a yellow rug turns grey, and a red
+     * lampshade purple.
+     */
+    override val colors: List<ItemColor>
+        get() = when (this) {
+            Sofa -> listOf(ItemColor.Green, ItemColor.Blue, ItemColor.Red, ItemColor.Yellow)
+
+            Bed, Cushion ->
+                listOf(ItemColor.Blue, ItemColor.Green, ItemColor.Red, ItemColor.Yellow)
+
+            Rug -> listOf(ItemColor.Red, ItemColor.Green, ItemColor.Blue)
+
+            FloorLamp -> listOf(ItemColor.Yellow, ItemColor.Green, ItemColor.Blue)
+
+            PottedBamboo ->
+                listOf(ItemColor.Red, ItemColor.Blue, ItemColor.Yellow, ItemColor.White)
+
+            Desk, Bookshelf, TeaTable ->
+                listOf(ItemColor.Wood, ItemColor.DarkWood, ItemColor.White)
+
+            Stove, PaperLantern, SeaPicture, LeafPicture, Clock -> emptyList()
+        }
 }
