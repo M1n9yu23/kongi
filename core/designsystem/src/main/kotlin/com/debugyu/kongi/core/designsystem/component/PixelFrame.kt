@@ -67,6 +67,25 @@ internal fun Modifier.pixelLedge(shape: SteppedCornerShape, line: Color): Modifi
 }
 
 /**
+ * Paints [shape] in [color] behind the box, [depthUnits] UI pixels lower, so that much of it shows
+ * below. Unlike [pixelLedge] it takes no room: the shade lies outside the box's bounds.
+ */
+internal fun Modifier.pixelShade(
+    shape: SteppedCornerShape,
+    color: Color,
+    depthUnits: Int,
+): Modifier = drawWithCache {
+    val unitPx = PixelScale.unitPx(shape.unit, this)
+    val shade = SteppedFrame.fill(
+        size = size,
+        steps = shape.steps,
+        unitPx = unitPx,
+        topLeft = Offset(0f, (depthUnits * unitPx).toFloat()),
+    )
+    onDrawBehind { drawRects(shade, color) }
+}
+
+/**
  * Sizes the box to [widthUnits] by [heightUnits] UI pixels of [unit], each rounded down to whole
  * device pixels, so a drawn control lines up with the pixel grid on every screen density instead
  * of ending a fraction of a pixel short.

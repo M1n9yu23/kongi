@@ -98,10 +98,13 @@ object AppIcons {
     /** Sends something to another app. An arrow leaving a box. */
     val Share = AppIcon(R.drawable.ic_share)
 
+    /** Where to hold a row to drag it to another place. A patch of raised dots. */
+    val Grip = AppIcon(R.drawable.ic_grip)
+
     /** Every icon in this set, in the order they are declared, for galleries and tests. */
     val all: List<AppIcon> = listOf(
         Back, Close, Add, Remove, Check, ChevronRight, ChevronLeft, Edit, Delete, Settings,
         Undo, Reminder, Calendar, BambooLeaf, Watch, Account, Backup, Archive, Checklist, Decorate,
-        Postcard, Picture, Share,
+        Postcard, Picture, Share, Grip,
     )
 }

@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.core.designsystem.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,16 +39,32 @@ import com.debugyu.kongi.core.designsystem.theme.AppTheme
  * A panel is never placed inside another panel; inside one, group with space instead.
  * [contentPadding] is the room between the border and [content]. Text and icons in [content]
  * default to the colour for the panel's face, whatever surrounds the panel.
+ *
+ * A [raised] panel is one being carried, such as a row dragged to another place: a ledge shows
+ * below it, twice as deep as a button's. The ledge is drawn outside the panel's bounds, so raising
+ * a panel moves nothing.
  */
 @Composable
 fun PixelPanel(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(PixelPanelTokens.ContentPadding),
+    raised: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val scheme = AppTheme.colorScheme
     Box(
         modifier = modifier
+            .then(
+                if (raised) {
+                    Modifier.pixelShade(
+                        AppTheme.shapes.panel,
+                        color = scheme.outline,
+                        depthUnits = PixelPanelTokens.RAISED_UNITS,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .pixelFrame(
                 AppTheme.shapes.panel,
                 face = scheme.surfaceContainer,
@@ -62,15 +79,24 @@ fun PixelPanel(
 
 private object PixelPanelTokens {
     val ContentPadding = 16.dp
+
+    /** How deep the ledge below a raised panel is, in UI pixels. */
+    const val RAISED_UNITS = 2
 }
 
 @Composable
 private fun PixelPanelPreview(darkTheme: Boolean) {
     AppTheme(darkTheme = darkTheme) {
         Surface {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 PixelPanel(modifier = Modifier.fillMaxWidth()) {
                     Text(text = "오늘 콩이에게 잎을 줬어요", style = AppTheme.typography.bodyLarge)
+                }
+                PixelPanel(modifier = Modifier.fillMaxWidth(), raised = true) {
+                    Text(text = "옮기는 중", style = AppTheme.typography.bodyLarge)
                 }
             }
         }
