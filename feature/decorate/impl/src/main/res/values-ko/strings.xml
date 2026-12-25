@@ -73,6 +73,8 @@
     <string name="decorate_status_view">고른 풍경</string>
     <!-- Under something for the pet's house in the list of the decorate screen: the user has it but does not use it now. [CHAR LIMIT=16] -->
     <string name="decorate_status_owned">가지고 있어요</string>
+    <!-- Beside the price, in bamboo leaves, of a landscape for the yard: it is also a present that comes with a postcard from the pet, so there is no need to pay. [CHAR LIMIT=20] -->
+    <string name="decorate_or_postcard">또는 엽서로 받기</string>
     <!-- Message on the decorate screen when something for the pet's house costs more bamboo leaves than the user has. [CHAR LIMIT=NONE] -->
     <string name="decorate_not_enough_leaves">아직 잎이 모자라요.</string>
     <!-- Title of a dialog that asks whether to pay for something for the pet's house: furniture, a thing for the yard, a landscape, a fence or a ground. %1$s is its name (for example "Two-seat sofa" or "Summer sea"). [CHAR LIMIT=40] -->

@@ -17,6 +17,7 @@
 package com.debugyu.kongi.feature.decorate.impl.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -36,12 +37,16 @@ import com.debugyu.kongi.core.pixelart.PixelPalette
 import com.debugyu.kongi.core.pixelart.PixelSprite
 import com.debugyu.kongi.core.pixelart.SpriteSheet
 import com.debugyu.kongi.core.pixelart.withoutSpareRows
+import com.debugyu.kongi.domain.house.model.YardBackdrop
 import com.debugyu.kongi.feature.decorate.impl.R
 import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
 import com.debugyu.kongi.ui.pet.LeafCount
 
-/** What [item] costs, that the user has it, or, after a check mark, [inUseText]. */
+/**
+ * What [item] costs, that the user has it, or, after a check mark, [inUseText]. A landscape also comes
+ * as a present with a postcard from there, and says so beside its price.
+ */
 @Composable
 internal fun ItemStatusLine(
     item: HouseItemUi,
@@ -51,7 +56,17 @@ internal fun ItemStatusLine(
 ) {
     val scheme = AppTheme.colorScheme
     when (item.status) {
-        ItemStatus.ForLeaves -> Price(item.item.price, onDark, modifier)
+        ItemStatus.ForLeaves -> if (item.item is YardBackdrop) {
+            FlowRow(
+                modifier = modifier,
+                horizontalArrangement = Arrangement.spacedBy(StatusTokens.HintGap),
+            ) {
+                Price(item.item.price, onDark)
+                StatusText(stringResource(R.string.decorate_or_postcard), scheme.onSurfaceVariant)
+            }
+        } else {
+            Price(item.item.price, onDark, modifier)
+        }
 
         ItemStatus.InUse -> CheckedText(inUseText, modifier)
 
@@ -129,4 +144,5 @@ private val CheckMark = PixelGrid.parse(
 
 private object StatusTokens {
     val CheckGap = 4.dp
+    val HintGap = 6.dp
 }
