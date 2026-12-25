@@ -91,6 +91,17 @@ internal class CheckInHabitUseCaseTest {
     }
 
     @Test
+    fun checkIn_earlierDateRecordedAtAnotherTarget_keepsThatTarget() = runTest {
+        val yesterday = TODAY.minusDays(1)
+        repository.checkIns.value = listOf(CheckIn(triple.id, yesterday, count = 1, target = 2))
+
+        checkIn(triple.id, yesterday)
+
+        assertThat(repository.checkIns.value)
+            .containsOnly(CheckIn(triple.id, yesterday, count = 2, target = 2))
+    }
+
+    @Test
     fun checkIn_dateAfterToday_recordsToday() = runTest {
         checkIn(single.id, TODAY.plusDays(1))
 

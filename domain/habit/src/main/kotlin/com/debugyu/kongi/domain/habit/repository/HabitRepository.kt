@@ -91,22 +91,46 @@ interface HabitRepository {
     suspend fun deleteHabit(id: HabitId): EmptyOutcome<DataError.Local>
 
     /**
-     * Adds one completion of the habit with [habitId] on [date] and returns the day as stored.
+     * Adds one completion of the habit with [habitId] on [date] and returns the day as stored,
+     * following [CheckIn.plusOne].
      *
-     * Reading the current count and writing the new one happen in one transaction, so two quick
-     * taps add two completions. The new count follows [Habit.countAfterCheckIn] and the stored
-     * [CheckIn.target] becomes the habit's current daily target.
+     * Reading the day and writing it happen in one transaction, so two quick taps add two
+     * completions. The change starts from [Habit.dayOn]: a [date] before [today] that has
+     * completions keeps the target it was recorded with, and any other day takes the habit's
+     * current one. Left out, [today] is [date] itself.
      *
      * Fails with [DataError.Local.NOT_FOUND] when the habit no longer exists.
      */
-    suspend fun checkIn(habitId: HabitId, date: LocalDate): Outcome<CheckIn, DataError.Local>
+    suspend fun checkIn(
+        habitId: HabitId,
+        date: LocalDate,
+        today: LocalDate = date,
+    ): Outcome<CheckIn, DataError.Local>
 
     /**
      * Takes one completion of the habit with [habitId] on [date] back and returns the day as
-     * stored, following [Habit.countAfterUndo] in the same transaction as the read. A day that
-     * drops to zero is removed, and undoing an empty day returns it with a count of zero.
+     * stored, following [CheckIn.minusOne] and otherwise the rules of [checkIn]. A day that drops
+     * to zero is removed, and undoing an empty day returns it with a count of zero.
      *
      * Fails with [DataError.Local.NOT_FOUND] when the habit no longer exists.
      */
-    suspend fun undoCheckIn(habitId: HabitId, date: LocalDate): Outcome<CheckIn, DataError.Local>
+    suspend fun undoCheckIn(
+        habitId: HabitId,
+        date: LocalDate,
+        today: LocalDate = date,
+    ): Outcome<CheckIn, DataError.Local>
+
+    /**
+     * Records that the habit with [habitId] was done [count] times on [date] and returns the day
+     * as stored, following [CheckIn.withCount] and otherwise the rules of [checkIn]. A [count] of
+     * zero removes the day.
+     *
+     * Fails with [DataError.Local.NOT_FOUND] when the habit no longer exists.
+     */
+    suspend fun setCount(
+        habitId: HabitId,
+        date: LocalDate,
+        count: Int,
+        today: LocalDate = date,
+    ): Outcome<CheckIn, DataError.Local>
 }

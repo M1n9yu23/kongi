@@ -32,9 +32,10 @@ import javax.inject.Inject
  * daily target, further check-ins leave it there.
  *
  * The day is today in the device's current time zone, unless [invoke] is given an earlier one: a
- * check-in the watch queued while it was away from the phone belongs to the day it was made. A
- * date after today counts as today, so a clock set back on the phone cannot fill a day that has
- * not come yet.
+ * day the user corrects in the habit's calendar, or the day the watch queued a check-in on while it
+ * was away from the phone. An earlier day keeps the target it was recorded with, as
+ * [HabitRepository.checkIn] says. A date after today counts as today, so a clock set back on the
+ * phone cannot fill a day that has not come yet.
  *
  * Fails with [HabitError.NOT_FOUND] when the habit was deleted meanwhile, or the storage failure.
  */
@@ -46,6 +47,8 @@ class CheckInHabitUseCase @Inject constructor(
     suspend operator fun invoke(
         id: HabitId,
         date: LocalDate = clock.today(),
-    ): Outcome<CheckIn, HabitError> =
-        repository.checkIn(id, minOf(date, clock.today())).mapError { it.toHabitError() }
+    ): Outcome<CheckIn, HabitError> {
+        val today = clock.today()
+        return repository.checkIn(id, minOf(date, today), today).mapError { it.toHabitError() }
+    }
 }

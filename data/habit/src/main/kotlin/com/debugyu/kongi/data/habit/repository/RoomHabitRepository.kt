@@ -124,16 +124,21 @@ internal class RoomHabitRepository @Inject constructor(
     override suspend fun checkIn(
         habitId: HabitId,
         date: LocalDate,
-    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date) { habit, current ->
-        habit.countAfterCheckIn(current)
-    }
+        today: LocalDate,
+    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date, today) { it.plusOne() }
 
     override suspend fun undoCheckIn(
         habitId: HabitId,
         date: LocalDate,
-    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date) { habit, current ->
-        habit.countAfterUndo(current)
-    }
+        today: LocalDate,
+    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date, today) { it.minusOne() }
+
+    override suspend fun setCount(
+        habitId: HabitId,
+        date: LocalDate,
+        count: Int,
+        today: LocalDate,
+    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date, today) { it.withCount(count) }
 
     /**
      * Reads the habit, applies [transform], writes it back and runs [afterWrite] on the row
@@ -177,23 +182,21 @@ internal class RoomHabitRepository @Inject constructor(
     }
 
     /**
-     * Moves one day of one habit to the count [newCount] picks, in one transaction with the read
-     * of the current count, so two quick taps cannot both start from the same count. A day that
-     * reaches zero keeps its row at zero, so the undo can reach the backup; a day that never had
-     * a row gets none.
+     * Applies [change] to one day of one habit, in one transaction with the read of the day, so two
+     * quick taps cannot both start from the same count. A day that reaches zero keeps its row at
+     * zero, so the undo can reach the backup; a day that never had a row gets none.
      */
     private suspend fun writeDay(
         habitId: HabitId,
         date: LocalDate,
-        newCount: (Habit, Int) -> Int,
+        today: LocalDate,
+        change: (CheckIn) -> CheckIn,
     ): Outcome<CheckIn, DataError.Local> = storageCall(SUBJECT) {
         database.writeTransaction {
             val row = dao.getHabit(habitId.value)
                 ?: return@writeTransaction Outcome.Failure(DataError.Local.NOT_FOUND)
             val stored = dao.getCheckIn(habitId.value, date)
-            val habit = row.toHabit()
-            val current = stored?.count ?: 0
-            val day = CheckIn(habitId, date, newCount(habit, current), habit.dailyTarget)
+            val day = change(row.toHabit().dayOn(date, stored?.toCheckIn(), today))
             if (stored != null || day.count > 0) storeDay(row, day, previous = stored)
             Outcome.Success(day)
         }

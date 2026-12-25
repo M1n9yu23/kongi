@@ -135,16 +135,21 @@ class FakeHabitRepository(
     override suspend fun checkIn(
         habitId: HabitId,
         date: LocalDate,
-    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date) { habit, current ->
-        habit.countAfterCheckIn(current)
-    }
+        today: LocalDate,
+    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date, today) { it.plusOne() }
 
     override suspend fun undoCheckIn(
         habitId: HabitId,
         date: LocalDate,
-    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date) { habit, current ->
-        habit.countAfterUndo(current)
-    }
+        today: LocalDate,
+    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date, today) { it.minusOne() }
+
+    override suspend fun setCount(
+        habitId: HabitId,
+        date: LocalDate,
+        count: Int,
+        today: LocalDate,
+    ): Outcome<CheckIn, DataError.Local> = writeDay(habitId, date, today) { it.withCount(count) }
 
     /** Remembers the leaves of the days filled now, before a write that may change those days. */
     private fun keepLeaves() {
@@ -172,12 +177,13 @@ class FakeHabitRepository(
     private inline fun writeDay(
         habitId: HabitId,
         date: LocalDate,
-        newCount: (Habit, Int) -> Int,
+        today: LocalDate,
+        change: (CheckIn) -> CheckIn,
     ): Outcome<CheckIn, DataError.Local> = write {
         val habit = habits.value.find { it.id == habitId }
             ?: return@write Outcome.Failure(DataError.Local.NOT_FOUND)
-        val current = checkIns.value.find { it.habitId == habitId && it.date == date }?.count ?: 0
-        val day = CheckIn(habitId, date, newCount(habit, current), habit.dailyTarget)
+        val recorded = checkIns.value.find { it.habitId == habitId && it.date == date }
+        val day = change(habit.dayOn(date, recorded, today))
         keepLeaves()
         checkIns.update { list ->
             val others = list.filterNot { it.habitId == habitId && it.date == date }

@@ -31,7 +31,7 @@ import javax.inject.Inject
  * Takes back one completion of a habit and returns the day as stored. A filled day always becomes
  * unfilled, even if the target was lowered after it was filled.
  *
- * The day follows the same rule as [CheckInHabitUseCase]: today, or an earlier date the watch
+ * The day follows the same rule as [CheckInHabitUseCase]: today, or an earlier date the caller
  * names, and never a date after today.
  *
  * Fails with [HabitError.NOT_FOUND] when the habit was deleted meanwhile, or the storage failure.
@@ -44,6 +44,8 @@ class UndoCheckInUseCase @Inject constructor(
     suspend operator fun invoke(
         id: HabitId,
         date: LocalDate = clock.today(),
-    ): Outcome<CheckIn, HabitError> =
-        repository.undoCheckIn(id, minOf(date, clock.today())).mapError { it.toHabitError() }
+    ): Outcome<CheckIn, HabitError> {
+        val today = clock.today()
+        return repository.undoCheckIn(id, minOf(date, today), today).mapError { it.toHabitError() }
+    }
 }

@@ -32,6 +32,18 @@ data class CheckIn(val habitId: HabitId, val date: LocalDate, val count: Int, va
     /** Whether the day reached its target, which is what feeds Kongi and extends a streak. */
     val isFilled: Boolean get() = count >= target
 
+    /** Returns this day with one more completion. A filled day stays at its [target]. */
+    fun plusOne(): CheckIn = withCount(count + 1)
+
+    /**
+     * Returns this day with one completion taken back, and an empty day as it is. A count above
+     * [target] first falls to it, so taking one back always leaves the day unfilled.
+     */
+    fun minusOne(): CheckIn = withCount(count.coerceAtMost(target) - 1)
+
+    /** Returns this day with [newCount] completions, kept from zero to its [target]. */
+    fun withCount(newCount: Int): CheckIn = copy(count = newCount.coerceIn(0, target))
+
     /**
      * Returns this day recorded against [newTarget], for a target the user changed on the day
      * itself. The count is kept, but never above [newTarget]: completions past a lowered target

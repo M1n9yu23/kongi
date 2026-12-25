@@ -68,18 +68,24 @@ data class Habit(
     }
 
     /**
-     * Returns the count a day moves to when the user checks the habit once more, starting from
-     * [current]. It stops at [dailyTarget], so tapping a filled habit changes nothing.
+     * Returns whether the user can say how they did on [date]: any day from the creation date to
+     * [today], whether or not the schedule asks for it and even while the habit is archived. What
+     * was done was done.
      */
-    fun countAfterCheckIn(current: Int): Int = (current + 1).coerceAtMost(dailyTarget)
+    fun isRecordableOn(date: LocalDate, today: LocalDate): Boolean = date in createdOn..today
 
     /**
-     * Returns the count a day moves to when the user takes one completion back from [current].
+     * Returns the day [date] as a change to it starts from, given what is [recorded] for it.
      *
-     * A count above [dailyTarget], left over from a target the user has since lowered, first
-     * falls to the target, so one undo always leaves the day unfilled.
+     * [today], and a day with no completions, ask for the habit's current [dailyTarget]. An
+     * earlier day with completions keeps the target it was recorded with, so correcting it after
+     * the target was raised does not turn a filled day into an unfilled one.
      */
-    fun countAfterUndo(current: Int): Int = (current.coerceAtMost(dailyTarget) - 1).coerceAtLeast(0)
+    fun dayOn(date: LocalDate, recorded: CheckIn?, today: LocalDate): CheckIn {
+        val count = recorded?.count ?: 0
+        val target = recorded?.target?.takeIf { count > 0 && date.isBefore(today) } ?: dailyTarget
+        return CheckIn(id, date, count, target)
+    }
 
     companion object {
         /** The longest name a habit can have, counted in Unicode code points. */

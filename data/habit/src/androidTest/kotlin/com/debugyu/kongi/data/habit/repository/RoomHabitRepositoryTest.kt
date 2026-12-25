@@ -301,6 +301,53 @@ internal class RoomHabitRepositoryTest {
     }
 
     @Test
+    fun checkIn_pastDayAfterTargetRaised_keepsTheRecordedTargetAndFillsIt() = runTest {
+        val habit = repository.addHabit(draft(dailyTarget = 2), YESTERDAY).requireValue()
+        repository.checkIn(habit.id, YESTERDAY)
+        repository.updateHabit(habit.id, draft(dailyTarget = 5), TODAY)
+
+        val day = repository.checkIn(habit.id, YESTERDAY, TODAY).requireValue()
+
+        assertThat(day).isEqualTo(CheckIn(habit.id, YESTERDAY, count = 2, target = 2))
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
+    }
+
+    @Test
+    fun setCount_emptyPastDay_storesItAtTheCurrentTargetPendingWithItsLeaf() = runTest {
+        val habit = repository.addHabit(draft(dailyTarget = 8), YESTERDAY).requireValue()
+
+        val day = repository.setCount(habit.id, YESTERDAY, count = 8, today = TODAY).requireValue()
+
+        assertThat(day).isEqualTo(CheckIn(habit.id, YESTERDAY, count = 8, target = 8))
+        assertThat(repository.observeCheckIns(habit.id).first()).containsExactly(day)
+        assertThat(database.habitSyncDao().getPendingCheckIns().single().checkIn.count).isEqualTo(8)
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
+    }
+
+    @Test
+    fun setCount_pastDayEmptiedAndFilledAgain_earnsNoSecondLeaf() = runTest {
+        val habit = repository.addHabit(draft(dailyTarget = 3), YESTERDAY).requireValue()
+        listOf(3, 0, 3).forEach { repository.setCount(habit.id, YESTERDAY, it, TODAY) }
+
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
+    }
+
+    @Test
+    fun setCount_zeroOnAnEmptyDay_storesNothing() = runTest {
+        val habit = repository.addHabit(draft(dailyTarget = 3), YESTERDAY).requireValue()
+
+        repository.setCount(habit.id, YESTERDAY, count = 0, today = TODAY)
+
+        assertThat(database.habitSyncDao().getPendingCheckIns()).isEmpty()
+    }
+
+    @Test
+    fun setCount_deletedHabit_failsNotFound() = runTest {
+        assertThat(repository.setCount(HabitId(99), YESTERDAY, count = 1, today = TODAY))
+            .isEqualTo(Outcome.Failure(DataError.Local.NOT_FOUND))
+    }
+
+    @Test
     fun checkIn_deletedHabit_failsNotFoundAndStoresNothing() = runTest {
         val outcome = repository.checkIn(HabitId(99), TODAY)
 
@@ -590,6 +637,7 @@ internal class RoomHabitRepositoryTest {
     private companion object {
         /** A Thursday. */
         val TODAY: LocalDate = LocalDate.of(2026, 12, 10)
+        val YESTERDAY: LocalDate = TODAY.minusDays(1)
         val NOW: Instant = Instant.parse("2026-12-10T05:00:00Z")
         val LATER: Instant = Instant.parse("2026-12-10T05:01:00Z")
 

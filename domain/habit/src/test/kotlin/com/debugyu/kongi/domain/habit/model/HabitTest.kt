@@ -21,8 +21,6 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
 import java.time.DayOfWeek
 
 internal class HabitTest {
@@ -58,19 +56,50 @@ internal class HabitTest {
         assertThat(habit(archived = true).isDueOn(TODAY)).isFalse()
     }
 
-    @ParameterizedTest(name = "target {0}, count {1} -> {2}")
-    @CsvSource("1, 0, 1", "1, 1, 1", "3, 0, 1", "3, 2, 3", "3, 3, 3", "3, 5, 3")
-    fun countAfterCheckIn_stopsAtDailyTarget(target: Int, current: Int, expected: Int) {
-        assertThat(habit(dailyTarget = target).countAfterCheckIn(current)).isEqualTo(expected)
+    @Test
+    fun isRecordableOn_fromCreationToToday_whateverTheScheduleOrArchive() {
+        val habit = habit(
+            schedule = Schedule.Weekly(setOf(DayOfWeek.MONDAY)),
+            archived = true,
+            createdOn = TODAY.minusDays(3),
+        )
+
+        assertThat(habit.isRecordableOn(TODAY.minusDays(4), TODAY)).isFalse()
+        assertThat(habit.isRecordableOn(TODAY.minusDays(3), TODAY)).isTrue()
+        assertThat(habit.isRecordableOn(TODAY, TODAY)).isTrue()
+        assertThat(habit.isRecordableOn(TODAY.plusDays(1), TODAY)).isFalse()
     }
 
-    @ParameterizedTest(name = "target {0}, count {1} -> {2}")
-    @CsvSource("1, 0, 0", "1, 1, 0", "3, 3, 2", "3, 1, 0", "3, 5, 2", "10, 10, 9")
-    fun countAfterUndo_neverBelowZeroAndAlwaysUnfillsTheDay(
-        target: Int,
-        current: Int,
-        expected: Int,
-    ) {
-        assertThat(habit(dailyTarget = target).countAfterUndo(current)).isEqualTo(expected)
+    @Test
+    fun dayOn_nothingRecorded_isEmptyAtTheCurrentTarget() {
+        val habit = habit(dailyTarget = 3)
+        val yesterday = TODAY.minusDays(1)
+
+        assertThat(habit.dayOn(yesterday, recorded = null, today = TODAY))
+            .isEqualTo(CheckIn(habit.id, yesterday, count = 0, target = 3))
+    }
+
+    @Test
+    fun dayOn_earlierDayWithCompletions_keepsItsRecordedTarget() {
+        val habit = habit(dailyTarget = 5)
+        val recorded = CheckIn(habit.id, TODAY.minusDays(1), count = 2, target = 2)
+
+        assertThat(habit.dayOn(recorded.date, recorded, TODAY)).isEqualTo(recorded)
+    }
+
+    @Test
+    fun dayOn_earlierDayUndoneToZero_takesTheCurrentTarget() {
+        val habit = habit(dailyTarget = 5)
+        val recorded = CheckIn(habit.id, TODAY.minusDays(1), count = 0, target = 2)
+
+        assertThat(habit.dayOn(recorded.date, recorded, TODAY)).isEqualTo(recorded.copy(target = 5))
+    }
+
+    @Test
+    fun dayOn_today_takesTheCurrentTarget() {
+        val habit = habit(dailyTarget = 5)
+        val recorded = CheckIn(habit.id, TODAY, count = 2, target = 2)
+
+        assertThat(habit.dayOn(TODAY, recorded, TODAY)).isEqualTo(recorded.copy(target = 5))
     }
 }

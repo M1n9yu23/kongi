@@ -64,4 +64,24 @@ internal class CheckInTest {
             day.retargeted(newTarget),
         ).isEqualTo(day.copy(count = expectedCount, target = newTarget))
     }
+
+    @ParameterizedTest(name = "{0}/{1} -> {2}")
+    @CsvSource("0, 1, 1", "1, 1, 1", "0, 3, 1", "2, 3, 3", "3, 3, 3", "5, 3, 3")
+    fun plusOne_stopsAtTheTarget(count: Int, target: Int, expected: Int) {
+        assertThat(CheckIn(HabitId(1), TODAY, count, target).plusOne().count).isEqualTo(expected)
+    }
+
+    @ParameterizedTest(name = "{0}/{1} -> {2}")
+    @CsvSource("0, 1, 0", "1, 1, 0", "3, 3, 2", "1, 3, 0", "5, 3, 2", "10, 10, 9")
+    fun minusOne_neverBelowZeroAndAlwaysUnfillsTheDay(count: Int, target: Int, expected: Int) {
+        assertThat(CheckIn(HabitId(1), TODAY, count, target).minusOne().count).isEqualTo(expected)
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource("-1, 0", "0, 0", "7, 7", "99, 99", "100, 99")
+    fun withCount_staysBetweenZeroAndTheTarget(newCount: Int, expected: Int) {
+        val day = CheckIn(HabitId(1), TODAY, count = 5, target = 99)
+
+        assertThat(day.withCount(newCount)).isEqualTo(day.copy(count = expected))
+    }
 }
