@@ -86,7 +86,7 @@ data class Habit(
         const val MAX_NAME_LENGTH: Int = 30
 
         /** The completions per day a habit can ask for. */
-        val DAILY_TARGETS: IntRange = 1..10
+        val DAILY_TARGETS: IntRange = 1..99
 
         private const val DAYS_PER_WEEK = 7L
     }

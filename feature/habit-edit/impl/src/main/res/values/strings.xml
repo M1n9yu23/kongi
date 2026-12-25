@@ -40,10 +40,15 @@
     <string name="habit_edit_days_none">Pick at least one day.</string>
     <!-- Heading above the daily goal on the habit form: how many times a day the habit is done. [CHAR LIMIT=30] -->
     <string name="habit_edit_target_label">Times a day</string>
-    <!-- The daily goal between the minus and plus buttons on the habit form. %1$d is how many times a day. [CHAR LIMIT=16] -->
+    <!-- What a screen reader says for the daily goal on the habit form, also when it changes. %1$d is how many times a day. [CHAR LIMIT=NONE] -->
     <plurals name="habit_edit_target_value">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> time</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> times</item>
+    </plurals>
+    <!-- Word right after the field with the daily goal on the habit form, as in "3 times"; the number itself is in the field. [CHAR LIMIT=8] -->
+    <plurals name="habit_edit_target_unit">
+        <item quantity="one">time</item>
+        <item quantity="other">times</item>
     </plurals>
     <!-- What a screen reader says for the minus button that lowers the daily goal on the habit form. [CHAR LIMIT=NONE] -->
     <string name="habit_edit_target_decrease">Fewer times</string>

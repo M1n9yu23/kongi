@@ -33,6 +33,9 @@ internal sealed interface HabitEditAction {
 
     data object OnTargetIncreaseClick : HabitEditAction
 
+    /** Sets how many times a day the habit is done to the [target] the user typed. */
+    data class OnTargetChange(val target: Int) : HabitEditAction
+
     /** Turns the habit's reminders on or off; turning them on asks for notifications if needed. */
     data class OnReminderChange(val enabled: Boolean) : HabitEditAction
 

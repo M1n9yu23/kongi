@@ -86,14 +86,14 @@ internal class HabitDraftTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = [0, -1, 11])
+    @ValueSource(ints = [0, -1, 100])
     fun validate_targetOutsideRange_failsWithTargetOutOfRange(target: Int) {
         assertThat(draft(dailyTarget = target).validate())
             .isEqualTo(Outcome.Failure(HabitError.DAILY_TARGET_OUT_OF_RANGE))
     }
 
     @ParameterizedTest
-    @ValueSource(ints = [1, 10])
+    @ValueSource(ints = [1, 99])
     fun validate_targetAtRangeEdge_passes(target: Int) {
         val valid = draft(dailyTarget = target)
 

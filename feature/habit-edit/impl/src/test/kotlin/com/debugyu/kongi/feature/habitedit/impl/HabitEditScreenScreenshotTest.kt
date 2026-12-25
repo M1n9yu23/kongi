@@ -26,6 +26,7 @@ import com.debugyu.kongi.core.designsystem.testing.captureScreen
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.permissions.PermissionState
 import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import org.junit.Rule
 import org.junit.Test
@@ -90,7 +91,8 @@ class HabitEditScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "+en-h1800dp")
-    fun edit_wholeEnglish_fitsTheWeek() = capture(EDITED, name = "Read ten pages")
+    fun edit_wholeEnglish_fitsTheWeek() =
+        capture(EDITED.copy(dailyTarget = Habit.DAILY_TARGETS.last), name = "Read ten pages")
 
     @Test
     @Config(qualifiers = "+h1800dp")

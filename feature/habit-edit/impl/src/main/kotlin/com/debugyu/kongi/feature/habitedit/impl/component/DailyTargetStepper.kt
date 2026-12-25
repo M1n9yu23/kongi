@@ -16,27 +16,30 @@
 
 package com.debugyu.kongi.feature.habitedit.impl.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.component.PixelIconButton
+import com.debugyu.kongi.core.designsystem.component.PixelNumberField
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
+import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.feature.habitedit.impl.R
 
 /**
- * How many times a day the habit is done, between a minus and a plus button. A button is greyed
- * out at its end of the range. Screen readers announce the new count when it changes.
+ * How many times a day the habit is done: a number to type over, between a minus and a plus
+ * button. A button is greyed out at its end of the range, and nothing reacts while [enabled] is
+ * false. Screen readers announce the new count when it changes.
  */
 @Composable
 internal fun DailyTargetStepper(
@@ -45,34 +48,51 @@ internal fun DailyTargetStepper(
     canIncrease: Boolean,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
+    onTargetChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    // The number field shows a count changed by a button only once it is not being typed in.
+    val focusManager = LocalFocusManager.current
+    val count = pluralStringResource(R.plurals.habit_edit_target_value, target, target)
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.itemGap),
+    ) {
         PixelIconButton(
             icon = AppIcons.Remove,
             contentDescription = stringResource(R.string.habit_edit_target_decrease),
-            onClick = onDecrease,
+            onClick = {
+                focusManager.clearFocus()
+                onDecrease()
+            },
             enabled = canDecrease,
         )
+        PixelNumberField(
+            value = target,
+            onValueChange = onTargetChange,
+            range = Habit.DAILY_TARGETS,
+            label = stringResource(R.string.habit_edit_target_label),
+            enabled = enabled,
+        )
         Text(
-            text = pluralStringResource(R.plurals.habit_edit_target_value, target, target),
+            text = pluralStringResource(R.plurals.habit_edit_target_unit, target),
             color = AppTheme.colorScheme.onSurface,
             style = AppTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .widthIn(min = DailyTargetStepperTokens.ValueMinWidth)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier.semantics {
+                contentDescription = count
+                liveRegion = LiveRegionMode.Polite
+            },
         )
         PixelIconButton(
             icon = AppIcons.Add,
             contentDescription = stringResource(R.string.habit_edit_target_increase),
-            onClick = onIncrease,
+            onClick = {
+                focusManager.clearFocus()
+                onIncrease()
+            },
             enabled = canIncrease,
         )
     }
-}
-
-private object DailyTargetStepperTokens {
-    /** Wide enough for "10 times", so the plus button stays put while the count changes. */
-    val ValueMinWidth = 96.dp
 }

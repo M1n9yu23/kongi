@@ -318,6 +318,8 @@ private fun ColumnScope.HabitForm(
                 canIncrease = enabled && state.canIncreaseTarget,
                 onDecrease = { onAction(HabitEditAction.OnTargetDecreaseClick) },
                 onIncrease = { onAction(HabitEditAction.OnTargetIncreaseClick) },
+                onTargetChange = { onAction(HabitEditAction.OnTargetChange(it)) },
+                enabled = enabled,
             )
         }
         FormSection(stringResource(R.string.habit_edit_reminder_label)) {

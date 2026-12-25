@@ -210,9 +210,11 @@ internal class HabitEditViewModel @AssistedInject constructor(
 
             is HabitEditAction.OnDayClick -> toggleDay(action.day)
 
-            HabitEditAction.OnTargetDecreaseClick -> changeTarget(-1)
+            HabitEditAction.OnTargetDecreaseClick -> changeTarget(dailyTarget.value - 1)
 
-            HabitEditAction.OnTargetIncreaseClick -> changeTarget(+1)
+            HabitEditAction.OnTargetIncreaseClick -> changeTarget(dailyTarget.value + 1)
+
+            is HabitEditAction.OnTargetChange -> changeTarget(action.target)
 
             is HabitEditAction.OnReminderChange -> {
                 savedStateHandle[KEY_HAS_REMINDER] = action.enabled
@@ -308,8 +310,8 @@ internal class HabitEditViewModel @AssistedInject constructor(
             (if (day in current) current - day else current + day).toArray()
     }
 
-    private fun changeTarget(by: Int) {
-        savedStateHandle[KEY_TARGET] = (dailyTarget.value + by).coerceIn(Habit.DAILY_TARGETS)
+    private fun changeTarget(target: Int) {
+        savedStateHandle[KEY_TARGET] = target.coerceIn(Habit.DAILY_TARGETS)
     }
 
     private fun changeReminders(change: (List<ReminderTime>) -> List<ReminderTime>) {

@@ -252,6 +252,27 @@ internal class HabitEditViewModelTest {
     }
 
     @Test
+    fun dailyTarget_typed_isSavedWithTheHabit() = runTest {
+        val viewModel = viewModel(habitId = STORED_ID)
+
+        viewModel.onAction(HabitEditAction.OnTargetChange(Habit.DAILY_TARGETS.last))
+        assertThat(viewModel.state.value.hasUnsavedChanges).isTrue()
+        viewModel.onAction(HabitEditAction.OnSaveClick)
+
+        assertThat(habits.habits.value.single { it.id == HabitId(STORED_ID) }.dailyTarget)
+            .isEqualTo(Habit.DAILY_TARGETS.last)
+    }
+
+    @Test
+    fun dailyTarget_typedOutsideTheRange_staysInRange() = runTest {
+        val viewModel = viewModel(habitId = null)
+
+        viewModel.onAction(HabitEditAction.OnTargetChange(Habit.DAILY_TARGETS.last + 1))
+
+        assertThat(viewModel.state.value.dailyTarget).isEqualTo(Habit.DAILY_TARGETS.last)
+    }
+
+    @Test
     fun state_storedHabit_fillsFormFromIt() = runTest {
         val viewModel = viewModel(habitId = STORED_ID)
 
