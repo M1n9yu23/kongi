@@ -36,6 +36,7 @@ import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardFence
@@ -81,7 +82,12 @@ internal class RoomHouseRepositoryTest {
             furniture = listOf(PlacedFurniture(Furniture.Bed, column = 40, row = 9, true)),
         )
         val yard = Yard.Default.copy(fence = YardFence.None)
-        val ambience = Ambience(setOf(HouseEffect.Rain, HouseEffect.Steam), EffectStrength.Strong)
+        val ambience = Ambience(
+            effects = setOf(HouseEffect.Rain, HouseEffect.Steam),
+            strength = EffectStrength.Strong,
+            time = HouseTime.Night,
+            changesDaily = true,
+        )
 
         repository.observeHouse().test {
             assertThat(awaitItem()).isEqualTo(House.Default)

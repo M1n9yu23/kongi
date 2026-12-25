@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.house
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.debugyu.kongi.data.house.dao.HouseDao
@@ -27,8 +28,8 @@ import com.debugyu.kongi.data.house.entity.YardEntity
 /**
  * The house domain's own database, stored as `house.db`.
  *
- * Its schema is exported to `data/house/schemas/` and committed, so a later version can declare
- * an auto-migration from this one.
+ * Its schema is exported to `data/house/schemas/` and committed for the auto-migrations. Version 2
+ * added the time of day and the daily change to the `ambience` table.
  */
 @Database(
     entities = [
@@ -37,7 +38,8 @@ import com.debugyu.kongi.data.house.entity.YardEntity
         YardEntity::class,
         AmbienceEntity::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 internal abstract class HouseDatabase : RoomDatabase() {
 

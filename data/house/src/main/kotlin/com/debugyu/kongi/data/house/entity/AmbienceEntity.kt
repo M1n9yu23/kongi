@@ -16,21 +16,26 @@
 
 package com.debugyu.kongi.data.house.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * The single row of the `ambience` table: the effects the user chose. There is none until the
+ * The single row of the `ambience` table: the effects and the time of day the user chose. There is none until the
  * first save.
  *
  * @property effects the constant names joined by commas; empty for none.
  * @property strength the constant's name.
+ * @property time the constant's name, or null to follow the clock.
+ * @property changesDaily whether each day brings an effect of its own.
  */
 @Entity(tableName = "ambience")
 internal data class AmbienceEntity(
     @PrimaryKey val id: Int = ONLY_ID,
     val effects: String,
     val strength: String,
+    val time: String? = null,
+    @ColumnInfo(name = "changes_daily", defaultValue = "0") val changesDaily: Boolean = false,
 ) {
     companion object {
         /** The id of the one row the table ever holds. */

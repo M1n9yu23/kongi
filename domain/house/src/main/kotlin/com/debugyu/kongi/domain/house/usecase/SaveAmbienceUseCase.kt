@@ -24,7 +24,7 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.repository.HouseRepository
 import javax.inject.Inject
 
-/** Saves which effects the house has and how strong they are. */
+/** Saves which effects the house has, how strong they are and what time of day it is there. */
 class SaveAmbienceUseCase @Inject constructor(private val repository: HouseRepository) {
 
     suspend operator fun invoke(ambience: Ambience): EmptyOutcome<HouseError> =

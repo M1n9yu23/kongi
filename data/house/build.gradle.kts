@@ -27,6 +27,7 @@ dependencies {
     implementation(projects.core.database)
     implementation(libs.timber)
 
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.assertk)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.turbine)

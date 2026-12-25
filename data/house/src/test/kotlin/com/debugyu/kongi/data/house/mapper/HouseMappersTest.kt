@@ -31,6 +31,7 @@ import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
@@ -112,18 +113,25 @@ internal class HouseMappersTest {
     }
 
     @Test
-    fun ambience_severalEffectsOrNone_readsBackAsItself() {
-        val several = Ambience(setOf(HouseEffect.Snow, HouseEffect.Steam), EffectStrength.Light)
+    fun ambience_everyFieldChangedOrNone_readsBackAsItself() {
+        val several = Ambience(
+            effects = setOf(HouseEffect.Snow, HouseEffect.Steam),
+            strength = EffectStrength.Light,
+            time = HouseTime.Dusk,
+            changesDaily = true,
+        )
 
         assertThat(several.toEntity().toAmbience()).isEqualTo(several)
         assertThat(Ambience.Default.toEntity().toAmbience()).isEqualTo(Ambience.Default)
     }
 
     @Test
-    fun ambience_effectFromANewerVersion_isLeftOut() {
-        val ambience = AmbienceEntity(effects = "Aurora", strength = "Wild").toAmbience()
+    fun ambience_choicesFromANewerVersion_areLeftOut() {
+        val ambience =
+            AmbienceEntity(effects = "Aurora", strength = "Wild", time = "Noon").toAmbience()
 
         assertThat(ambience.effects).isEmpty()
         assertThat(ambience.strength).isEqualTo(EffectStrength.Normal)
+        assertThat(ambience.time).isNull()
     }
 }

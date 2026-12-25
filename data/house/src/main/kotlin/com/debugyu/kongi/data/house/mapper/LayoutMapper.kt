@@ -23,6 +23,7 @@ import com.debugyu.kongi.data.house.entity.YardEntity
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
@@ -73,15 +74,22 @@ internal fun Yard.toEntity(): YardEntity = YardEntity(
     items = items.map { PlacedItemDto(it.item.name, it.column, it.row, it.flipped) }.toJson(),
 )
 
-/** Reads the stored effects, treating what this version does not know as [toCabin] does. */
+/**
+ * Reads the stored air, treating what this version does not know as [toCabin] does. At a time of day
+ * it does not know, the house follows the clock.
+ */
 internal fun AmbienceEntity.toAmbience(): Ambience = Ambience(
     effects = effects.split(EFFECT_SEPARATOR).mapNotNullTo(mutableSetOf()) { enumOrNull(it) },
     strength = enumOrNull(strength) ?: Ambience.Default.strength,
+    time = time?.let { enumOrNull<HouseTime>(it) },
+    changesDaily = changesDaily,
 )
 
 internal fun Ambience.toEntity(): AmbienceEntity = AmbienceEntity(
     effects = effects.sorted().joinToString(EFFECT_SEPARATOR) { it.name },
     strength = strength.name,
+    time = time?.name,
+    changesDaily = changesDaily,
 )
 
 private fun String.toPlacedItems(): List<PlacedItemDto> = layoutJson.decodeFromString(this)

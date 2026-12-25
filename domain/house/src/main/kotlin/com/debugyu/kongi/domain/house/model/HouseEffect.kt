@@ -16,16 +16,19 @@
 
 package com.debugyu.kongi.domain.house.model
 
+import java.time.LocalDate
+
 /**
  * Something in the air that makes a scene of Kongi's house feel alive. Chosen for the mood it
  * brings, not taken from the real weather.
  *
  * @property isIndoors whether it happens inside the cabin. The others happen in the yard, and are
  *   seen from the cabin through its window.
+ * @property hasStrength whether there is more or less of it with another [EffectStrength].
  */
-enum class HouseEffect(val isIndoors: Boolean = false) {
+enum class HouseEffect(val isIndoors: Boolean = false, val hasStrength: Boolean = true) {
     /** For a clear day. */
-    Butterflies,
+    Butterflies(hasStrength = false),
     Rain,
 
     /** Falls, and also covers the yard and freezes the pond. */
@@ -44,5 +47,24 @@ enum class HouseEffect(val isIndoors: Boolean = false) {
     SunDust(isIndoors = true),
 
     /** Rises from the kettle on the stove and from the cup on the tea table. */
-    Steam(isIndoors = true),
+    Steam(isIndoors = true, hasStrength = false),
+    ;
+
+    companion object {
+        /** The ones that happen in the yard. */
+        val outdoors: List<HouseEffect> = entries.filterNot { it.isIndoors }
+
+        /**
+         * Far enough apart that rain, snow and fog do not come one after the other. Shares no divisor
+         * with the number of [outdoors] effects, so that each has its turn.
+         */
+        private const val DAILY_STEP = 3
+
+        /**
+         * Returns the outdoor effect of [date]. Every one has its turn before the first comes back,
+         * and it follows from the date alone, so all of the user's devices agree on it.
+         */
+        fun ofTheDay(date: LocalDate): HouseEffect =
+            outdoors[(date.toEpochDay() * DAILY_STEP).mod(outdoors.size)]
+    }
 }

@@ -44,7 +44,7 @@ internal interface HouseDao {
     @Query("SELECT * FROM yard WHERE id = ${YardEntity.ONLY_ID}")
     fun observeYard(): Flow<YardEntity?>
 
-    /** Emits the saved effects, or null before the first save. */
+    /** Emits the saved air, or null before the first save. */
     @Query("SELECT * FROM ambience WHERE id = ${AmbienceEntity.ONLY_ID}")
     fun observeAmbience(): Flow<AmbienceEntity?>
 
