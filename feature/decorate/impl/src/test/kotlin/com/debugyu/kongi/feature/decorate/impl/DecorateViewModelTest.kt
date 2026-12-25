@@ -41,11 +41,15 @@ import com.debugyu.kongi.domain.habit.model.Schedule
 import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import com.debugyu.kongi.domain.habit.repository.HabitRepository
 import com.debugyu.kongi.domain.house.error.HouseError
+import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.House
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HousePlace
+import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -58,6 +62,7 @@ import com.debugyu.kongi.domain.house.usecase.BringHomeItemUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveLeafBalanceUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveOwnedItemsUseCase
+import com.debugyu.kongi.domain.house.usecase.SaveAmbienceUseCase
 import com.debugyu.kongi.domain.house.usecase.SaveCabinUseCase
 import com.debugyu.kongi.domain.house.usecase.SaveYardUseCase
 import com.debugyu.kongi.domain.pet.repository.FakePetRepository
@@ -65,6 +70,7 @@ import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
+import com.debugyu.kongi.feature.decorate.impl.model.effects
 import com.debugyu.kongi.feature.decorate.impl.model.items
 import com.debugyu.kongi.ui.house.SceneLight
 import kotlinx.coroutines.CompletableDeferred
@@ -133,6 +139,7 @@ internal class DecorateViewModelTest {
             bringHome = BringHomeItemUseCase(habits, repository),
             saveCabin = SaveCabinUseCase(repository),
             saveYard = SaveYardUseCase(repository),
+            saveAmbience = SaveAmbienceUseCase(repository),
             appScope = TestScope(UnconfinedTestDispatcher(testScheduler)),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -147,6 +154,7 @@ internal class DecorateViewModelTest {
 
     private val savedCabin get() = houses.house.value.cabin
     private val savedYard get() = houses.house.value.yard
+    private val savedAmbience get() = houses.house.value.ambience
 
     @Test
     fun state_loaded_showsTheRoomAndAllFurniture() = runTest {
@@ -736,14 +744,151 @@ internal class DecorateViewModelTest {
         assertThat(savedCabin).isEqualTo(Cabin.Default)
     }
 
+    @Test
+    fun effect_tapped_isSeenAtOnceAndSaved() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnEffectClick(HouseEffect.Rain))
+        viewModel.onAction(DecorateAction.OnEffectClick(HouseEffect.Steam))
+        viewModel.onAction(DecorateAction.OnStrengthClick(EffectStrength.Strong))
+
+        val rainAndSteam = setOf(HouseEffect.Rain, HouseEffect.Steam)
+        assertThat(viewModel.now.conditions.effects).isEqualTo(rainAndSteam)
+        assertThat(viewModel.now.conditions.light).isEqualTo(SceneLight.Cloudy)
+        assertThat(savedAmbience).isEqualTo(Ambience(rainAndSteam, EffectStrength.Strong))
+
+        viewModel.onAction(DecorateAction.OnEffectClick(HouseEffect.Rain))
+        assertThat(savedAmbience.effects).isEqualTo(setOf(HouseEffect.Steam))
+    }
+
+    @Test
+    fun time_chosen_staysWhateverTheClockSays() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnTimeClick(HouseTime.Night))
+        assertThat(viewModel.now.conditions.light).isEqualTo(SceneLight.Night)
+        assertThat(savedAmbience.time).isEqualTo(HouseTime.Night)
+
+        viewModel.onAction(DecorateAction.OnTimeClick(null))
+        assertThat(viewModel.now.conditions.light).isEqualTo(SceneLight.Day)
+        assertThat(savedAmbience.time).isNull()
+        assertThat(viewModel.now.userMessage).isNull()
+    }
+
+    @Test
+    fun time_changesNothingUnderTheClouds_saysWhy() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnEffectClick(HouseEffect.Fog))
+
+        viewModel.onAction(DecorateAction.OnTimeClick(HouseTime.Dusk))
+        viewModel.onAction(DecorateAction.OnTimeClick(HouseTime.Morning))
+        assertThat(viewModel.now.userMessage).isNull()
+
+        viewModel.onAction(DecorateAction.OnTimeClick(HouseTime.Day))
+        assertThat(viewModel.now.userMessage)
+            .isEqualTo(UiText.StringResource(R.string.decorate_light_overcast))
+    }
+
+    @Test
+    fun daily_turnedOn_bringsAnotherEffectTheNextDay() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnDailyChange(true))
+        assertThat(viewModel.now.conditions.effects)
+            .isEqualTo(setOf(HouseEffect.ofTheDay(MONDAY)))
+        assertThat(savedAmbience.changesDaily).isTrue()
+
+        clock.instant = MONDAY.plusDays(1).atStartOfDay(seoul).toInstant()
+        ticks.tick()
+        assertThat(viewModel.now.conditions.effects)
+            .isEqualTo(setOf(HouseEffect.ofTheDay(MONDAY.plusDays(1))))
+    }
+
+    @Test
+    fun effect_outdoorsWhileChangingDaily_endsIt() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnDailyChange(true))
+
+        viewModel.onAction(DecorateAction.OnEffectClick(HouseEffect.ofTheDay(MONDAY)))
+
+        assertThat(savedAmbience).isEqualTo(Ambience.Default)
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(savedAmbience.changesDaily).isTrue()
+    }
+
+    /** Rain falls in both places, but steam is only in the room. */
+    @Test
+    fun undo_effect_leavesThePlaceOnlyIfItCannotBeSeenThere() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.CabinEffects))
+        viewModel.onAction(DecorateAction.OnEffectClick(HouseEffect.Steam))
+        viewModel.onAction(DecorateAction.OnEffectClick(HouseEffect.Rain))
+        viewModel.onAction(DecorateAction.OnPlaceClick(HousePlace.Yard))
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.YardItems)
+        assertThat(savedAmbience.effects).isEqualTo(setOf(HouseEffect.Steam))
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.CabinEffects)
+        assertThat(savedAmbience).isEqualTo(Ambience.Default)
+    }
+
+    @Test
+    fun save_ofAnEffectFails_turnsItOffAgainAndSaysSo() = runTest {
+        val viewModel = viewModel()
+        houses.writeFailure = DataError.Local.DISK_FULL
+
+        viewModel.onAction(DecorateAction.OnEffectClick(HouseEffect.Snow))
+
+        assertThat(viewModel.now.conditions.effects).isEmpty()
+        assertThat(viewModel.now.userMessage).isEqualTo(DataError.Local.DISK_FULL.toUiText())
+    }
+
+    /** All three changes are saved together, and only the effects cannot be. */
+    @Test
+    fun save_ofTheEffectsFailsAfterTheRest_takesBackOnlyThem() = runTest {
+        val slow = SlowHouse(houses).apply {
+            failures += DataError.Local.UNKNOWN
+            ambienceFailure = DataError.Local.DISK_FULL
+        }
+        val viewModel = viewModel(slow)
+        viewModel.onAction(DecorateAction.OnMove(CUSHION_MOVED))
+        viewModel.onAction(DecorateAction.OnPutAway(YardItem.Pond))
+        viewModel.onAction(DecorateAction.OnEffectClick(HouseEffect.Snow))
+
+        slow.gate.complete(Unit)
+
+        assertThat(viewModel.now.cabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED)
+        assertThat(viewModel.now.yard[YardItem.Pond]).isNull()
+        assertThat(viewModel.now.cabin).isEqualTo(savedCabin)
+        assertThat(viewModel.now.yard).isEqualTo(savedYard)
+        assertThat(viewModel.now.ambience).isEqualTo(Ambience.Default)
+        assertThat(viewModel.now.userMessage).isEqualTo(DataError.Local.DISK_FULL.toUiText())
+    }
+
+    @Test
+    fun effectSections_listWhatCanBeSeenInTheirPlace() {
+        assertThat(DecorateSection.CabinEffects.effects)
+            .containsExactlyInAnyOrder(*HouseEffect.entries.toTypedArray())
+        assertThat(DecorateSection.YardEffects.effects).isEqualTo(HouseEffect.outdoors)
+    }
+
     /**
      * Every write waits for [gate], as on a slow disk. The first saves of the room then fail with
-     * [failures], one each, and those of the yard with [yardFailure] as long as there is one.
+     * [failures], one each, and those of the yard with [yardFailure] and of the effects with
+     * [ambienceFailure] as long as there is one.
      */
     private class SlowHouse(private val house: FakeHouseRepository) : HouseRepository by house {
         val gate = CompletableDeferred<Unit>()
         val failures = ArrayDeque<DataError.Local>()
         var yardFailure: DataError.Local? = null
+        var ambienceFailure: DataError.Local? = null
+
+        override suspend fun saveAmbience(ambience: Ambience): EmptyOutcome<DataError.Local> {
+            gate.await()
+            return ambienceFailure?.let { Outcome.Failure(it) } ?: house.saveAmbience(ambience)
+        }
 
         override suspend fun saveYard(yard: Yard): EmptyOutcome<DataError.Local> {
             gate.await()

@@ -16,8 +16,11 @@
 
 package com.debugyu.kongi.feature.decorate.impl
 
+import com.debugyu.kongi.domain.house.model.EffectStrength
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HousePlace
+import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlaceableItem
 import com.debugyu.kongi.domain.house.model.PlacedItem
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
@@ -44,6 +47,16 @@ internal sealed interface DecorateAction {
     data class OnFlip(val item: PlaceableItem) : DecorateAction
 
     data class OnPutAway(val item: PlaceableItem) : DecorateAction
+
+    /** Turns something in the air on or off. An outdoor effect also ends the daily change. */
+    data class OnEffectClick(val effect: HouseEffect) : DecorateAction
+
+    data class OnStrengthClick(val strength: EffectStrength) : DecorateAction
+
+    /** Keeps the house in [time], or has it follow the clock again if that is null. */
+    data class OnTimeClick(val time: HouseTime?) : DecorateAction
+
+    data class OnDailyChange(val changesDaily: Boolean) : DecorateAction
 
     /** Takes back the last change to the house. */
     data object OnUndoClick : DecorateAction

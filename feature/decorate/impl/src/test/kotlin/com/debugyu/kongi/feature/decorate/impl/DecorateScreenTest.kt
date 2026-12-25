@@ -27,7 +27,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
@@ -42,19 +46,28 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
+import com.debugyu.kongi.domain.house.model.Ambience
+import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HousePlace
+import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.YardItem
+import com.debugyu.kongi.feature.decorate.impl.component.AmbienceControlsTags
 import com.debugyu.kongi.feature.decorate.impl.component.ArrangeableHouseTags
 import com.debugyu.kongi.feature.decorate.impl.component.ArrangedItemsTags
 import com.debugyu.kongi.feature.decorate.impl.component.DecorateHeaderTags
+import com.debugyu.kongi.feature.decorate.impl.component.EffectTileTags
 import com.debugyu.kongi.feature.decorate.impl.component.ItemListTags
 import com.debugyu.kongi.feature.decorate.impl.component.ItemTileTags
 import com.debugyu.kongi.feature.decorate.impl.component.SectionTabsTags
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
+import com.debugyu.kongi.feature.decorate.impl.model.effects
 import com.debugyu.kongi.feature.decorate.impl.model.items
+import com.debugyu.kongi.ui.house.SceneConditions
+import com.debugyu.kongi.ui.house.SceneLight
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -174,6 +187,81 @@ internal class DecorateScreenTest {
                 assertThat(actions, section.name)
                     .containsExactly(*section.items.map(DecorateAction::OnItemClick).toTypedArray())
             }
+    }
+
+    @Test
+    fun effects_tapped_reportEachOne() {
+        state = stateOf(DecorateSection.CabinEffects)
+        setScreen()
+
+        DecorateSection.CabinEffects.effects.forEach { effect ->
+            scrollTo(EffectTileTags.tileOf(effect))
+            composeRule.onNodeWithTag(EffectTileTags.tileOf(effect)).performClick()
+        }
+
+        assertThat(actions).containsExactly(
+            *DecorateSection.CabinEffects.effects.map(DecorateAction::OnEffectClick).toTypedArray(),
+        )
+    }
+
+    @Test
+    fun effect_turnedOn_isCheckedForScreenReaders() {
+        state = stateOf(DecorateSection.YardEffects)
+            .copy(conditions = SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Rain)))
+        setScreen()
+
+        scrollTo(EffectTileTags.tileOf(HouseEffect.Rain))
+
+        composeRule.onNodeWithTag(EffectTileTags.tileOf(HouseEffect.Rain)).assertIsOn()
+        composeRule.onNodeWithTag(EffectTileTags.tileOf(HouseEffect.Butterflies)).assertIsOff()
+    }
+
+    @Test
+    fun timeAndDaily_tapped_reportTheChoice() {
+        state = stateOf(DecorateSection.YardEffects)
+            .copy(ambience = Ambience.Default.copy(time = HouseTime.Dusk))
+        setScreen()
+        val night = composeRule.onNodeWithTag(AmbienceControlsTags.optionOf(HouseTime.Night))
+        val clock = composeRule.onNodeWithTag(AmbienceControlsTags.optionOf(time = null))
+
+        night.assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
+        clock.assertIsNotSelected().performClick()
+        composeRule.onNodeWithTag(AmbienceControlsTags.SWITCH_DAILY).performClick()
+
+        assertThat(actions).containsExactly(
+            DecorateAction.OnTimeClick(HouseTime.Night),
+            DecorateAction.OnTimeClick(null),
+            DecorateAction.OnDailyChange(true),
+        )
+    }
+
+    /** Butterflies are as many in every strength. */
+    @Test
+    fun strength_canBeChosenOnlyWhereItChangesSomething() {
+        state = stateOf(DecorateSection.YardEffects)
+            .copy(conditions = SceneConditions(SceneLight.Day, setOf(HouseEffect.Butterflies)))
+        setScreen()
+        val strong = composeRule.onNodeWithTag(AmbienceControlsTags.optionOf(EffectStrength.Strong))
+        strong.assertIsNotEnabled()
+
+        state = state.copy(
+            conditions = SceneConditions(SceneLight.Day, setOf(HouseEffect.Petals)),
+        )
+        frames()
+        strong.assertIsEnabled().performClick()
+
+        assertThat(actions)
+            .containsExactly(DecorateAction.OnStrengthClick(EffectStrength.Strong))
+    }
+
+    @Test
+    @Config(qualifiers = "+w411dp-h260dp", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun effects_lowestWindowLargeFont_reachTheLastOneAndTheButtons() {
+        state = stateOf(DecorateSection.YardEffects)
+        setScreen()
+
+        scrollTo(EffectTileTags.tileOf(HouseEffect.ShootingStars))
+        scrollTo(DecorateHeaderTags.BTN_DONE)
     }
 
     /** The window of an open screen gets low when the user splits the screen. */

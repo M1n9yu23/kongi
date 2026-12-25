@@ -30,11 +30,13 @@ import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.house.error.HouseError
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlaceableItem
 import com.debugyu.kongi.domain.house.usecase.BringHomeItemUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveLeafBalanceUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveOwnedItemsUseCase
+import com.debugyu.kongi.domain.house.usecase.SaveAmbienceUseCase
 import com.debugyu.kongi.domain.house.usecase.SaveCabinUseCase
 import com.debugyu.kongi.domain.house.usecase.SaveYardUseCase
 import com.debugyu.kongi.domain.pet.model.KongiMood
@@ -47,6 +49,7 @@ import com.debugyu.kongi.feature.decorate.impl.model.HouseLayout
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
 import com.debugyu.kongi.feature.decorate.impl.model.items
 import com.debugyu.kongi.feature.decorate.impl.model.place
+import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.house.toSceneConditions
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -98,6 +101,7 @@ internal class DecorateViewModel @AssistedInject constructor(
     private val bringHome: BringHomeItemUseCase,
     private val saveCabin: SaveCabinUseCase,
     private val saveYard: SaveYardUseCase,
+    private val saveAmbience: SaveAmbienceUseCase,
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -122,15 +126,15 @@ internal class DecorateViewModel @AssistedInject constructor(
     private val userMessage = MutableStateFlow<UiText?>(null)
 
     private val belongings: Flow<Belongings?> = combine(
-        observeHouse().onEach { follow(HouseLayout(it.cabin, it.yard)) }.map { it.ambience },
+        observeHouse().onEach { follow(HouseLayout(it.cabin, it.yard, it.ambience)) },
         arrangement.filterNotNull(),
         observeOwnedItems(),
         observeLeafBalance(),
-        ::Belongings,
-    ).map<Belongings, Belongings?> { it }.catch { e ->
-        Timber.e(e, "꾸미기 화면에 보일 집을 불러오지 못했어요")
-        emit(null)
-    }
+    ) { _, arrangement, owned, leaves -> Belongings(arrangement, owned, leaves) }
+        .map<Belongings, Belongings?> { it }.catch { e ->
+            Timber.e(e, "꾸미기 화면에 보일 집을 불러오지 못했어요")
+            emit(null)
+        }
 
     private val kongi: Flow<Kongi> = clockTicks.ticks()
         .map { clock.localNow().truncatedTo(ChronoUnit.HOURS) }
@@ -164,7 +168,8 @@ internal class DecorateViewModel @AssistedInject constructor(
                 section = section,
                 cabin = layout.cabin,
                 yard = layout.yard,
-                conditions = belongings.ambience.toSceneConditions(kongi.hour),
+                ambience = layout.ambience,
+                conditions = layout.ambience.toSceneConditions(kongi.hour),
                 stage = kongi.stage,
                 mood = kongi.mood,
                 picked = dialogue.picked
@@ -211,6 +216,19 @@ internal class DecorateViewModel @AssistedInject constructor(
                 picked.value = null
                 change { it.putAway(action.item) }
             }
+
+            is DecorateAction.OnEffectClick -> {
+                val today = clock.localNow().toLocalDate()
+                changeAmbience { it.toggled(action.effect, today) }
+            }
+
+            is DecorateAction.OnStrengthClick ->
+                changeAmbience { it.copy(strength = action.strength) }
+
+            is DecorateAction.OnTimeClick -> keepIn(action.time)
+
+            is DecorateAction.OnDailyChange ->
+                changeAmbience { it.copy(changesDaily = action.changesDaily) }
 
             DecorateAction.OnUndoClick -> undo()
 
@@ -280,6 +298,23 @@ internal class DecorateViewModel @AssistedInject constructor(
         if (item is PlaceableItem) picked.value = item
     }
 
+    /** Under clouds morning and day look the same, so changing between them would look broken. */
+    private fun keepIn(time: HouseTime?) {
+        val before = arrangement.value?.layout?.ambience ?: return
+        if (time == before.time) return
+        val after = before.copy(time = time)
+        changeAmbience { it.copy(time = time) }
+        val now = clock.localNow()
+        val light = after.toSceneConditions(now).light
+        val isOvercast = light == SceneLight.Cloudy || light == SceneLight.Misty
+        if (isOvercast && light == before.toSceneConditions(now).light) {
+            userMessage.value = UiText.StringResource(R.string.decorate_light_overcast)
+        }
+    }
+
+    private fun changeAmbience(edit: (Ambience) -> Ambience) =
+        change { it.copy(ambience = edit(it.ambience)) }
+
     /** Shows the house with [edit] made and saves it. An edit that changes nothing is not a step. */
     private fun change(edit: (HouseLayout) -> HouseLayout) {
         arrangement.update { now ->
@@ -319,8 +354,8 @@ internal class DecorateViewModel @AssistedInject constructor(
     }
 
     /**
-     * Stores the room and the yard, each if it is not as it was [before]. If the second one fails, the
-     * first is stored nevertheless, and [stored] says so.
+     * Stores the room, the yard and the air, each if it is not as it was [before]. If one of them
+     * fails, those before it are stored nevertheless, and [stored] says so.
      */
     private suspend fun storeChanges(
         before: HouseLayout,
@@ -342,6 +377,15 @@ internal class DecorateViewModel @AssistedInject constructor(
                     return Outcome.Failure(error)
                 }
             Timber.d("마당 배치를 저장했어요 (물건 %d개)", layout.yard.items.size)
+            stored = stored?.changedTo(before.copy(cabin = layout.cabin, yard = layout.yard))
+        }
+        if (layout.ambience != before.ambience) {
+            saveAmbience(layout.ambience)
+                .onFailure { error ->
+                    Timber.w("효과를 저장하지 못했어요 (오류=%s)", error)
+                    return Outcome.Failure(error)
+                }
+            Timber.d("효과를 저장했어요 (켠 효과 %d개)", layout.ambience.effects.size)
         }
         return Outcome.Success(Unit)
     }
@@ -381,7 +425,6 @@ internal class DecorateViewModel @AssistedInject constructor(
 
     /** The user's house and what they have for it. */
     private data class Belongings(
-        val ambience: Ambience,
         val arrangement: Arrangement,
         val owned: Set<HouseItem>,
         val leaves: Int,

@@ -39,6 +39,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -73,11 +74,13 @@ import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.decorate.impl.component.ArrangeableHouse
 import com.debugyu.kongi.feature.decorate.impl.component.DecorateHeader
+import com.debugyu.kongi.feature.decorate.impl.component.EffectList
 import com.debugyu.kongi.feature.decorate.impl.component.ItemList
 import com.debugyu.kongi.feature.decorate.impl.component.SectionTabs
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
+import com.debugyu.kongi.feature.decorate.impl.model.effects
 import com.debugyu.kongi.feature.decorate.impl.model.items
 import com.debugyu.kongi.feature.decorate.impl.model.nameRes
 import com.debugyu.kongi.ui.house.houseSceneHeight
@@ -222,7 +225,7 @@ private fun StackedDecorate(state: DecorateState, onAction: (DecorateAction) -> 
                     Sections(state, onAction)
                 }
                 if (!isLow) controls()
-                ItemList(state, onAction) { if (isLow) controls() }
+                SectionList(state, onAction) { if (isLow) controls() }
             }
         }
     }
@@ -265,7 +268,7 @@ private fun SideBySideDecorate(
         Column(modifier = Modifier.weight(1f)) {
             if (!headerUnderHouse) Header(state, onAction)
             Sections(state, onAction)
-            ItemList(state, onAction)
+            SectionList(state, onAction)
         }
     }
 }
@@ -295,6 +298,20 @@ private fun Sections(state: DecorateState, onAction: (DecorateAction) -> Unit) =
     onClick = { onAction(DecorateAction.OnSectionClick(it)) },
     modifier = Modifier.padding(top = DecorateTokens.SectionGap),
 )
+
+/** Each section scrolls for itself and starts at the top. */
+@Composable
+private fun SectionList(
+    state: DecorateState,
+    onAction: (DecorateAction) -> Unit,
+    above: @Composable () -> Unit = {},
+) = key(state.section) {
+    if (state.section.effects.isEmpty()) {
+        ItemList(state, onAction, above)
+    } else {
+        EffectList(state, onAction, above)
+    }
+}
 
 @Composable
 private fun Offer(item: HouseItem, onAction: (DecorateAction) -> Unit) = ConfirmDialog(

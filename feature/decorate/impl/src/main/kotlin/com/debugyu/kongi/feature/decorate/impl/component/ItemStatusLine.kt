@@ -65,19 +65,7 @@ internal fun ItemStatusLine(
             )
         }
 
-        ItemStatus.InUse -> Row(
-            // Centres the words rather than the check mark, whose first columns are nearly empty.
-            modifier = modifier.padding(end = AppTheme.spacing.uiPixel),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(StatusTokens.CheckGap),
-        ) {
-            PixelSprite(
-                sheet = remember(scheme.primary) { checkMark(scheme.primary) },
-                artPixelSize = AppTheme.spacing.uiPixel,
-                contentDescription = null,
-            )
-            StatusText(inUseText, scheme.onBackground)
-        }
+        ItemStatus.InUse -> CheckedText(inUseText, modifier)
 
         ItemStatus.Owned -> StatusText(
             text = stringResource(R.string.decorate_status_owned),
@@ -87,12 +75,40 @@ internal fun ItemStatusLine(
     }
 }
 
+/** [text] after a check mark, for what is in use. */
 @Composable
-private fun StatusText(text: String, color: Color, modifier: Modifier = Modifier) = Text(
+internal fun CheckedText(
+    text: String,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Center,
+) {
+    val scheme = AppTheme.colorScheme
+    Row(
+        // Centres the words rather than the check mark, whose first columns are nearly empty.
+        modifier = modifier.padding(end = AppTheme.spacing.uiPixel),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StatusTokens.CheckGap),
+    ) {
+        PixelSprite(
+            sheet = remember(scheme.primary) { checkMark(scheme.primary) },
+            artPixelSize = AppTheme.spacing.uiPixel,
+            contentDescription = null,
+        )
+        StatusText(text, scheme.onBackground, textAlign = textAlign)
+    }
+}
+
+@Composable
+private fun StatusText(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Center,
+) = Text(
     text = text,
     color = color,
     style = AppTheme.typography.labelMedium.withoutSpareRows(),
-    textAlign = TextAlign.Center,
+    textAlign = textAlign,
     modifier = modifier,
 )
 

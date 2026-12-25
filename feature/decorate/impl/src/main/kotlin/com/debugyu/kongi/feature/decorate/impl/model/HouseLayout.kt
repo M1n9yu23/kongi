@@ -16,8 +16,10 @@
 
 package com.debugyu.kongi.feature.decorate.impl.model
 
+import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.house.model.PlaceableItem
@@ -32,7 +34,7 @@ import com.debugyu.kongi.domain.house.model.YardItem
 import com.debugyu.kongi.ui.house.placeFor
 
 /** Everything about the house that the user arranges by hand. */
-internal data class HouseLayout(val cabin: Cabin, val yard: Yard) {
+internal data class HouseLayout(val cabin: Cabin, val yard: Yard, val ambience: Ambience) {
 
     /** Returns where [item] is, or null while it is put away. */
     operator fun get(item: PlaceableItem): PlacedItem? = when (item) {
@@ -91,7 +93,10 @@ internal data class HouseLayout(val cabin: Cabin, val yard: Yard) {
         }
     }
 
-    /** Returns the section that changes what is different in [other], or null if nothing is. */
+    /**
+     * Returns the section that changes what is different in [other], or null if that can be seen in the
+     * room and in the yard alike, as the light and the rain can.
+     */
     fun sectionOfChangeTo(other: HouseLayout): DecorateSection? = when {
         cabin.view != other.cabin.view -> DecorateSection.View
 
@@ -104,9 +109,13 @@ internal data class HouseLayout(val cabin: Cabin, val yard: Yard) {
 
         yard != other.yard -> DecorateSection.YardItems
 
+        ambience.indoors != other.ambience.indoors -> DecorateSection.CabinEffects
+
         else -> null
     }
 }
+
+private val Ambience.indoors: Set<HouseEffect> get() = effects.filter { it.isIndoors }.toSet()
 
 /** The part of the house this can be put in. */
 internal val PlaceableItem.place: HousePlace

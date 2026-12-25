@@ -23,8 +23,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureScreen
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
+import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
+import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -164,6 +168,36 @@ class DecorateScreenScreenshotTest {
         ),
     )
 
+    @Test fun effects_yard_rainAndPetals() = capture(RAIN)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun effects_cabin_unseenOnes_sayWhatTheyNeed() = capture(UNSEEN)
+
+    @Test
+    @Config(qualifiers = "+w411dp-h1400dp")
+    fun effects_cabin_everyOne() = capture(UNSEEN)
+
+    @Test
+    fun effects_daily_marksTheOneForToday() = capture(
+        RAIN.copy(
+            ambience = Ambience.Default.copy(changesDaily = true),
+            conditions = SceneConditions(SceneLight.Day, setOf(HouseEffect.Butterflies)),
+        ),
+    )
+
+    @Test
+    @Config(qualifiers = "+en-w411dp-h1400dp")
+    fun effects_english() = capture(UNSEEN)
+
+    @Test
+    @Config(qualifiers = "+en-w411dp-h1400dp", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun effects_english_largeFont() = capture(UNSEEN)
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land")
+    fun effects_phoneOnItsSide() = capture(RAIN)
+
     @Test
     fun unavailable_offersTheWayBack() =
         capture(DecorateState(isLoading = false, isUnavailable = true))
@@ -250,6 +284,35 @@ class DecorateScreenScreenshotTest {
                     },
                 )
             },
+        )
+
+        val RAIN = SWING_PICKED.copy(
+            section = DecorateSection.YardEffects,
+            picked = null,
+            items = emptyList(),
+            ambience = Ambience(setOf(HouseEffect.Rain, HouseEffect.Petals), EffectStrength.Strong),
+            conditions = SceneConditions(
+                light = SceneLight.Cloudy,
+                effects = setOf(HouseEffect.Rain, HouseEffect.Petals),
+                strength = EffectStrength.Strong,
+            ),
+        )
+
+        /** A night in a room without a kettle or a cup. */
+        val UNSEEN = PLANT_PICKED.copy(
+            section = DecorateSection.CabinEffects,
+            cabin = PLANT_PICKED.cabin.putAway(Furniture.Stove).putAway(Furniture.TeaTable),
+            picked = null,
+            items = emptyList(),
+            ambience = Ambience(
+                effects = setOf(HouseEffect.SunDust, HouseEffect.Steam),
+                strength = EffectStrength.Normal,
+                time = HouseTime.Night,
+            ),
+            conditions = SceneConditions(
+                light = SceneLight.Night,
+                effects = setOf(HouseEffect.SunDust, HouseEffect.Steam),
+            ),
         )
 
         /** For a low window, whose top edge would cut the clock down to a sliver. */

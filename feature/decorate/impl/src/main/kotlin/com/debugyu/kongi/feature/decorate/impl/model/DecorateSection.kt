@@ -18,6 +18,7 @@ package com.debugyu.kongi.feature.decorate.impl.model
 
 import androidx.annotation.StringRes
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -32,9 +33,13 @@ internal enum class DecorateSection(val place: HousePlace) {
 
     /** What the window of the room looks out on. */
     View(HousePlace.Cabin),
+
+    /** What is in the air, in the room or outside its window. */
+    CabinEffects(HousePlace.Cabin),
     YardItems(HousePlace.Yard),
     Backdrop(HousePlace.Yard),
     FenceAndGround(HousePlace.Yard),
+    YardEffects(HousePlace.Yard),
     ;
 
     companion object {
@@ -47,19 +52,46 @@ internal enum class DecorateSection(val place: HousePlace) {
 internal val DecorateSection.labelRes: Int
     get() = when (this) {
         DecorateSection.Furniture -> R.string.decorate_section_furniture
+
         DecorateSection.View -> R.string.decorate_section_view
+
         DecorateSection.YardItems -> R.string.decorate_section_yard_items
+
         DecorateSection.Backdrop -> R.string.decorate_section_backdrop
+
         DecorateSection.FenceAndGround -> R.string.decorate_section_fence_and_ground
+
+        DecorateSection.CabinEffects, DecorateSection.YardEffects ->
+            R.string.decorate_section_effects
     }
 
-/** What the section lists: what costs leaves first, unless the order is one of its own. */
+/**
+ * What the section lists: what costs leaves first, unless the order is one of its own. Nothing where
+ * it has [effects] instead.
+ */
 internal val DecorateSection.items: List<HouseItem>
     get() = when (this) {
         DecorateSection.Furniture -> FurnitureOrder
         DecorateSection.View, DecorateSection.Backdrop -> BackdropOrder
         DecorateSection.YardItems -> YardItemOrder
         DecorateSection.FenceAndGround -> YardFence.entries + YardGround.entries
+        DecorateSection.CabinEffects, DecorateSection.YardEffects -> emptyList()
+    }
+
+/** The effects the section turns on and off: those that can be seen in its place, closest first. */
+internal val DecorateSection.effects: List<HouseEffect>
+    get() = when (this) {
+        DecorateSection.CabinEffects ->
+            HouseEffect.entries.filter { it.isIndoors } + HouseEffect.outdoors
+
+        DecorateSection.YardEffects -> HouseEffect.outdoors
+
+        DecorateSection.Furniture,
+        DecorateSection.View,
+        DecorateSection.YardItems,
+        DecorateSection.Backdrop,
+        DecorateSection.FenceAndGround,
+        -> emptyList()
     }
 
 private val FurnitureOrder = listOf(

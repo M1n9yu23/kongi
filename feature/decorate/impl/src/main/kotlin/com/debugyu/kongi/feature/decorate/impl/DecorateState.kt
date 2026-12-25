@@ -18,6 +18,7 @@ package com.debugyu.kongi.feature.decorate.impl
 
 import androidx.compose.runtime.Immutable
 import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.PlaceableItem
@@ -31,7 +32,7 @@ import com.debugyu.kongi.ui.house.SceneLight
 
 /**
  * What the decorate screen shows: the place [section] belongs to, over the [items] the section has for
- * it. [picked] is what the user is arranging there, and [offer] what they are asked whether to pay for
+ * it. [ambience] is what the user chose about the air, and [conditions] what comes of it at this hour. [picked] is what the user is arranging there, and [offer] what they are asked whether to pay for
  * out of their [leaves]. [purchases] goes up by one each time something was paid for. With
  * [isUnavailable], the house could not be read, and nothing can be changed: saving a change would
  * replace what is stored.
@@ -41,6 +42,7 @@ internal data class DecorateState(
     val section: DecorateSection = DecorateSection.Furniture,
     val cabin: Cabin = Cabin.Default,
     val yard: Yard = Yard.Default,
+    val ambience: Ambience = Ambience.Default,
     val conditions: SceneConditions = SceneConditions(SceneLight.Day),
     val stage: KongiStage = KongiStage.Newborn,
     val mood: KongiMood = KongiMood.Calm,
