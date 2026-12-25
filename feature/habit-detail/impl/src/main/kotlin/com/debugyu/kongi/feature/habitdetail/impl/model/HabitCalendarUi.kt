@@ -27,6 +27,8 @@ import java.time.YearMonth
  * The month of a habit's calendar the detail screen shows.
  *
  * @property marks one mark per day of [month], the first of the month first.
+ * @property recordableDays the days whose record the user can change, from the habit's creation to
+ * [today]. Empty while the clock is set back to before the creation.
  * @property canShowPrevious whether an earlier month has days from the habit's creation on.
  * @property canShowNext whether [month] is before the current one.
  */
@@ -35,6 +37,7 @@ internal data class HabitCalendarUi(
     val month: YearMonth,
     val marks: List<PixelCalendarMark>,
     val today: LocalDate,
+    val recordableDays: ClosedRange<LocalDate>,
     val canShowPrevious: Boolean,
     val canShowNext: Boolean,
 )
@@ -44,6 +47,7 @@ internal fun HabitMonth.toCalendarUi(createdOn: LocalDate, today: LocalDate): Ha
         month = month,
         marks = days.map { it.toMark() },
         today = today,
+        recordableDays = createdOn..today,
         canShowPrevious = month > YearMonth.from(createdOn),
         canShowNext = month < YearMonth.from(today),
     )

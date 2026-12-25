@@ -27,6 +27,7 @@ import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.Schedule
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitCalendarUi
+import com.debugyu.kongi.feature.habitdetail.impl.model.HabitDayUi
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitDetailUi
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitStatsUi
 import org.junit.Rule
@@ -36,6 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** A habit's detail screen, in Korean unless the test says otherwise. */
@@ -73,6 +75,23 @@ class HabitDetailScreenScreenshotTest {
     @Config(qualifiers = "+en", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
     fun found_englishLargeFont_narrowsCalendarWeekdays() =
         capture(FOUND.copy(habit = HABIT.copy(name = "Read ten pages")))
+
+    @Test
+    fun dayPicked_manyTimesADay_showsTheCount() = capture(FOUND.copy(day = DAY))
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun dayPicked_night_showsTheCount() = capture(FOUND.copy(day = DAY))
+
+    @Test
+    fun dayPicked_onceADay_showsABoxToTick() = capture(
+        FOUND.copy(habit = HABIT.copy(dailyTarget = 1), day = DAY.copy(count = 1, target = 1)),
+    )
+
+    @Test
+    @Config(qualifiers = "+en", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun dayPicked_englishLargeFont_putsTheCountUnderTheDate() =
+        capture(FOUND.copy(stats = null, day = DAY.copy(count = 88, target = 99)))
 
     @Test
     fun newArchived_saysWhenRateShowsAndHowToBringBack() = capture(
@@ -115,10 +134,14 @@ class HabitDetailScreenScreenshotTest {
                 month = YearMonth.of(2026, 12),
                 marks = List(31) { index -> sampleMark(index + 1) },
                 today = YearMonth.of(2026, 12).atDay(TODAY),
+                recordableDays = LocalDate.of(2026, 11, 2)..YearMonth.of(2026, 12).atDay(TODAY),
                 canShowPrevious = true,
                 canShowNext = false,
             ),
         )
+
+        /** The day half done in [FOUND]. */
+        val DAY = HabitDayUi(LocalDate.of(2026, 12, 9), count = 1, target = 2)
 
         /** Monday, Wednesday and Friday from November, as of Sunday the 13th. */
         fun sampleMark(day: Int): PixelCalendarMark {

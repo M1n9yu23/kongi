@@ -24,6 +24,7 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.debugyu.kongi.core.designsystem.component.PixelCalendarMark
+import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.FakeAppClock
 import com.debugyu.kongi.core.domain.FakeClockTicks
 import com.debugyu.kongi.domain.habit.model.CheckIn
@@ -33,9 +34,14 @@ import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.model.Schedule
 import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import com.debugyu.kongi.domain.habit.repository.HabitRepository
+import com.debugyu.kongi.domain.habit.usecase.CheckInHabitUseCase
+import com.debugyu.kongi.domain.habit.usecase.ObserveHabitDayUseCase
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitMonthUseCase
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitStatsUseCase
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitUseCase
+import com.debugyu.kongi.domain.habit.usecase.SetHabitCountUseCase
+import com.debugyu.kongi.domain.habit.usecase.UndoCheckInUseCase
+import com.debugyu.kongi.feature.habitdetail.impl.model.HabitDayUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -66,6 +72,7 @@ internal class HabitDetailViewModelTest {
     )
     private val ticks = FakeClockTicks()
     private val today = LocalDate.of(2026, 12, 13)
+    private val yesterday = today.minusDays(1)
     private val stored = Habit(
         id = HabitId(STORED_ID),
         name = "책 읽기",
@@ -306,6 +313,156 @@ internal class HabitDetailViewModelTest {
         assertThat(viewModel.state.value.calendar?.canShowPrevious).isEqualTo(true)
     }
 
+    @Test
+    fun day_untilOneIsPicked_isNull() = runTest {
+        assertThat(viewModel().state.value.day).isNull()
+    }
+
+    @Test
+    fun dayClick_showsWhatIsRecordedAndKeepsTheDayInTheHandle() = runTest {
+        val handle = SavedStateHandle()
+        val viewModel = viewModel(handle = handle)
+
+        viewModel.onAction(HabitDetailAction.OnDayClick(yesterday))
+
+        assertThat(
+            viewModel.state.value.day,
+        ).isEqualTo(HabitDayUi(yesterday, count = 1, target = 1))
+        assertThat(handle.get<String>(DAY_KEY)).isEqualTo("2026-12-12")
+    }
+
+    @Test
+    fun dayRemoveThenAdd_changesTheDayTheMarkAndTheStreak() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(HabitDetailAction.OnDayClick(yesterday))
+
+        viewModel.onAction(HabitDetailAction.OnDayRemoveClick)
+
+        assertThat(viewModel.state.value.day?.count).isEqualTo(0)
+        assertThat(viewModel.state.value.calendar?.marks?.get(11))
+            .isEqualTo(PixelCalendarMark.MISSED)
+        assertThat(viewModel.state.value.stats?.currentStreak).isEqualTo(0)
+
+        viewModel.onAction(HabitDetailAction.OnDayAddClick)
+
+        assertThat(viewModel.state.value.day?.isFilled).isEqualTo(true)
+        assertThat(viewModel.state.value.stats?.currentStreak).isEqualTo(2)
+    }
+
+    @Test
+    fun dayCountTyped_isRecordedOnThatDayOnly() = runTest {
+        habits.habits.value = listOf(stored.copy(dailyTarget = 12))
+        habits.checkIns.value = emptyList()
+        val viewModel = viewModel()
+        viewModel.onAction(HabitDetailAction.OnDayClick(yesterday))
+
+        // Typing 12 reports 1 on the way.
+        viewModel.onAction(HabitDetailAction.OnDayCountChange(1))
+        viewModel.onAction(HabitDetailAction.OnDayCountChange(12))
+
+        assertThat(habits.checkIns.value)
+            .isEqualTo(listOf(CheckIn(stored.id, yesterday, count = 12, target = 12)))
+    }
+
+    @Test
+    fun day_recordedBeforeTheTargetWasRaised_keepsItsTarget() = runTest {
+        habits.habits.value = listOf(stored.copy(dailyTarget = 5))
+        val viewModel = viewModel()
+
+        viewModel.onAction(HabitDetailAction.OnDayClick(yesterday))
+
+        assertThat(
+            viewModel.state.value.day,
+        ).isEqualTo(HabitDayUi(yesterday, count = 1, target = 1))
+    }
+
+    @Test
+    fun dayClick_futureOrBeforeCreation_picksNothing() = runTest {
+        val viewModel = viewModel()
+
+        listOf(today.plusDays(1), today.minusDays(3)).forEach { date ->
+            viewModel.onAction(HabitDetailAction.OnDayClick(date))
+            viewModel.onAction(HabitDetailAction.OnDayAddClick)
+
+            assertThat(viewModel.state.value.day).isNull()
+        }
+        assertThat(habits.checkIns.value.size).isEqualTo(2)
+    }
+
+    @Test
+    fun dayClick_archivedHabit_canStillBeCorrected() = runTest {
+        habits.habits.value = listOf(stored.copy(archived = true))
+        val viewModel = viewModel()
+        viewModel.onAction(HabitDetailAction.OnDayClick(yesterday))
+
+        viewModel.onAction(HabitDetailAction.OnDayRemoveClick)
+
+        assertThat(viewModel.state.value.day?.count).isEqualTo(0)
+    }
+
+    @Test
+    fun monthStep_letsGoOfTheDay() = runTest {
+        startedInOctober()
+        val handle = SavedStateHandle()
+        val viewModel = viewModel(handle = handle)
+        viewModel.onAction(HabitDetailAction.OnDayClick(yesterday))
+
+        viewModel.onAction(HabitDetailAction.OnPreviousMonthClick)
+        viewModel.onAction(HabitDetailAction.OnNextMonthClick)
+
+        assertThat(viewModel.state.value.day).isNull()
+        assertThat(handle.get<String>(DAY_KEY)).isNull()
+    }
+
+    @Test
+    fun day_restoredHandle_showsIt() = runTest {
+        val handle = SavedStateHandle(mapOf(DAY_KEY to "2026-12-11"))
+
+        assertThat(viewModel(handle = handle).state.value.day?.date).isEqualTo(today.minusDays(2))
+    }
+
+    @Test
+    fun day_newMonthBegins_isNoLongerShown() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(HabitDetailAction.OnDayClick(yesterday))
+
+        clock.instant = clock.instant.plusSeconds(SECONDS_PER_DAY * DAYS_TO_NEW_YEAR)
+        ticks.tick()
+
+        assertThat(viewModel.state.value.day).isNull()
+    }
+
+    @Test
+    fun dayWriteFails_keepsTheDayAndSaysSoUntilShown() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(HabitDetailAction.OnDayClick(yesterday))
+        habits.writeFailure = DataError.Local.DISK_FULL
+
+        viewModel.onAction(HabitDetailAction.OnDayRemoveClick)
+
+        assertThat(viewModel.state.value.day?.count).isEqualTo(1)
+        assertThat(viewModel.state.value.userMessage).isNotNull()
+
+        viewModel.onAction(HabitDetailAction.OnMessageShown)
+
+        assertThat(viewModel.state.value.userMessage).isNull()
+    }
+
+    @Test
+    fun dayReadFails_keepsTheCalendarAndSaysRecordFailed() = runTest {
+        val failing = object : HabitRepository by habits {
+            override fun observeCheckIns(from: LocalDate, to: LocalDate): Flow<List<CheckIn>> =
+                flow { throw IOException() }
+        }
+        val viewModel = viewModel(repository = failing)
+
+        viewModel.onAction(HabitDetailAction.OnDayClick(yesterday))
+
+        assertThat(viewModel.state.value.calendar).isNotNull()
+        assertThat(viewModel.state.value.day).isNull()
+        assertThat(viewModel.state.value.isRecordFailed).isTrue()
+    }
+
     private fun startedInOctober() {
         habits.habits.value = listOf(stored.copy(createdOn = LocalDate.of(2026, 10, 20)))
     }
@@ -322,6 +479,10 @@ internal class HabitDetailViewModelTest {
         observeHabit = ObserveHabitUseCase(repository),
         observeHabitStats = ObserveHabitStatsUseCase(repository),
         observeHabitMonth = ObserveHabitMonthUseCase(repository),
+        observeHabitDay = ObserveHabitDayUseCase(repository),
+        checkInHabit = CheckInHabitUseCase(repository, clock),
+        undoCheckIn = UndoCheckInUseCase(repository, clock),
+        setHabitCount = SetHabitCountUseCase(repository, clock),
     )
 
     private companion object {
@@ -331,5 +492,6 @@ internal class HabitDetailViewModelTest {
         /** From 2026-12-13 to 2027-01-01. */
         const val DAYS_TO_NEW_YEAR = 19L
         const val MONTH_KEY = "month"
+        const val DAY_KEY = "day"
     }
 }

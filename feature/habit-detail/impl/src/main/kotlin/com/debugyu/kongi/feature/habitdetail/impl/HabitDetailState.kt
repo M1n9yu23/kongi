@@ -17,7 +17,9 @@
 package com.debugyu.kongi.feature.habitdetail.impl
 
 import androidx.compose.runtime.Immutable
+import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitCalendarUi
+import com.debugyu.kongi.feature.habitdetail.impl.model.HabitDayUi
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitDetailUi
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitStatsUi
 
@@ -29,8 +31,11 @@ import com.debugyu.kongi.feature.habitdetail.impl.model.HabitStatsUi
  * or if they could not be.
  * @property calendar the month of the habit's calendar on show, or null until it is read or if it
  * could not be.
- * @property isRecordFailed true when the stats or the calendar could not be read although the habit
- * could.
+ * @property day the day of the calendar's month the user picked to change, or null while none is.
+ * @property isRecordFailed true when the stats, the calendar or the picked day could not be read
+ * although the habit could.
+ * @property userMessage a message to show once in a snackbar, such as a change that could not be
+ * saved; cleared by [HabitDetailAction.OnMessageShown].
  */
 @Immutable
 internal data class HabitDetailState(
@@ -38,5 +43,7 @@ internal data class HabitDetailState(
     val habit: HabitDetailUi? = null,
     val stats: HabitStatsUi? = null,
     val calendar: HabitCalendarUi? = null,
+    val day: HabitDayUi? = null,
     val isRecordFailed: Boolean = false,
+    val userMessage: UiText? = null,
 )

@@ -22,18 +22,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +48,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.debugyu.kongi.core.designsystem.component.PixelEmptyState
 import com.debugyu.kongi.core.designsystem.component.PixelIconButton
+import com.debugyu.kongi.core.designsystem.component.PixelSnackbarHost
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
 import com.debugyu.kongi.core.designsystem.component.ScreenLoading
 import com.debugyu.kongi.core.designsystem.component.SecondaryActionButton
@@ -59,8 +65,8 @@ import com.debugyu.kongi.ui.habit.habitScheduleText
 import java.time.DayOfWeek
 
 /**
- * The detail screen of the habit with [habitId]. Calls [onEdit] to open the habit form and
- * [onBack] to leave.
+ * The detail screen of the habit with [habitId]. Shows failures in a snackbar, calls [onEdit] to
+ * open the habit form and [onBack] to leave.
  */
 @Composable
 internal fun HabitDetailRoot(
@@ -73,7 +79,30 @@ internal fun HabitDetailRoot(
         ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Surface(modifier = Modifier.fillMaxSize(), color = AppTheme.colorScheme.background) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    state.userMessage?.let { message ->
+        LaunchedEffect(message) {
+            snackbarHostState.showSnackbar(message.resolve(context))
+            viewModel.onAction(HabitDetailAction.OnMessageShown)
+        }
+    }
+
+    Scaffold(
+        snackbarHost = {
+            PixelSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                    ),
+                ),
+            )
+        },
+        // The top bar pads for the status bar and the record scrolls behind the navigation bar.
+        contentWindowInsets = WindowInsets(),
+    ) { innerPadding ->
         HabitDetailScreen(
             state = state,
             onAction = { action ->
@@ -83,15 +112,17 @@ internal fun HabitDetailRoot(
                     else -> viewModel.onAction(action)
                 }
             },
+            modifier = Modifier.padding(innerPadding),
         )
     }
 }
 
 /**
  * A top bar with back, the habit's name and an edit button, then the habit's pixel icon with how
- * often it repeats and whether it is archived, its record, and a month of its calendar. While the habit loads the screen
- * below the bar stays empty; a habit that is gone or could not be read gets a message and a way
- * back instead.
+ * often it repeats and whether it is archived, its record, and a month of its calendar, where a past
+ * day can be picked and changed; the screen stays above the keyboard meanwhile. While the habit
+ * loads the screen below the bar stays empty; a habit that is gone or could not be read gets a
+ * message and a way back instead.
  */
 @Composable
 internal fun HabitDetailScreen(
@@ -101,7 +132,7 @@ internal fun HabitDetailScreen(
 ) {
     val habit = state.habit
     val title = habit?.name ?: stringResource(R.string.habit_detail_title)
-    Column(modifier = modifier.fillMaxSize().semantics { paneTitle = title }) {
+    Column(modifier = modifier.fillMaxSize().imePadding().semantics { paneTitle = title }) {
         PixelTopBar(
             title = title,
             navigationIcon = {
@@ -162,7 +193,7 @@ private fun HabitRecord(
     ) {
         HabitSummary(habit)
         state.stats?.let { HabitStatsPanel(it) }
-        state.calendar?.let { HabitCalendarPanel(it, onAction) }
+        state.calendar?.let { HabitCalendarPanel(it, state.day, onAction) }
         if (state.isRecordFailed) {
             Text(
                 text = stringResource(R.string.habit_detail_stats_failed),

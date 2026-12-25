@@ -16,6 +16,8 @@
 
 package com.debugyu.kongi.feature.habitdetail.impl
 
+import java.time.LocalDate
+
 /**
  * What the user does on a habit's detail screen. Editing and going back leave it, so the Root
  * handles them; the ViewModel handles the rest.
@@ -32,4 +34,19 @@ internal sealed interface HabitDetailAction {
 
     /** Shows the calendar's month after the one on show. */
     data object OnNextMonthClick : HabitDetailAction
+
+    /** Picks [date] in the calendar, to change what is recorded for it. */
+    data class OnDayClick(val date: LocalDate) : HabitDetailAction
+
+    /** Adds one completion to the picked day. */
+    data object OnDayAddClick : HabitDetailAction
+
+    /** Takes one completion back from the picked day. */
+    data object OnDayRemoveClick : HabitDetailAction
+
+    /** Records [count] completions on the picked day, as typed. */
+    data class OnDayCountChange(val count: Int) : HabitDetailAction
+
+    /** The snackbar with the state's message has gone. */
+    data object OnMessageShown : HabitDetailAction
 }

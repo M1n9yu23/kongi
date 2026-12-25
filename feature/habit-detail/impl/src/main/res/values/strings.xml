@@ -45,6 +45,23 @@
     <string name="habit_detail_recent_none">None yet</string>
     <!-- Line under habit_detail_recent_rate while no day counts yet. [CHAR LIMIT=NONE] -->
     <string name="habit_detail_recent_none_message">This shows up once a scheduled day has passed or today is filled.</string>
+    <!-- Line under the calendar on a habit's detail screen while no day is picked. Tapping a day of the calendar, from the day the habit was made to today, lets the user correct whether they did it. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_day_hint">Tap a past day or today to change its record.</string>
+    <!-- What a screen reader says a tap on a day of the calendar does on a habit's detail screen. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_day_change">Change record</string>
+    <!-- Screen reader label of the box with the number of times the habit was done on the day picked in the calendar. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_day_count_label">Times done that day</string>
+    <!-- Shown right after the box with the number of times the habit was done on the picked day: out of how many. %1$d is the daily target. [CHAR LIMIT=6] -->
+    <string name="habit_detail_day_target">/ <xliff:g id="target" example="8">%1$d</xliff:g></string>
+    <!-- What a screen reader says for the number of times the habit was done on the picked day. %1$d is done, %2$d the daily target. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_detail_day_count">
+        <item quantity="one"><xliff:g id="done" example="1">%1$d</xliff:g> of <xliff:g id="target" example="1">%2$d</xliff:g> time</item>
+        <item quantity="other"><xliff:g id="done" example="3">%1$d</xliff:g> of <xliff:g id="target" example="8">%2$d</xliff:g> times</item>
+    </plurals>
+    <!-- Screen reader label of the minus button that takes one completion back from the picked day. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_day_remove">Take one back</string>
+    <!-- Screen reader label of the plus button that adds one completion to the picked day. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_day_add">Add one</string>
     <!-- Text on a habit's detail screen when the habit was read but its record could not be. [CHAR LIMIT=NONE] -->
     <string name="habit_detail_stats_failed">Couldn\'t load this habit\'s record. Close the app and open it again.</string>
     <!-- Heading on a habit's detail screen when the habit has been deleted, for example from the watch. [CHAR LIMIT=40] -->
