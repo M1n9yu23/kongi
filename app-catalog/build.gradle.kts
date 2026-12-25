@@ -34,4 +34,5 @@ dependencies {
     implementation(projects.ui.habit)
     implementation(projects.ui.house)
     implementation(projects.ui.pet)
+    implementation(projects.ui.postcard)
 }

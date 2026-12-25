@@ -62,6 +62,7 @@ internal class CatalogActivity : ComponentActivity() {
                         KongiSection()
                         CabinSection()
                         YardSection()
+                        PostcardSection()
                         ComponentsSection()
                         ThemeSection()
                         PixelArtSection()
