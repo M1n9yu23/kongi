@@ -18,7 +18,7 @@ package com.debugyu.kongi.domain.house.model
 
 /**
  * Something Kongi's house can have. Everyone has the ones with no [price] from the start; the
- * others are brought home with bamboo leaves, once each, and are never lost again.
+ * others are brought home with bamboo leaves or come as gifts, once each, and are never lost again.
  */
 sealed interface HouseItem {
 

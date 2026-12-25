@@ -31,8 +31,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Queries over `house.db`. Every `Flow` re-emits when a table it reads changes.
  *
- * Reads that decide a write (`isOwned`, `getSpentLeafCount`) are meant to run inside the caller's
- * transaction together with that write.
+ * Reads that decide a write (`isOwned`, `getLeavesSpentOn`, `getSpentLeafCount`) are meant to run
+ * inside the caller's transaction together with that write.
  */
 @Dao
 internal interface HouseDao {
@@ -63,8 +63,16 @@ internal interface HouseDao {
     @Query("SELECT EXISTS(SELECT 1 FROM owned_items WHERE kind = :kind AND item = :item)")
     suspend fun isOwned(kind: String, item: String): Boolean
 
+    /** Returns the leaves paid for the item, or null when the user does not have it. */
+    @Query("SELECT leaves_spent FROM owned_items WHERE kind = :kind AND item = :item")
+    suspend fun getLeavesSpentOn(kind: String, item: String): Int?
+
     @Insert
     suspend fun insertOwnedItem(item: OwnedItemEntity)
+
+    /** Stores the item, replacing what was paid for it if the user already has it. */
+    @Upsert
+    suspend fun upsertOwnedItem(item: OwnedItemEntity)
 
     @Insert
     suspend fun insertGivenSnack(snack: GivenSnackEntity)

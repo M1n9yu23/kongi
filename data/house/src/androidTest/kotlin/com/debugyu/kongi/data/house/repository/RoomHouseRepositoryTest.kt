@@ -40,8 +40,10 @@ import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.ReceivedGift
 import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
+import com.debugyu.kongi.domain.house.model.YardBackdrop
 import com.debugyu.kongi.domain.house.model.YardFence
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -166,6 +168,40 @@ internal class RoomHouseRepositoryTest {
         assertThat(repository.observeSpentLeafCount().first()).isEqualTo(earned)
         assertThat(repository.bringHome(Furniture.FloorLamp, earned))
             .isEqualTo(Outcome.Success(false))
+    }
+
+    @Test
+    fun receiveGift_newItem_isOwnedWithoutSpending() = runTest {
+        val gift = repository.receiveGift(YardBackdrop.SummerSea)
+        val again = repository.receiveGift(YardBackdrop.SummerSea)
+
+        assertThat(gift).isEqualTo(Outcome.Success(ReceivedGift(isNew = true, returnedLeaves = 0)))
+        assertThat(again)
+            .isEqualTo(Outcome.Success(ReceivedGift(isNew = false, returnedLeaves = 0)))
+        assertThat(repository.observeOwnedItems().first() - HouseItem.starters)
+            .containsExactlyInAnyOrder(YardBackdrop.SummerSea)
+        assertThat(repository.observeSpentLeafCount().first()).isEqualTo(0)
+    }
+
+    @Test
+    fun receiveGift_itemPaidFor_givesItsLeavesBackOnly() = runTest {
+        repository.bringHome(YardBackdrop.SummerSea, earnedLeaves = 100)
+        repository.bringHome(Furniture.Sofa, earnedLeaves = 100)
+
+        val gift = repository.receiveGift(YardBackdrop.SummerSea)
+
+        assertThat(gift).isEqualTo(
+            Outcome.Success(ReceivedGift(isNew = false, YardBackdrop.SummerSea.price)),
+        )
+        assertThat(repository.observeSpentLeafCount().first()).isEqualTo(Furniture.Sofa.price)
+    }
+
+    @Test
+    fun receiveGift_starter_changesNothing() = runTest {
+        val gift = repository.receiveGift(YardBackdrop.BambooGrove)
+
+        assertThat(gift).isEqualTo(Outcome.Success(ReceivedGift(isNew = false, returnedLeaves = 0)))
+        assertThat(repository.observeOwnedItems().first()).isEqualTo(HouseItem.starters)
     }
 
     @Test

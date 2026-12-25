@@ -23,6 +23,7 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.ReceivedGift
 import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import kotlinx.coroutines.flow.Flow
@@ -46,7 +47,7 @@ class FakeHouseRepository(
 
     val house = MutableStateFlow(initialHouse)
 
-    /** The leaves spent on each item brought home, without the starters. */
+    /** The leaves spent on each item the user has, 0 for a gift, without the starters. */
     val purchases = MutableStateFlow(initialPurchases)
 
     /** Every snack given, in order. */
@@ -99,6 +100,13 @@ class FakeHouseRepository(
         if (isPaid) snacks.update { it + snack }
         isPaid
     }
+
+    override suspend fun receiveGift(item: HouseItem): Outcome<ReceivedGift, DataError.Local> =
+        write {
+            val spent = if (item in HouseItem.starters) 0 else purchases.value[item]
+            if (spent != 0) purchases.update { it + (item to 0) }
+            ReceivedGift(isNew = spent == null, returnedLeaves = spent ?: 0)
+        }
 
     private val spentLeaves: Int
         get() = purchases.value.values.sum() + snacks.value.sumOf { it.price }

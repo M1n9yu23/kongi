@@ -26,8 +26,8 @@ import androidx.room.Entity
  * @property kind which of the [com.debugyu.kongi.domain.house.model.HouseItem] types [item]
  *   belongs to, since a yard's ground and fence could share a name.
  * @property item the constant's name.
- * @property leavesSpent the bamboo leaves paid for it. Kept rather than looked up, so a price
- *   changed in a later version does not change how many leaves a user has left.
+ * @property leavesSpent the bamboo leaves paid for it, or 0 once it came as a gift. Kept rather than
+ *   looked up, so a price changed in a later version does not change how many leaves a user has left.
  */
 @Entity(tableName = "owned_items", primaryKeys = ["kind", "item"])
 internal data class OwnedItemEntity(

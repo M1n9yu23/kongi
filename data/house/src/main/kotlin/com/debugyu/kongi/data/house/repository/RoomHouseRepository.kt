@@ -34,6 +34,7 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.ReceivedGift
 import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.repository.HouseRepository
@@ -130,6 +131,21 @@ internal class RoomHouseRepository @Inject constructor(
         }
         Outcome.Success(isPaid)
     }
+
+    override suspend fun receiveGift(item: HouseItem): Outcome<ReceivedGift, DataError.Local> =
+        storageCall(SUBJECT) {
+            if (item in HouseItem.starters) {
+                return@storageCall Outcome.Success(ReceivedGift(isNew = false, returnedLeaves = 0))
+            }
+            val row = item.toOwnedEntity().copy(leavesSpent = 0)
+            val gift = database.writeTransaction {
+                val spent = dao.getLeavesSpentOn(row.kind, row.item)
+                if (spent != 0) dao.upsertOwnedItem(row)
+                ReceivedGift(isNew = spent == null, returnedLeaves = spent ?: 0)
+            }
+            Timber.i("물건을 선물로 받았어요 (%s, 돌려받은 잎 %d장)", row.item, gift.returnedLeaves)
+            Outcome.Success(gift)
+        }
 
     private companion object {
         const val SUBJECT = "집"

@@ -23,6 +23,7 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.ReceivedGift
 import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import kotlinx.coroutines.flow.Flow
@@ -76,4 +77,10 @@ interface HouseRepository {
      * one more snack. Counts and spends in one transaction, as [bringHome] does.
      */
     suspend fun giveSnack(snack: Snack, earnedLeaves: Int): Outcome<Boolean, DataError.Local>
+
+    /**
+     * Gives [item] to the user for free. The leaves the user had paid for it are no longer spent.
+     * Giving an item again changes nothing.
+     */
+    suspend fun receiveGift(item: HouseItem): Outcome<ReceivedGift, DataError.Local>
 }
