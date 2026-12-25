@@ -50,6 +50,7 @@ import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.house.model.HouseTime
+import com.debugyu.kongi.domain.house.model.ItemColor
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -243,6 +244,32 @@ internal class DecorateViewModelTest {
         viewModel.onAction(DecorateAction.OnFlip(Furniture.Bed))
 
         assertThat(savedCabin[Furniture.Bed]!!.flipped).isTrue()
+    }
+
+    @Test
+    fun colour_changed_isSavedShownInTheListAndTakenBack() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnColorClick(Furniture.Bed))
+
+        assertThat(savedCabin.colorOf(Furniture.Bed)).isEqualTo(ItemColor.Green)
+        assertThat(viewModel.now.items.single { it.item == Furniture.Bed }.color)
+            .isEqualTo(ItemColor.Green)
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+        assertThat(viewModel.now.canUndo).isFalse()
+    }
+
+    @Test
+    fun colour_pieceInOneLookOnly_isNoChange() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnColorClick(Furniture.Stove))
+
+        assertThat(viewModel.now.canUndo).isFalse()
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
     }
 
     @Test

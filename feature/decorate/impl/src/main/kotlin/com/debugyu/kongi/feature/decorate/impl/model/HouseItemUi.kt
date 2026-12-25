@@ -18,7 +18,12 @@ package com.debugyu.kongi.feature.decorate.impl.model
 
 import androidx.compose.runtime.Immutable
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.ItemColor
 
-/** One thing in the list under the house. */
+/** One thing in the list under the house, in the [color] it has if it comes in several. */
 @Immutable
-internal data class HouseItemUi(val item: HouseItem, val status: ItemStatus)
+internal data class HouseItemUi(
+    val item: HouseItem,
+    val status: ItemStatus,
+    val color: ItemColor? = null,
+)

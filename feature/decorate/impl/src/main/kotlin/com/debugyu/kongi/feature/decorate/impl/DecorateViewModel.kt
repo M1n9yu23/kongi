@@ -174,7 +174,9 @@ internal class DecorateViewModel @AssistedInject constructor(
                 mood = kongi.mood,
                 picked = dialogue.picked
                     ?.takeIf { it.place == section.place && layout[it] != null },
-                items = section.items.map { HouseItemUi(it, belongings.statusOf(it, section)) },
+                items = section.items.map {
+                    HouseItemUi(it, belongings.statusOf(it, section), layout.colorOf(it))
+                },
                 leaves = belongings.leaves,
                 offer = dialogue.offer?.item,
                 purchases = dialogue.purchases,
@@ -211,6 +213,8 @@ internal class DecorateViewModel @AssistedInject constructor(
             }
 
             is DecorateAction.OnFlip -> change { it.flip(action.item) }
+
+            is DecorateAction.OnColorClick -> change { it.recolor(action.item) }
 
             is DecorateAction.OnPutAway -> {
                 picked.value = null

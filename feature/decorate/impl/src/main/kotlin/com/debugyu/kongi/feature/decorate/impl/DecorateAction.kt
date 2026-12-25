@@ -46,6 +46,9 @@ internal sealed interface DecorateAction {
 
     data class OnFlip(val item: PlaceableItem) : DecorateAction
 
+    /** Gives something the next of the colours it comes in. */
+    data class OnColorClick(val item: PlaceableItem) : DecorateAction
+
     data class OnPutAway(val item: PlaceableItem) : DecorateAction
 
     /** Turns something in the air on or off. An outdoor effect also ends the daily change. */

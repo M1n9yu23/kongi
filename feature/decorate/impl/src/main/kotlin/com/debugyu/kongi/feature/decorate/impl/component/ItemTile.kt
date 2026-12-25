@@ -86,7 +86,13 @@ internal fun ItemTile(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when (placeable) {
-                is Furniture -> FurniturePicture(placeable, AppTheme.spacing.uiPixel, onDark)
+                is Furniture -> FurniturePicture(
+                    item = placeable,
+                    artPixelSize = AppTheme.spacing.uiPixel,
+                    onDark = onDark,
+                    color = item.color,
+                )
+
                 is YardItem -> YardItemPicture(placeable, AppTheme.spacing.uiPixel, onDark)
             }
             Text(

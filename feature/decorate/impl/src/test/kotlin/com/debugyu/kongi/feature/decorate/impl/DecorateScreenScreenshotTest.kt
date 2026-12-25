@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import com.debugyu.kongi.core.designsystem.testing.AccessibilityScope
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureScreen
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
@@ -57,7 +58,10 @@ import org.robolectric.annotation.GraphicsMode
 class DecorateScreenScreenshotTest {
     @get:Rule val composeRule = createComposeRule()
 
-    private fun capture(state: DecorateState) = composeRule.captureScreen {
+    private fun capture(
+        state: DecorateState,
+        scope: AccessibilityScope = AccessibilityScope.Screen,
+    ) = composeRule.captureScreen(scope) {
         AppTheme {
             Surface(modifier = Modifier.fillMaxSize(), color = AppTheme.colorScheme.background) {
                 DecorateScreen(state = state, onAction = {})
@@ -77,16 +81,20 @@ class DecorateScreenScreenshotTest {
         ),
     )
 
+    /** The list shows the colours the furniture has, also of what is put away. */
+    @Test
+    fun recoloured_roomAndListAgree() = capture(RECOLOURED)
+
     @Test
     fun nothingPicked_nothingToUndo() = capture(PLANT_PICKED.copy(picked = null, canUndo = false))
 
     @Test
     @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
-    fun largeFont_buttonsMoveUnderTheTitle() = capture(PLANT_PICKED)
+    fun largeFont_buttonsMoveUnderTheTitle() = capture(PLANT_PICKED, AccessibilityScope.BehindTools)
 
     @Test
     @Config(qualifiers = "+en")
-    fun english() = capture(PLANT_PICKED)
+    fun english() = capture(PLANT_PICKED, AccessibilityScope.BehindTools)
 
     @Test
     @Config(qualifiers = "+en", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
@@ -95,7 +103,7 @@ class DecorateScreenScreenshotTest {
     /** One half of a screen split between two apps. */
     @Test
     @Config(qualifiers = "+w411dp-h453dp")
-    fun splitScreen_roomGivesWayToTheList() = capture(WITHOUT_CLOCK)
+    fun splitScreen_roomGivesWayToTheList() = capture(WITHOUT_CLOCK, AccessibilityScope.BehindTools)
 
     @Test
     @Config(qualifiers = "+w411dp-h453dp", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
@@ -109,11 +117,11 @@ class DecorateScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "w891dp-h411dp-land")
-    fun phoneOnItsSide_listBesideTheRoom() = capture(PLANT_PICKED)
+    fun phoneOnItsSide_listBesideTheRoom() = capture(PLANT_PICKED, AccessibilityScope.BehindTools)
 
     @Test
     @Config(qualifiers = "w851dp-h883dp")
-    fun unfolded_listBesideTheRoom() = capture(PLANT_PICKED)
+    fun unfolded_listBesideTheRoom() = capture(PLANT_PICKED, AccessibilityScope.BehindTools)
 
     @Test
     @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
@@ -230,6 +238,13 @@ class DecorateScreenScreenshotTest {
             leaves = 128,
             canUndo = true,
             isLoading = false,
+        )
+
+        val RECOLOURED = PLANT_PICKED.copy(
+            cabin = Furniture.entries.fold(PLANT_PICKED.cabin, Cabin::recolor),
+            items = PLANT_PICKED.items.map { (item, status) ->
+                HouseItemUi(item, status, color = (item as Furniture).colors.getOrNull(1))
+            },
         )
 
         val SWING_PICKED = PLANT_PICKED.copy(

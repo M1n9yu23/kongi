@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.interaction.focusIndication
+import com.debugyu.kongi.domain.house.model.ItemColor
 import com.debugyu.kongi.domain.house.model.PlaceableItem
 import com.debugyu.kongi.domain.house.model.PlacedItem
 import com.debugyu.kongi.feature.decorate.impl.DecorateAction
@@ -76,10 +77,12 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * What arranges the [items] of a scene, over it. Dragging an item moves it, and tapping one picks it:
- * a [PieceToolbox] beside the [picked] one flips it or puts it away, and tapping an empty part of the
- * scene it belongs to moves it there without a drag. Tapping it again, or a part it cannot go to, lets
- * go of it. [itemAt] finds the item at a pixel of the scene, for a finger that covers a number of them.
+ * What arranges the [items] of a scene, over it. Dragging an item moves it, and tapping one picks
+ * it: a [PieceToolbox] beside the [picked] one flips it, changes its colour or puts it away, and
+ * tapping an empty part of the scene it belongs to moves it there without a drag. Tapping it again,
+ * or a part it cannot go to, lets go of it. [itemAt] finds the item at a pixel of the scene, for a
+ * finger that covers a number of them, and [colorOf] says which colour an item has, or null if it
+ * comes in one look only.
  *
  * An item follows the finger from place to place: [onHold] hears of each, for the caller to show it
  * there and pass it back as [held], and [onAction] hears of the last, when it is let go.
@@ -98,6 +101,7 @@ internal fun SceneScope.ArrangedItems(
     items: List<PlacedItem>,
     picked: PlaceableItem?,
     itemAt: (column: Int, row: Int, reach: Int) -> PlacedItem?,
+    colorOf: (PlaceableItem) -> ItemColor?,
     held: HeldItem?,
     onHold: (HeldItem?) -> Unit,
     kongi: SceneSpot,
@@ -106,10 +110,18 @@ internal fun SceneScope.ArrangedItems(
     onAction: (DecorateAction) -> Unit,
 ) {
     val pickedItem = items.find { it.item == picked }
-    TouchLayer(items, pickedItem, itemAt, onHold, onAction)
+    TouchLayer(items, pickedItem, itemAt, colorOf, onHold, onAction)
     if (pickedItem != null && held == null) {
         val others = (items - pickedItem).map { it.area } + kongi.area
-        PieceToolbox(pickedItem, kongi.faceArea, others, topInset, controls, onAction)
+        PieceToolbox(
+            piece = pickedItem,
+            color = colorOf(pickedItem.item),
+            face = kongi.faceArea,
+            others = others,
+            topInset = topInset,
+            controls = controls,
+            onAction = onAction,
+        )
     }
 }
 
@@ -119,6 +131,7 @@ private fun SceneScope.TouchLayer(
     items: List<PlacedItem>,
     picked: PlacedItem?,
     itemAt: (column: Int, row: Int, reach: Int) -> PlacedItem?,
+    colorOf: (PlaceableItem) -> ItemColor?,
     onHold: (HeldItem?) -> Unit,
     onAction: (DecorateAction) -> Unit,
 ) {
@@ -154,7 +167,9 @@ private fun SceneScope.TouchLayer(
             },
     ) {
         items.forEach { placed ->
-            key(placed.item) { scene.ItemNode(placed, isPicked = placed == picked, onAction) }
+            key(placed.item) {
+                scene.ItemNode(placed, colorOf(placed.item), isPicked = placed == picked, onAction)
+            }
         }
     }
 }
@@ -227,6 +242,7 @@ private suspend fun PointerInputScope.arrangeItems(
 @Composable
 private fun SceneScope.ItemNode(
     placed: PlacedItem,
+    color: ItemColor?,
     isPicked: Boolean,
     onAction: (DecorateAction) -> Unit,
 ) {
@@ -237,7 +253,10 @@ private fun SceneScope.ItemNode(
         (position.x * PERCENT).roundToInt(),
         (position.y * PERCENT).roundToInt(),
     )
-    val state = if (isPicked) stringResource(R.string.decorate_picked, place) else place
+    val look = color?.let {
+        stringResource(R.string.decorate_color_and_place, stringResource(it.nameRes), place)
+    } ?: place
+    val state = if (isPicked) stringResource(R.string.decorate_picked, look) else look
     val pickLabel = stringResource(
         if (isPicked) R.string.decorate_action_let_go else R.string.decorate_action_pick,
     )
@@ -296,8 +315,12 @@ private fun itemActions(
             }
         }
         val flip = resources.getString(R.string.decorate_flip) to DecorateAction.OnFlip(placed.item)
+        val recolor =
+            resources.getString(R.string.decorate_action_color) to
+                DecorateAction.OnColorClick(placed.item)
         val tools = listOfNotNull(
             flip.takeIf { placed.item.isFlippable },
+            recolor.takeIf { placed.item.colors.isNotEmpty() },
             resources.getString(R.string.decorate_put_away) to
                 DecorateAction.OnPutAway(placed.item),
         )

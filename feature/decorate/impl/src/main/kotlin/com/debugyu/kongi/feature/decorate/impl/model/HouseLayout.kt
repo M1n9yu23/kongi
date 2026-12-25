@@ -22,6 +22,7 @@ import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HousePlace
+import com.debugyu.kongi.domain.house.model.ItemColor
 import com.debugyu.kongi.domain.house.model.PlaceableItem
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.PlacedItem
@@ -55,6 +56,15 @@ internal data class HouseLayout(val cabin: Cabin, val yard: Yard, val ambience: 
     fun flip(item: PlaceableItem): HouseLayout = when (item) {
         is Furniture -> copy(cabin = cabin.flip(item))
         is YardItem -> copy(yard = yard.flip(item))
+    }
+
+    /** Returns the colour [item] has, or null if it comes in one look only. */
+    fun colorOf(item: HouseItem): ItemColor? = if (item is Furniture) cabin.colorOf(item) else null
+
+    /** Returns this layout with [item] in the next of its [PlaceableItem.colors], if it has any. */
+    fun recolor(item: PlaceableItem): HouseLayout = when (item) {
+        is Furniture -> copy(cabin = cabin.recolor(item))
+        is YardItem -> this
     }
 
     /** Whether [item] is what the user sees where [section] changes something. */

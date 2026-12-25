@@ -67,6 +67,7 @@ internal fun ArrangeableCabin(
                 items = Furniture.entries.mapNotNull { shown[it] },
                 picked = shownPicked,
                 itemAt = { column, row, reach -> shown.pieceAt(column, row, reach, shownPicked) },
+                colorOf = { item -> (item as? Furniture)?.let(shown::colorOf) },
                 held = held,
                 onHold = { held = it },
                 kongi = spot,

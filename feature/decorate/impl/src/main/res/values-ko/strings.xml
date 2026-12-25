@@ -43,6 +43,8 @@
     <string name="decorate_done">다 했어요</string>
     <!-- On the decorate screen, in a small box beside a piece of furniture or a thing in the yard: mirrors it left to right. [CHAR LIMIT=10] -->
     <string name="decorate_flip">뒤집기</string>
+    <!-- On the decorate screen, in a small box beside a piece of furniture: gives it the next of the few colors it comes in. A noun. [CHAR LIMIT=10] -->
+    <string name="decorate_color">색</string>
     <!-- On the decorate screen, in a small box beside a piece of furniture or a thing in the yard: takes it out of the room or the yard. The user keeps it and can put it back. [CHAR LIMIT=10] -->
     <string name="decorate_put_away">보관</string>
     <!-- Under a piece of furniture in the list of the decorate screen, beside a check mark: it is in the room. [CHAR LIMIT=16] -->
@@ -75,6 +77,8 @@
     <string name="decorate_place">왼쪽에서 <xliff:g id="x" example="40">%1$d</xliff:g>%%, 안쪽에서 <xliff:g id="y" example="70">%2$d</xliff:g>%% 자리</string>
     <!-- Read by screen readers for something that hangs in the room: where it is. %1$d is how far from the left and %2$d how far from the top, both in percent. [CHAR LIMIT=NONE] -->
     <string name="decorate_place_on_wall">왼쪽에서 <xliff:g id="x" example="40">%1$d</xliff:g>%%, 위에서 <xliff:g id="y" example="70">%2$d</xliff:g>%% 자리</string>
+    <!-- Read by screen readers for a piece of furniture that comes in several colors. %1$s is the one it has and %2$s says where it is. [CHAR LIMIT=NONE] -->
+    <string name="decorate_color_and_place"><xliff:g id="color" example="파랑">%1$s</xliff:g>, <xliff:g id="place" example="왼쪽에서 40%, 안쪽에서 70% 자리">%2$s</xliff:g></string>
     <!-- Read by screen readers for what the user has picked to arrange. %1$s says where it is. [CHAR LIMIT=NONE] -->
     <string name="decorate_picked">골랐어요, <xliff:g id="place" example="왼쪽에서 40%, 안쪽에서 70% 자리">%1$s</xliff:g></string>
     <!-- What tapping a piece of furniture or a thing in the yard does, read by screen readers: picks it, so that it can be moved, flipped or put away. [CHAR LIMIT=24] -->
@@ -101,6 +105,22 @@
     <string name="decorate_action_back">안쪽으로 옮기기</string>
     <!-- Read by screen readers as something to do with something in the room or the yard on the floor: moves it one step closer. [CHAR LIMIT=24] -->
     <string name="decorate_action_front">앞쪽으로 옮기기</string>
+    <!-- Read by screen readers as something to do with a piece of furniture in the room: gives it the next of the few colors it comes in. [CHAR LIMIT=24] -->
+    <string name="decorate_action_color">색 바꾸기</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_green">초록</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_blue">파랑</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_red">빨강</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_yellow">노랑</string>
+    <!-- A color of a piece of furniture, read by screen readers: plain, light brown wood. [CHAR LIMIT=20] -->
+    <string name="decorate_color_wood">나무색</string>
+    <!-- A color of a piece of furniture, read by screen readers: dark brown wood. [CHAR LIMIT=20] -->
+    <string name="decorate_color_dark_wood">짙은 나무색</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_white">흰색</string>
     <!-- Message on the decorate screen after tapping something that costs more bamboo leaves than the user has. %1$d is how many more it takes. [CHAR LIMIT=NONE] -->
     <plurals name="decorate_leaves_missing">
         <item quantity="other">잎이 <xliff:g id="count" example="25">%1$d</xliff:g>장 모자라요. 습관을 지키면 또 받아요.</item>

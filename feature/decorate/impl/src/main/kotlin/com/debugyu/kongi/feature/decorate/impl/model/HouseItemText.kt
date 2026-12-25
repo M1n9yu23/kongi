@@ -19,6 +19,7 @@ package com.debugyu.kongi.feature.decorate.impl.model
 import androidx.annotation.StringRes
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.ItemColor
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 import com.debugyu.kongi.domain.house.model.YardFence
 import com.debugyu.kongi.domain.house.model.YardGround
@@ -34,6 +35,18 @@ internal val HouseItem.nameRes: Int
         is YardBackdrop -> backdropNameRes
         is YardFence -> fenceNameRes
         is YardGround -> groundNameRes
+    }
+
+@get:StringRes
+internal val ItemColor.nameRes: Int
+    get() = when (this) {
+        ItemColor.Green -> R.string.decorate_color_green
+        ItemColor.Blue -> R.string.decorate_color_blue
+        ItemColor.Red -> R.string.decorate_color_red
+        ItemColor.Yellow -> R.string.decorate_color_yellow
+        ItemColor.Wood -> R.string.decorate_color_wood
+        ItemColor.DarkWood -> R.string.decorate_color_dark_wood
+        ItemColor.White -> R.string.decorate_color_white
     }
 
 private val Furniture.furnitureNameRes: Int

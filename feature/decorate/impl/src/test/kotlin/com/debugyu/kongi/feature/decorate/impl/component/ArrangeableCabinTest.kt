@@ -49,6 +49,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isInstanceOf
+import assertk.assertions.startsWith
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.house.model.Cabin
@@ -241,21 +242,23 @@ internal class ArrangeableCabinTest {
     }
 
     @Test
-    fun tools_ofThePickedPiece_flipItAndPutItAway() {
+    fun tools_ofThePickedPiece_flipItChangeItsColourAndPutItAway() {
         picked = Furniture.Bed
         setCabin()
 
         composeRule.onNodeWithTag(PieceToolboxTags.BTN_FLIP).performClick()
+        composeRule.onNodeWithTag(PieceToolboxTags.BTN_COLOR).performClick()
         composeRule.onNodeWithTag(PieceToolboxTags.BTN_PUT_AWAY).performClick()
 
         assertThat(actions).containsExactly(
             DecorateAction.OnFlip(Furniture.Bed),
+            DecorateAction.OnColorClick(Furniture.Bed),
             DecorateAction.OnPutAway(Furniture.Bed),
         )
     }
 
     @Test
-    fun screenReader_everyPiece_canBePickedMovedFlippedAndPutAway() {
+    fun screenReader_everyPiece_canBePickedMovedChangedAndPutAway() {
         setCabin()
         val piece = Cabin.Default[Furniture.Cushion]!!
         val node = nodeOf(Furniture.Cushion)
@@ -267,6 +270,7 @@ internal class ArrangeableCabinTest {
         node.custom("Move left")
         node.custom("Move back")
         node.custom("Flip")
+        node.custom("Change color")
         node.custom("Put away")
 
         assertThat(actions).containsExactly(
@@ -274,6 +278,7 @@ internal class ArrangeableCabinTest {
             DecorateAction.OnMove(piece.movedTo(SceneDirection.Left)!!),
             DecorateAction.OnMove(piece.movedTo(SceneDirection.Up)!!),
             DecorateAction.OnFlip(Furniture.Cushion),
+            DecorateAction.OnColorClick(Furniture.Cushion),
             DecorateAction.OnPutAway(Furniture.Cushion),
         )
     }
@@ -290,7 +295,8 @@ internal class ArrangeableCabinTest {
         val labels = nodeOf(Furniture.Cushion).config[SemanticsActions.CustomActions]
             .map { it.label }
 
-        assertThat(labels).containsExactly("Move right", "Move forward", "Flip", "Put away")
+        assertThat(labels)
+            .containsExactly("Move right", "Move forward", "Flip", "Change color", "Put away")
     }
 
     /** Mirrored, its hands would tell another time. */
@@ -319,6 +325,32 @@ internal class ArrangeableCabinTest {
         }
 
         assertThat(offered).isEqualTo(Furniture.entries - Furniture.Clock)
+    }
+
+    @Test
+    fun colour_changed_isReadWithThePieceAndTheTool() {
+        picked = Furniture.Rug
+        setCabin()
+        assertThat(stateOf(nodeOf(Furniture.Rug))).startsWith("Picked, Red, ")
+
+        cabin = cabin.recolor(Furniture.Rug)
+        frames()
+
+        assertThat(stateOf(nodeOf(Furniture.Rug))).startsWith("Picked, Green, ")
+        val tool = composeRule.onNodeWithTag(PieceToolboxTags.BTN_COLOR).fetchSemanticsNode()
+        assertThat(stateOf(tool)).isEqualTo("Green")
+    }
+
+    @Test
+    fun colour_pieceInOneLookOnly_isNotOffered() {
+        picked = Furniture.Stove
+        setCabin()
+
+        val labels = nodeOf(Furniture.Stove).config[SemanticsActions.CustomActions]
+            .map { it.label }
+
+        assertThat(labels).doesNotContain("Change color")
+        composeRule.onNodeWithTag(PieceToolboxTags.BTN_COLOR).assertDoesNotExist()
     }
 
     @Test
@@ -395,6 +427,8 @@ internal class ArrangeableCabinTest {
 
     private fun SemanticsNode.custom(label: String) =
         config.getOrNull(SemanticsActions.CustomActions)!!.single { it.label == label }.action()
+
+    private fun stateOf(node: SemanticsNode) = node.config[SemanticsProperties.StateDescription]
 
     private fun nodeOf(item: Furniture) =
         composeRule.onNodeWithTag(ArrangedItemsTags.pieceOf(item)).fetchSemanticsNode()

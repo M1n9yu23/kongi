@@ -43,6 +43,8 @@
     <string name="decorate_done">Done</string>
     <!-- On the decorate screen, in a small box beside a piece of furniture or a thing in the yard: mirrors it left to right. [CHAR LIMIT=10] -->
     <string name="decorate_flip">Flip</string>
+    <!-- On the decorate screen, in a small box beside a piece of furniture: gives it the next of the few colors it comes in. A noun. [CHAR LIMIT=10] -->
+    <string name="decorate_color">Color</string>
     <!-- On the decorate screen, in a small box beside a piece of furniture or a thing in the yard: takes it out of the room or the yard. The user keeps it and can put it back. [CHAR LIMIT=10] -->
     <string name="decorate_put_away">Put away</string>
     <!-- Under a piece of furniture in the list of the decorate screen, beside a check mark: it is in the room. [CHAR LIMIT=16] -->
@@ -75,6 +77,8 @@
     <string name="decorate_place"><xliff:g id="x" example="40">%1$d</xliff:g>%% from the left, <xliff:g id="y" example="70">%2$d</xliff:g>%% from the back</string>
     <!-- Read by screen readers for something that hangs in the room: where it is. %1$d is how far from the left and %2$d how far from the top, both in percent. [CHAR LIMIT=NONE] -->
     <string name="decorate_place_on_wall"><xliff:g id="x" example="40">%1$d</xliff:g>%% from the left, <xliff:g id="y" example="70">%2$d</xliff:g>%% from the top</string>
+    <!-- Read by screen readers for a piece of furniture that comes in several colors. %1$s is the one it has and %2$s says where it is. [CHAR LIMIT=NONE] -->
+    <string name="decorate_color_and_place"><xliff:g id="color" example="Blue">%1$s</xliff:g>, <xliff:g id="place" example="40% from the left, 70% from the back">%2$s</xliff:g></string>
     <!-- Read by screen readers for what the user has picked to arrange. %1$s says where it is. [CHAR LIMIT=NONE] -->
     <string name="decorate_picked">Picked, <xliff:g id="place" example="40% from the left, 70% from the back">%1$s</xliff:g></string>
     <!-- What tapping a piece of furniture or a thing in the yard does, read by screen readers: picks it, so that it can be moved, flipped or put away. [CHAR LIMIT=24] -->
@@ -101,6 +105,22 @@
     <string name="decorate_action_back">Move back</string>
     <!-- Read by screen readers as something to do with something in the room or the yard on the floor: moves it one step closer. [CHAR LIMIT=24] -->
     <string name="decorate_action_front">Move forward</string>
+    <!-- Read by screen readers as something to do with a piece of furniture in the room: gives it the next of the few colors it comes in. [CHAR LIMIT=24] -->
+    <string name="decorate_action_color">Change color</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_green">Green</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_blue">Blue</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_red">Red</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_yellow">Yellow</string>
+    <!-- A color of a piece of furniture, read by screen readers: plain, light brown wood. [CHAR LIMIT=20] -->
+    <string name="decorate_color_wood">Wood</string>
+    <!-- A color of a piece of furniture, read by screen readers: dark brown wood. [CHAR LIMIT=20] -->
+    <string name="decorate_color_dark_wood">Dark wood</string>
+    <!-- A color of a piece of furniture, read by screen readers. [CHAR LIMIT=20] -->
+    <string name="decorate_color_white">White</string>
     <!-- Message on the decorate screen after tapping something that costs more bamboo leaves than the user has. %1$d is how many more it takes. [CHAR LIMIT=NONE] -->
     <plurals name="decorate_leaves_missing">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> more leaf to go. Every habit you keep earns one.</item>

@@ -64,6 +64,7 @@ internal fun ArrangeableYard(
                 items = YardItem.entries.mapNotNull { shown[it] },
                 picked = shownPicked,
                 itemAt = { column, row, reach -> shown.pieceAt(column, row, reach, shownPicked) },
+                colorOf = { null },
                 held = held,
                 onHold = { held = it },
                 kongi = spot,
