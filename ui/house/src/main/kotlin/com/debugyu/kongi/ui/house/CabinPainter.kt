@@ -16,13 +16,12 @@
 
 package com.debugyu.kongi.ui.house
 
-import com.debugyu.kongi.core.pixelart.PixelGrid
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.PlacedItem
 import com.debugyu.kongi.domain.house.model.YardBackdrop
-import kotlin.math.abs
 
 /** Seen from the room, the world outside the window moves this many times slower. */
 internal const val TICKS_PER_STEP_OUTSIDE = 3
@@ -95,14 +94,9 @@ internal fun movementsOf(cabin: Cabin): List<Movement> {
     return outside + cabin.furniture.mapNotNull { it.movement() }
 }
 
-internal fun PlacedFurniture.movement(): Movement? = FurnitureLook.of(item).ticksPerFrame?.let {
-    val grid = gridAt(tick = 0)
-    grid.movement(column, row + 1 - grid.height, ticks = it)
-}
-
 /** Returns where steam rises from the furniture in this room. */
 internal fun Cabin.steamSources(): List<SteamSource> = furniture.mapNotNull { placed ->
-    FurnitureLook.of(placed.item).steam?.let { steam ->
+    placed.item.look.steam?.let { steam ->
         val width = placed.gridAt(tick = 0).width
         SteamSource(
             column = placed.column +
@@ -112,59 +106,17 @@ internal fun Cabin.steamSources(): List<SteamSource> = furniture.mapNotNull { pl
     }
 }
 
-/**
- * Paints [placed] the way it looks while the user arranges it: the piece itself with a band around
- * its outer contour, and none in the gaps inside it. The cord of one that hangs has no band.
- */
-internal fun SceneCanvas.drawPicked(placed: PlacedFurniture, tick: Int = 0) {
-    val grid = placed.gridAt(tick)
-    val top = placed.row + 1 - grid.height
-    val spans = List(grid.height) { y -> grid.filledColumns(y) }
-    if (placed.item.spot == FurnitureSpot.Ceiling) drawCord(placed.column + grid.width / 2, top)
-    fun isInside(column: Int, row: Int) =
-        spans.getOrNull(row - top)?.contains(column - placed.column) == true
-    PickedBand.entries.forEach { band ->
-        paint { column, row ->
-            val isNear = !isInside(column, row) &&
-                band.reach.any { (x, y) -> isInside(column + x, row + y) }
-            if (isNear) band.material else PixelGrid.TRANSPARENT
-        }
-    }
-    draw(grid, placed.column, top)
-}
-
-/** Returns the columns of row [y] from the first painted pixel to the last, or null if it is empty. */
-internal fun PixelGrid.filledColumns(y: Int): IntRange? {
-    val painted = (0 until width).filter { x -> this[x, y] != PixelGrid.TRANSPARENT }
-    return if (painted.isEmpty()) null else painted.first()..painted.last()
-}
-
 /** Marks the bare part of the room [spot] is about with dots, as far apart as pieces are put. */
 private fun SceneCanvas.drawGuide(spot: FurnitureSpot) {
     val (places, bare) = when (spot) {
         FurnitureSpot.Wall, FurnitureSpot.Ceiling ->
-            CabinPlaces.WallRows to CabinTokens.BareWall
+            ItemPlaces.WallRows to CabinTokens.BareWall
 
         FurnitureSpot.FloorCovering, FurnitureSpot.Floor ->
-            CabinPlaces.FloorRows to CabinTokens.BareFloor
+            ItemPlaces.CabinFloorRows to CabinTokens.BareFloor
     }
-    for (row in CabinPlaces.dotRows(places)) {
-        for (column in CabinPlaces.DotColumns) {
-            val isBare = column in columns && row in rows && this[column, row] in bare
-            if (isBare) set(column, row, Material.PAPER)
-        }
-    }
+    drawDots(places, bare, Material.PAPER)
 }
-
-/** The pixels this piece takes up. */
-val PlacedFurniture.area: SceneArea
-    get() {
-        val grid = gridAt(tick = 0)
-        return SceneArea(
-            columns = column until column + grid.width,
-            rows = row + 1 - grid.height..row,
-        )
-    }
 
 private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditions, tick: Int) {
     val window = CabinArt.Window
@@ -184,21 +136,13 @@ private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditio
 }
 
 private fun SceneCanvas.drawFurniture(placed: PlacedFurniture, tick: Int, isBedInUse: Boolean) {
-    val grid = if (isBedInUse && placed.item == Furniture.Bed) {
-        if (placed.flipped) CabinTokens.BedInUse.mirrored() else CabinTokens.BedInUse
+    if (isBedInUse && placed.item == Furniture.Bed) {
+        val bed = CabinTokens.BedInUse.let { if (placed.flipped) it.mirrored() else it }
+        draw(bed, placed.column, placed.row + 1 - bed.height)
     } else {
-        placed.gridAt(tick)
+        drawItem(placed, tick)
+        if (placed.item.hasCord) drawCord(placed)
     }
-    val top = placed.row + 1 - grid.height
-    draw(grid, placed.column, top)
-    if (placed.item.spot == FurnitureSpot.Ceiling) {
-        drawCord(placed.column + grid.width / 2, top)
-    }
-}
-
-/** Paints what a piece with its top at row [top] hangs from, however far up the ceiling is. */
-private fun SceneCanvas.drawCord(column: Int, top: Int) {
-    for (row in rows.first until top) set(column, row, Material.OUTLINE)
 }
 
 /**
@@ -206,117 +150,17 @@ private fun SceneCanvas.drawCord(column: Int, top: Int) {
  * that makes no difference. A lamp also lights the rug if it is the first one, and the rug is lit
  * wherever it is held while there is a lamp.
  */
-internal fun Cabin.lampFrom(held: PlacedFurniture): SceneCanvas? {
-    val lights = put(held).lights() - lights().keys
-    if (lights.isEmpty()) return null
-    val area = lights.map { (placed, light) -> light.areaAround(placed) }
-        .reduce(SceneArea::joinedWith)
-    return SceneCanvas(area.columns, area.rows).apply { light(lights) }
-}
+internal fun Cabin.lampFrom(held: PlacedFurniture): SceneCanvas? =
+    lampOf(put(held).lights() - lights().keys)
 
 /**
  * Returns what shines in this room at night, and how. A rug gives no light of its own, but while any
  * lamp is on it catches enough to brighten the floor around it.
  */
-private fun Cabin.lights(): Map<PlacedFurniture, ItemLight> {
-    val lamps = furniture.mapNotNull { placed ->
-        FurnitureLook.of(placed.item).light?.let { placed to it }
-    }
-    val rug = this[Furniture.Rug]?.takeIf { lamps.isNotEmpty() }
-    return lamps.toMap() + listOfNotNull(rug?.let { it to CabinTokens.RugLight })
-}
-
-/**
- * Lights what is around everything in [lights]. The rug itself is lit all over, since the sparse
- * dots at the edge of a light would spoil its pattern.
- */
-private fun SceneCanvas.light(lights: Map<PlacedFurniture, ItemLight>) =
-    lights.forEach { (placed, light) ->
-        light(light, placed.gridAt(tick = 0), placed.column, placed.row, placed.flipped)
-        if (placed.item == Furniture.Rug) lightAll(placed.area.columns, placed.area.rows)
-    }
-
-private fun ItemLight.areaAround(placed: PlacedFurniture): SceneArea =
-    areaAround(placed.gridAt(tick = 0), placed.column, placed.row, placed.flipped)
-
-internal fun PlacedFurniture.gridAt(tick: Int): PixelGrid {
-    val look = FurnitureLook.of(item)
-    val frames = if (flipped) look.mirrored else look.frames
-    return if (look.ticksPerFrame == null) {
-        frames.first()
-    } else {
-        frames[tick / look.ticksPerFrame % frames.size]
-    }
-}
-
-/**
- * How a piece of [Furniture] is drawn, what light it gives and where it steams: [steam] is counted
- * from its left edge and up from its lowest row. One that moves shows its [frames] over and over,
- * each for [ticksPerFrame] ticks.
- */
-private class FurnitureLook(
-    val frames: List<PixelGrid>,
-    val ticksPerFrame: Int? = null,
-    val light: ItemLight? = null,
-    val steam: SteamSource? = null,
-) {
-    constructor(grid: PixelGrid, light: ItemLight? = null, steam: SteamSource? = null) :
-        this(listOf(grid), ticksPerFrame = null, light, steam)
-
-    val mirrored: List<PixelGrid> by lazy { frames.map { it.mirrored() } }
-
-    companion object {
-        private val looks = Furniture.entries.associateWith { item ->
-            when (item) {
-                Furniture.Bed -> FurnitureLook(FurnitureArt.Bed)
-
-                Furniture.Bookshelf -> FurnitureLook(FurnitureArt.Bookshelf)
-
-                Furniture.Stove -> FurnitureLook(
-                    frames = FurnitureArt.Stove,
-                    ticksPerFrame = 3,
-                    light = ItemLight(column = 11, height = 11, glow = Glow(26, 26)),
-                    steam = SteamSource(column = 3, row = 31),
-                )
-
-                Furniture.PottedBamboo -> FurnitureLook(FurnitureArt.PottedBamboo)
-
-                Furniture.TeaTable -> FurnitureLook(
-                    grid = FurnitureArt.TeaTable,
-                    steam = SteamSource(column = 18, row = 12),
-                )
-
-                Furniture.Rug -> FurnitureLook(FurnitureArt.Rug)
-
-                Furniture.PaperLantern -> FurnitureLook(
-                    grid = FurnitureArt.PaperLantern,
-                    light = ItemLight(column = 7, height = 7, glow = Glow(40, 38)),
-                )
-
-                Furniture.SeaPicture -> FurnitureLook(FurnitureArt.SeaPicture)
-
-                Furniture.LeafPicture -> FurnitureLook(FurnitureArt.LeafPicture)
-
-                Furniture.Sofa -> FurnitureLook(FurnitureArt.Sofa)
-
-                Furniture.Desk -> FurnitureLook(
-                    grid = FurnitureArt.Desk,
-                    light = ItemLight(column = 5, height = 17, glow = Glow(22, 20)),
-                )
-
-                Furniture.Clock -> FurnitureLook(FurnitureArt.Clock)
-
-                Furniture.Cushion -> FurnitureLook(FurnitureArt.Cushion)
-
-                Furniture.FloorLamp -> FurnitureLook(
-                    grid = FurnitureArt.FloorLamp,
-                    light = ItemLight(column = 7, height = 28, glow = Glow(32, 32)),
-                )
-            }
-        }
-
-        fun of(item: Furniture): FurnitureLook = looks.getValue(item)
-    }
+private fun Cabin.lights(): Map<PlacedItem, ItemLight> {
+    val lamps = furniture.lights()
+    val rug = this[Furniture.Rug]?.takeIf { lamps.isNotEmpty() } ?: return lamps
+    return lamps + (rug to CabinTokens.RugLight)
 }
 
 /**
@@ -348,21 +192,6 @@ private class Outlook(val column: Int, val row: Int, val sun: SunPlace) {
             YardBackdrop.SnowyVillage -> Village
         }
     }
-}
-
-/** How far the band around a picked piece reaches out from it, in art pixels. */
-internal const val PICKED_BAND = 2
-
-/** What a picked piece is set off from the room with, from the outside in: [material] to [width]. */
-private enum class PickedBand(val material: Char, width: Int) {
-    Line(Material.OUTLINE, width = PICKED_BAND),
-    Glow(Material.FIREFLY, width = 1),
-    ;
-
-    /** Every step from a pixel of the band to one of the piece. */
-    val reach: List<Pair<Int, Int>> = (-width..width).flatMap { x ->
-        (-width..width).map { y -> x to y }
-    }.filter { (x, y) -> abs(x) + abs(y) <= width }
 }
 
 private object CabinTokens {

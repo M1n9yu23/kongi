@@ -16,31 +16,41 @@
 
 package com.debugyu.kongi.feature.decorate.impl
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.ApplicationScope
 import com.debugyu.kongi.core.domain.ClockTicks
+import com.debugyu.kongi.core.domain.EmptyOutcome
+import com.debugyu.kongi.core.domain.Outcome
 import com.debugyu.kongi.core.domain.onFailure
 import com.debugyu.kongi.core.domain.onSuccess
 import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.domain.house.error.HouseError
 import com.debugyu.kongi.domain.house.model.Ambience
-import com.debugyu.kongi.domain.house.model.Cabin
-import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.PlaceableItem
 import com.debugyu.kongi.domain.house.usecase.BringHomeItemUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveLeafBalanceUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveOwnedItemsUseCase
 import com.debugyu.kongi.domain.house.usecase.SaveCabinUseCase
+import com.debugyu.kongi.domain.house.usecase.SaveYardUseCase
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
-import com.debugyu.kongi.feature.decorate.impl.model.FurnitureStatus
-import com.debugyu.kongi.feature.decorate.impl.model.FurnitureUi
-import com.debugyu.kongi.ui.house.placeFor
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
+import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
+import com.debugyu.kongi.feature.decorate.impl.model.HouseLayout
+import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
+import com.debugyu.kongi.feature.decorate.impl.model.items
+import com.debugyu.kongi.feature.decorate.impl.model.place
 import com.debugyu.kongi.ui.house.toSceneConditions
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,6 +63,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -64,18 +75,19 @@ import timber.log.Timber
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
 
 /**
- * The room while the user arranges it. Every finished change shows at once and is saved right away,
+ * The house while the user arranges it. Every finished change shows at once and is saved right away,
  * so there is nothing to confirm on the way out and little to lose if the app is killed. A change
- * that cannot be saved is taken back, so that the screen never shows a room that is not stored.
+ * that cannot be saved is taken back, so that the screen never shows a house that is not stored.
  *
  * Paying and saving go on in [appScope]: leaving the screen must not cut them short.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
-internal class DecorateViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = DecorateViewModel.Factory::class)
+internal class DecorateViewModel @AssistedInject constructor(
+    @Assisted startsInYard: Boolean,
+    private val savedStateHandle: SavedStateHandle,
     private val clock: AppClock,
     clockTicks: ClockTicks,
     observeHouse: ObserveHouseUseCase,
@@ -85,26 +97,32 @@ internal class DecorateViewModel @Inject constructor(
     observeKongiMood: ObserveKongiMoodUseCase,
     private val bringHome: BringHomeItemUseCase,
     private val saveCabin: SaveCabinUseCase,
+    private val saveYard: SaveYardUseCase,
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
-    /** The room as shown. Follows what is stored until the user changes something here. */
+    private val section: StateFlow<DecorateSection> = savedStateHandle.getStateFlow(
+        KEY_SECTION,
+        if (startsInYard) DecorateSection.YardItems else DecorateSection.Furniture,
+    )
+
+    /** The house as shown. Follows what is stored until the user changes something here. */
     private val arrangement = MutableStateFlow<Arrangement?>(null)
 
     /** The last [arrangement] known to be stored. Only touched with [saving] held. */
     private var stored: Arrangement? = null
     private val saving = Mutex()
 
-    private val picked = MutableStateFlow<Furniture?>(null)
-    private val offer = MutableStateFlow<Furniture?>(null)
+    private val picked = MutableStateFlow<PlaceableItem?>(null)
+    private val offer = MutableStateFlow<Offer?>(null)
 
     /** What is being paid for right now. */
-    private val paying: MutableSet<Furniture> = ConcurrentHashMap.newKeySet()
+    private val paying: MutableSet<HouseItem> = ConcurrentHashMap.newKeySet()
     private val purchases = MutableStateFlow(0)
     private val userMessage = MutableStateFlow<UiText?>(null)
 
     private val belongings: Flow<Belongings?> = combine(
-        observeHouse().onEach { follow(it.cabin) }.map { it.ambience },
+        observeHouse().onEach { follow(HouseLayout(it.cabin, it.yard)) }.map { it.ambience },
         arrangement.filterNotNull(),
         observeOwnedItems(),
         observeLeafBalance(),
@@ -130,7 +148,7 @@ internal class DecorateViewModel @Inject constructor(
             ) { mood, stage -> Kongi(hour, mood, stage) }
         }
 
-    private val dialogue = combine(picked, offer, purchases, userMessage, ::Dialogue)
+    private val dialogue = combine(section, picked, offer, purchases, userMessage, ::Dialogue)
 
     val state: StateFlow<DecorateState> = combine(
         belongings,
@@ -140,16 +158,20 @@ internal class DecorateViewModel @Inject constructor(
         if (belongings == null) {
             DecorateState(isLoading = false, isUnavailable = true)
         } else {
-            val cabin = belongings.arrangement.cabin
+            val layout = belongings.arrangement.layout
+            val section = dialogue.section
             DecorateState(
-                cabin = cabin,
+                section = section,
+                cabin = layout.cabin,
+                yard = layout.yard,
                 conditions = belongings.ambience.toSceneConditions(kongi.hour),
                 stage = kongi.stage,
                 mood = kongi.mood,
-                picked = dialogue.picked?.takeIf { cabin[it] != null },
-                furniture = listedFurniture(cabin, belongings.owned),
+                picked = dialogue.picked
+                    ?.takeIf { it.place == section.place && layout[it] != null },
+                items = section.items.map { HouseItemUi(it, belongings.statusOf(it, section)) },
                 leaves = belongings.leaves,
-                offer = dialogue.offer,
+                offer = dialogue.offer?.item,
                 purchases = dialogue.purchases,
                 canUndo = belongings.arrangement.earlier.isNotEmpty(),
                 isLoading = false,
@@ -164,16 +186,22 @@ internal class DecorateViewModel @Inject constructor(
 
     fun onAction(action: DecorateAction) {
         when (action) {
-            is DecorateAction.OnFurnitureClick -> choose(action.item)
+            is DecorateAction.OnPlaceClick -> if (action.place != section.value.place) {
+                show(DecorateSection.of(action.place).first())
+            }
+
+            is DecorateAction.OnSectionClick -> show(action.section)
+
+            is DecorateAction.OnItemClick -> choose(action.item)
 
             is DecorateAction.OnPick -> picked.value = action.item
 
             is DecorateAction.OnMove -> {
-                picked.value = action.piece.item
-                change { cabin ->
-                    val now = cabin[action.piece.item]
+                picked.value = action.placed.item
+                change { layout ->
+                    val now = layout[action.placed.item]
                     // Putting it where it is already would still bring it in front of the others.
-                    if (now == null || now == action.piece) cabin else cabin.put(action.piece)
+                    if (now == null || now == action.placed) layout else layout.put(action.placed)
                 }
             }
 
@@ -196,14 +224,18 @@ internal class DecorateViewModel @Inject constructor(
         }
     }
 
-    private fun choose(item: Furniture) {
+    private fun show(next: DecorateSection) {
+        if (next == section.value) return
+        savedStateHandle[KEY_SECTION] = next
+        picked.value = null
+    }
+
+    private fun choose(item: HouseItem) {
         val shown = state.value
-        when (shown.furniture.find { it.item == item }?.status) {
-            FurnitureStatus.Placed -> picked.value = item
+        when (shown.items.find { it.item == item }?.status) {
+            ItemStatus.InUse, ItemStatus.Owned -> use(item, shown.section)
 
-            FurnitureStatus.PutAway -> putInRoom(item)
-
-            FurnitureStatus.ForLeaves -> {
+            ItemStatus.ForLeaves -> {
                 val missing = item.price - shown.leaves
                 if (missing > 0) {
                     userMessage.value = UiText.PluralResource(
@@ -212,7 +244,7 @@ internal class DecorateViewModel @Inject constructor(
                         listOf(missing),
                     )
                 } else {
-                    offer.value = item
+                    offer.value = Offer(item, shown.section)
                 }
             }
 
@@ -225,62 +257,58 @@ internal class DecorateViewModel @Inject constructor(
      * payment is stored, so the same thing can be offered and accepted again. Nothing comes of that.
      */
     private fun pay() {
-        val item = offer.value ?: return
+        val (item, section) = offer.value ?: return
         offer.value = null
         if (!paying.add(item)) return
         appScope.launch {
             bringHome(item)
                 .onSuccess {
-                    Timber.i("가구를 들였어요 (%s, 잎 %d장)", item.name, item.price)
+                    Timber.i("물건을 들였어요 (%s, 잎 %d장)", item.name, item.price)
                     purchases.update { it + 1 }
-                    putInRoom(item)
+                    use(item, section)
                 }
                 .onFailure { error ->
-                    Timber.w("가구를 들이지 못했어요 (%s, 오류=%s)", item.name, error)
+                    Timber.w("물건을 들이지 못했어요 (%s, 오류=%s)", item.name, error)
                     userMessage.value = error.toUiText()
                 }
             paying -= item
         }
     }
 
-    private fun putInRoom(item: Furniture) {
-        change { if (it[item] == null) it.put(it.placeFor(item)) else it }
-        picked.value = item
+    private fun use(item: HouseItem, section: DecorateSection) {
+        change { it.using(item, section) }
+        if (item is PlaceableItem) picked.value = item
     }
 
-    /** Shows the room with [edit] made and saves it. An edit that changes nothing is not a step. */
-    private fun change(edit: (Cabin) -> Cabin) {
+    /** Shows the house with [edit] made and saves it. An edit that changes nothing is not a step. */
+    private fun change(edit: (HouseLayout) -> HouseLayout) {
         arrangement.update { now ->
-            val cabin = now?.let { edit(it.cabin) }
-            if (cabin == null || cabin == now.cabin) now else now.changedTo(cabin)
+            val layout = now?.let { edit(it.layout) }
+            if (layout == null || layout == now.layout) now else now.changedTo(layout)
         }
         save()
     }
 
+    /** Takes back the last change, and shows the place it was made in if that is the other one. */
     private fun undo() {
-        arrangement.update { it?.undone() }
+        val now = arrangement.getAndUpdate { it?.undone() } ?: return
         save()
+        val changed = now.layout.sectionOfChangeTo(now.undone().layout)
+        if (changed != null && changed.place != section.value.place) show(changed)
     }
 
     /**
-     * Saves the room as it is by the time the changes before it are saved. Saves run one after
+     * Saves the house as it is by the time the changes before it are saved. Saves run one after
      * another, so the last one always stores the last change, whatever order they start in.
      */
     private fun save() {
         appScope.launch {
             saving.withLock {
-                val shown = arrangement.value
-                if (shown == null || shown.cabin == stored?.cabin) {
-                    stored = shown
-                    return@withLock
-                }
-                saveCabin(shown.cabin)
-                    .onSuccess {
-                        Timber.d("방 배치를 저장했어요 (물건 %d개)", shown.cabin.furniture.size)
-                        stored = shown
-                    }
+                val shown = arrangement.value ?: return@withLock
+                val before = stored ?: return@withLock
+                storeChanges(before.layout, shown.layout)
+                    .onSuccess { stored = shown }
                     .onFailure { error ->
-                        Timber.w("방 배치를 저장하지 못했어요 (오류=%s)", error)
                         // A change made meanwhile is still to be saved, and brings its own outcome.
                         if (arrangement.compareAndSet(shown, stored)) {
                             userMessage.value = error.toUiText()
@@ -290,30 +318,66 @@ internal class DecorateViewModel @Inject constructor(
         }
     }
 
-    /** Shows [cabin], which was just read, unless the user has changed the room here already. */
-    private suspend fun follow(cabin: Cabin) = saving.withLock {
+    /**
+     * Stores the room and the yard, each if it is not as it was [before]. If the second one fails, the
+     * first is stored nevertheless, and [stored] says so.
+     */
+    private suspend fun storeChanges(
+        before: HouseLayout,
+        layout: HouseLayout,
+    ): EmptyOutcome<HouseError> {
+        if (layout.cabin != before.cabin) {
+            saveCabin(layout.cabin)
+                .onFailure { error ->
+                    Timber.w("방 배치를 저장하지 못했어요 (오류=%s)", error)
+                    return Outcome.Failure(error)
+                }
+            Timber.d("방 배치를 저장했어요 (물건 %d개)", layout.cabin.furniture.size)
+            stored = stored?.changedTo(before.copy(cabin = layout.cabin))
+        }
+        if (layout.yard != before.yard) {
+            saveYard(layout.yard)
+                .onFailure { error ->
+                    Timber.w("마당 배치를 저장하지 못했어요 (오류=%s)", error)
+                    return Outcome.Failure(error)
+                }
+            Timber.d("마당 배치를 저장했어요 (물건 %d개)", layout.yard.items.size)
+        }
+        return Outcome.Success(Unit)
+    }
+
+    /** Shows [layout], which was just read, unless the user has changed the house here already. */
+    private suspend fun follow(layout: HouseLayout) = saving.withLock {
         val shown = arrangement.value
-        val read = Arrangement(cabin)
+        val read = Arrangement(layout)
         if (shown?.isTouched != true && arrangement.compareAndSet(shown, read)) stored = read
     }
 
     private fun kongiFailed(e: Throwable) = Timber.e(e, "꾸미기 화면에 보일 콩이를 불러오지 못했어요")
 
-    /** A [cabin] with the ones before it, latest last, back to when the screen opened. */
+    @AssistedFactory
+    interface Factory {
+        fun create(startsInYard: Boolean): DecorateViewModel
+    }
+
+    /** A [layout] with the ones before it, latest last, back to when the screen opened. */
     private data class Arrangement(
-        val cabin: Cabin,
-        val earlier: List<Cabin> = emptyList(),
+        val layout: HouseLayout,
+        val earlier: List<HouseLayout> = emptyList(),
         val isTouched: Boolean = false,
     ) {
-        fun changedTo(cabin: Cabin) =
-            Arrangement(cabin, earlier = earlier + this.cabin, isTouched = true)
+        fun changedTo(layout: HouseLayout) =
+            Arrangement(layout, earlier = earlier + this.layout, isTouched = true)
 
         fun undone(): Arrangement = if (earlier.isEmpty()) {
             this
         } else {
-            copy(cabin = earlier.last(), earlier = earlier.dropLast(1))
+            copy(layout = earlier.last(), earlier = earlier.dropLast(1))
         }
     }
+
+    /** Something to pay for, and the [section] it is then used in. */
+    private data class Offer(val item: HouseItem, val section: DecorateSection)
 
     /** The user's house and what they have for it. */
     private data class Belongings(
@@ -321,50 +385,29 @@ internal class DecorateViewModel @Inject constructor(
         val arrangement: Arrangement,
         val owned: Set<HouseItem>,
         val leaves: Int,
-    )
+    ) {
+        fun statusOf(item: HouseItem, section: DecorateSection): ItemStatus = when {
+            arrangement.layout.uses(item, section) -> ItemStatus.InUse
+            item in owned -> ItemStatus.Owned
+            else -> ItemStatus.ForLeaves
+        }
+    }
 
     private data class Kongi(val hour: LocalDateTime, val mood: KongiMood, val stage: KongiStage)
 
     /** What the screen and the user are in the middle of. */
     private data class Dialogue(
-        val picked: Furniture?,
-        val offer: Furniture?,
+        val section: DecorateSection,
+        val picked: PlaceableItem?,
+        val offer: Offer?,
         val purchases: Int,
         val message: UiText?,
     )
 
     private companion object {
+        const val KEY_SECTION = "section"
+
         /** Keeps the state through a configuration change. */
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
-
-/** The list under the room: what costs leaves first, since the rest is already the user's. */
-private val ListOrder = listOf(
-    Furniture.Sofa,
-    Furniture.Desk,
-    Furniture.FloorLamp,
-    Furniture.PottedBamboo,
-    Furniture.Bed,
-    Furniture.Stove,
-    Furniture.Bookshelf,
-    Furniture.Clock,
-    Furniture.Cushion,
-    Furniture.TeaTable,
-    Furniture.Rug,
-    Furniture.PaperLantern,
-    Furniture.SeaPicture,
-    Furniture.LeafPicture,
-)
-
-private fun listedFurniture(cabin: Cabin, owned: Set<HouseItem>): List<FurnitureUi> =
-    ListOrder.map { item ->
-        FurnitureUi(
-            item = item,
-            status = when {
-                cabin[item] != null -> FurnitureStatus.Placed
-                item in owned -> FurnitureStatus.PutAway
-                else -> FurnitureStatus.ForLeaves
-            },
-        )
-    }

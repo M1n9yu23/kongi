@@ -16,28 +16,36 @@
 
 package com.debugyu.kongi.feature.decorate.impl
 
-import com.debugyu.kongi.domain.house.model.Furniture
-import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.HousePlace
+import com.debugyu.kongi.domain.house.model.PlaceableItem
+import com.debugyu.kongi.domain.house.model.PlacedItem
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 
 internal sealed interface DecorateAction {
 
+    /** Shows the other part of the house, and what there is for it. */
+    data class OnPlaceClick(val place: HousePlace) : DecorateAction
+
+    data class OnSectionClick(val section: DecorateSection) : DecorateAction
+
     /**
-     * Something in the list was tapped: picks it if it is in the room, puts it there if it was put
-     * away, and offers it for leaves if it is not the user's yet.
+     * Something in the list was tapped: offers it for leaves if it is not the user's yet, and otherwise
+     * uses it. What has a place in the house is picked as well, wherever it is.
      */
-    data class OnFurnitureClick(val item: Furniture) : DecorateAction
+    data class OnItemClick(val item: HouseItem) : DecorateAction
 
-    /** Picks a piece in the room to act on, or none. */
-    data class OnPick(val item: Furniture?) : DecorateAction
+    /** Picks something in the house to act on, or nothing. */
+    data class OnPick(val item: PlaceableItem?) : DecorateAction
 
-    /** Moves a piece of the room to another place. */
-    data class OnMove(val piece: PlacedFurniture) : DecorateAction
+    /** Moves something in the house to another place. */
+    data class OnMove(val placed: PlacedItem) : DecorateAction
 
-    data class OnFlip(val item: Furniture) : DecorateAction
+    data class OnFlip(val item: PlaceableItem) : DecorateAction
 
-    data class OnPutAway(val item: Furniture) : DecorateAction
+    data class OnPutAway(val item: PlaceableItem) : DecorateAction
 
-    /** Takes back the last change to the room. */
+    /** Takes back the last change to the house. */
     data object OnUndoClick : DecorateAction
 
     /** Pays for what [DecorateState.offer] offers. */

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.Yard
+import com.debugyu.kongi.domain.house.model.YardItem
 
 /**
  * The yard of Kongi's house, laid out as [yard] and seen in [conditions].
@@ -37,6 +38,9 @@ import com.debugyu.kongi.domain.house.model.Yard
  * [content] is drawn on top, where [SceneScope] places each child on the floor; this is where Kongi
  * goes. Pass the place it has as [spot], and whatever stands closer than that covers it; without a
  * spot, nothing does.
+ *
+ * While the user arranges the yard, pass the item they are at as [picked], and the controls that
+ * arrange it as [overlay], as for a [CabinScene]. [content] on the deck stays in front of it.
  */
 @Composable
 fun YardScene(
@@ -45,27 +49,52 @@ fun YardScene(
     modifier: Modifier = Modifier,
     rows: Int = SceneFrame.DEFAULT_ROWS,
     spot: SceneSpot? = null,
+    picked: YardItem? = null,
+    overlay: @Composable SceneScope.() -> Unit = {},
     content: @Composable SceneScope.() -> Unit = {},
 ) = HouseScene(
     rows = rows,
     floorRows = SceneFrame.YARD_FLOOR_ROWS,
     picture = { frame ->
-        remember(yard, conditions, frame) { yardPicture(yard, conditions, frame) }
+        val shown = remember(yard, picked) { yard.without(picked) }
+        remember(shown, conditions, frame, picked != null) {
+            yardPicture(shown, conditions, frame, hasGuide = picked != null)
+        }
     },
     cover = { frame ->
-        remember(yard, conditions, spot, frame) {
+        remember(yard, conditions, spot, frame, picked) {
             spot?.let {
-                SceneCover(frame, yard.movementsInFrontOf(it)) { tick ->
-                    drawInFrontOf(it, yard, conditions, tick)
+                SceneCover(frame, yard.movementsInFrontOf(it, picked)) { tick ->
+                    drawInFrontOf(it, yard, conditions, tick, picked)
                 }
             }
         }
     },
     modifier = modifier,
+    highlight = { frame ->
+        val item = picked?.let { yard[it] }
+        val isNight = conditions.light == SceneLight.Night
+        val snowy = yard.isSnowy(conditions)
+        remember(item, isNight, snowy, frame) {
+            item?.let {
+                val lamp = if (isNight) lampOf(listOf(it).lights()) else null
+                highlightOf(it, frame, lamp, snowy)
+            }
+        }
+    },
+    overlay = overlay,
     content = content,
 )
 
-internal fun yardPicture(yard: Yard, conditions: SceneConditions, frame: SceneFrame): ScenePicture {
+/** Returns what of this yard to paint behind [picked], which is drawn on top. */
+private fun Yard.without(picked: YardItem?): Yard = if (picked == null) this else putAway(picked)
+
+internal fun yardPicture(
+    yard: Yard,
+    conditions: SceneConditions,
+    frame: SceneFrame,
+    hasGuide: Boolean = false,
+): ScenePicture {
     val tables = SceneTables.outdoors(conditions.light)
     // Dust and steam are only ever indoors.
     val outdoors = conditions.copy(effects = conditions.effects.filterNot { it.isIndoors }.toSet())
@@ -84,7 +113,7 @@ internal fun yardPicture(yard: Yard, conditions: SceneConditions, frame: SceneFr
         tables = tables,
         movements = movementsOf(yard, frame.columns),
         effects = effects.takeIf { outdoors.effects.isNotEmpty() },
-        paint = { tick, _ -> drawYard(yard, conditions, tick) },
+        paint = { tick, _ -> drawYard(yard, conditions, tick, hasGuide) },
     )
 }
 

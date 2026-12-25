@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.feature.decorate.impl
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import assertk.assertThat
 import assertk.assertions.containsExactlyInAnyOrder
@@ -44,7 +45,13 @@ import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.Yard
+import com.debugyu.kongi.domain.house.model.YardBackdrop
+import com.debugyu.kongi.domain.house.model.YardFence
+import com.debugyu.kongi.domain.house.model.YardGround
+import com.debugyu.kongi.domain.house.model.YardItem
 import com.debugyu.kongi.domain.house.repository.FakeHouseRepository
 import com.debugyu.kongi.domain.house.repository.HouseRepository
 import com.debugyu.kongi.domain.house.usecase.BringHomeItemUseCase
@@ -52,10 +59,13 @@ import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveLeafBalanceUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveOwnedItemsUseCase
 import com.debugyu.kongi.domain.house.usecase.SaveCabinUseCase
+import com.debugyu.kongi.domain.house.usecase.SaveYardUseCase
 import com.debugyu.kongi.domain.pet.repository.FakePetRepository
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
-import com.debugyu.kongi.feature.decorate.impl.model.FurnitureStatus
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
+import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
+import com.debugyu.kongi.feature.decorate.impl.model.items
 import com.debugyu.kongi.ui.house.SceneLight
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -107,8 +117,12 @@ internal class DecorateViewModelTest {
     private fun TestScope.viewModel(
         repository: HouseRepository = houses,
         habits: HabitRepository = this@DecorateViewModelTest.habits,
+        startsInYard: Boolean = false,
+        savedState: SavedStateHandle = SavedStateHandle(),
     ): DecorateViewModel {
         val viewModel = DecorateViewModel(
+            startsInYard = startsInYard,
+            savedStateHandle = savedState,
             clock = clock,
             clockTicks = ticks,
             observeHouse = ObserveHouseUseCase(repository),
@@ -118,6 +132,7 @@ internal class DecorateViewModelTest {
             observeKongiMood = ObserveKongiMoodUseCase(habits),
             bringHome = BringHomeItemUseCase(habits, repository),
             saveCabin = SaveCabinUseCase(repository),
+            saveYard = SaveYardUseCase(repository),
             appScope = TestScope(UnconfinedTestDispatcher(testScheduler)),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -128,11 +143,10 @@ internal class DecorateViewModelTest {
 
     private val DecorateViewModel.now get() = state.value
 
-    private fun DecorateState.statusOf(item: Furniture) = furniture.single {
-        it.item == item
-    }.status
+    private fun DecorateState.statusOf(item: HouseItem) = items.single { it.item == item }.status
 
     private val savedCabin get() = houses.house.value.cabin
+    private val savedYard get() = houses.house.value.yard
 
     @Test
     fun state_loaded_showsTheRoomAndAllFurniture() = runTest {
@@ -142,15 +156,15 @@ internal class DecorateViewModelTest {
         assertThat(state.cabin).isEqualTo(Cabin.Default)
         assertThat(state.leaves).isEqualTo(45)
         assertThat(state.canUndo).isFalse()
-        assertThat(state.furniture.map { it.item })
+        assertThat(state.items.map { it.item })
             .containsExactlyInAnyOrder(*Furniture.entries.toTypedArray())
         assertThat(
-            state.furniture.filter {
-                it.status == FurnitureStatus.ForLeaves
+            state.items.filter {
+                it.status == ItemStatus.ForLeaves
             }.map { it.item },
         )
             .containsExactlyInAnyOrder(Furniture.Sofa, Furniture.Desk, Furniture.FloorLamp)
-        assertThat(state.statusOf(Furniture.Bed)).isEqualTo(FurnitureStatus.Placed)
+        assertThat(state.statusOf(Furniture.Bed)).isEqualTo(ItemStatus.InUse)
     }
 
     @Test
@@ -231,7 +245,7 @@ internal class DecorateViewModelTest {
         viewModel.onAction(DecorateAction.OnPutAway(Furniture.Rug))
 
         assertThat(savedCabin[Furniture.Rug]).isNull()
-        assertThat(viewModel.now.statusOf(Furniture.Rug)).isEqualTo(FurnitureStatus.PutAway)
+        assertThat(viewModel.now.statusOf(Furniture.Rug)).isEqualTo(ItemStatus.Owned)
         assertThat(viewModel.now.picked).isNull()
     }
 
@@ -240,7 +254,7 @@ internal class DecorateViewModelTest {
         val viewModel = viewModel()
         viewModel.onAction(DecorateAction.OnPutAway(Furniture.Rug))
 
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Rug))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Rug))
 
         assertThat(savedCabin[Furniture.Rug]).isEqualTo(Cabin.Default[Furniture.Rug])
         assertThat(viewModel.now.picked).isEqualTo(Furniture.Rug)
@@ -250,7 +264,7 @@ internal class DecorateViewModelTest {
     fun click_pieceInTheRoom_picksItAndChangesNothing() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Clock))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Clock))
 
         assertThat(viewModel.now.picked).isEqualTo(Furniture.Clock)
         assertThat(viewModel.now.canUndo).isFalse()
@@ -277,7 +291,7 @@ internal class DecorateViewModelTest {
     @Test
     fun offer_accepted_spendsLeavesAndPutsThePieceInTheRoom() = runTest {
         val viewModel = viewModel()
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
         assertThat(viewModel.now.offer).isEqualTo(Furniture.Sofa)
         assertThat(houses.purchases.value).isEmpty()
 
@@ -294,7 +308,7 @@ internal class DecorateViewModelTest {
     @Test
     fun offer_dismissed_spendsNothing() = runTest {
         val viewModel = viewModel()
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
 
         viewModel.onAction(DecorateAction.OnOfferDismiss)
 
@@ -307,7 +321,7 @@ internal class DecorateViewModelTest {
     fun offer_acceptedTwiceInARow_paysOnce() = runTest {
         earnLeaves(100)
         val viewModel = viewModel()
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
 
         viewModel.onAction(DecorateAction.OnOfferAccept)
         viewModel.onAction(DecorateAction.OnOfferAccept)
@@ -323,7 +337,7 @@ internal class DecorateViewModelTest {
         val slow = SlowHouse(houses)
         val viewModel = viewModel(slow)
         repeat(2) {
-            viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+            viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
             viewModel.onAction(DecorateAction.OnOfferAccept)
         }
 
@@ -338,11 +352,11 @@ internal class DecorateViewModelTest {
     fun offer_failedBefore_canBeAcceptedAgain() = runTest {
         val viewModel = viewModel()
         houses.writeFailure = DataError.Local.UNKNOWN
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
         viewModel.onAction(DecorateAction.OnOfferAccept)
 
         houses.writeFailure = null
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
         viewModel.onAction(DecorateAction.OnOfferAccept)
 
         assertThat(viewModel.now.purchases).isEqualTo(1)
@@ -359,7 +373,7 @@ internal class DecorateViewModelTest {
             ): Outcome<Boolean, DataError.Local> = Outcome.Success(false)
         }
         val viewModel = viewModel(short)
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
 
         viewModel.onAction(DecorateAction.OnOfferAccept)
 
@@ -377,7 +391,7 @@ internal class DecorateViewModelTest {
                 if (isBroken) flow { throw IOException() } else habits.observeEarnedLeafCount()
         }
         val viewModel = viewModel(habits = fragile)
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
         isBroken = true
 
         viewModel.onAction(DecorateAction.OnOfferAccept)
@@ -391,7 +405,7 @@ internal class DecorateViewModelTest {
     fun screen_leftWhilePaying_stillGetsWhatWasPaidFor() = runTest {
         val slow = SlowHouse(houses)
         val viewModel = viewModel(slow)
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
         viewModel.onAction(DecorateAction.OnOfferAccept)
 
         viewModel.viewModelScope.cancel()
@@ -419,7 +433,7 @@ internal class DecorateViewModelTest {
     fun click_costsMoreThanTheUserHas_saysHowManyAreMissing() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Desk))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Desk))
 
         assertThat(viewModel.now.offer).isNull()
         assertThat(viewModel.now.userMessage)
@@ -431,7 +445,7 @@ internal class DecorateViewModelTest {
     @Test
     fun offer_storageFull_spendsNothingAndSaysSo() = runTest {
         val viewModel = viewModel()
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
         houses.writeFailure = DataError.Local.DISK_FULL
 
         viewModel.onAction(DecorateAction.OnOfferAccept)
@@ -446,12 +460,12 @@ internal class DecorateViewModelTest {
     @Test
     fun undo_afterAPurchase_keepsThePieceForLater() = runTest {
         val viewModel = viewModel()
-        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnItemClick(Furniture.Sofa))
         viewModel.onAction(DecorateAction.OnOfferAccept)
 
         viewModel.onAction(DecorateAction.OnUndoClick)
 
-        assertThat(viewModel.now.statusOf(Furniture.Sofa)).isEqualTo(FurnitureStatus.PutAway)
+        assertThat(viewModel.now.statusOf(Furniture.Sofa)).isEqualTo(ItemStatus.Owned)
         assertThat(viewModel.now.leaves).isEqualTo(5)
         assertThat(viewModel.now.picked).isNull()
     }
@@ -523,13 +537,218 @@ internal class DecorateViewModelTest {
         assertThat(viewModel.now.userMessage).isEqualTo(DataError.Local.DISK_FULL.toUiText())
     }
 
+    @Test
+    fun screen_openedFromTheYard_startsWithWhatStandsInIt() = runTest {
+        val state = viewModel(startsInYard = true).now
+
+        assertThat(state.section).isEqualTo(DecorateSection.YardItems)
+        assertThat(state.yard).isEqualTo(Yard.Default)
+        assertThat(state.items.map { it.item })
+            .containsExactlyInAnyOrder(*YardItem.entries.toTypedArray())
+        assertThat(state.statusOf(YardItem.Pond)).isEqualTo(ItemStatus.InUse)
+        assertThat(state.statusOf(YardItem.Swing)).isEqualTo(ItemStatus.ForLeaves)
+    }
+
+    @Test
+    fun place_theOtherOne_opensItsFirstSectionWithNothingPicked() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.View))
+        viewModel.onAction(DecorateAction.OnPick(Furniture.Bed))
+
+        viewModel.onAction(DecorateAction.OnPlaceClick(HousePlace.Yard))
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.YardItems)
+        assertThat(viewModel.now.picked).isNull()
+
+        viewModel.onAction(DecorateAction.OnPlaceClick(HousePlace.Cabin))
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.Furniture)
+        assertThat(viewModel.now.picked).isNull()
+    }
+
+    @Test
+    fun place_theOneThatIsShown_keepsTheSection() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.View))
+
+        viewModel.onAction(DecorateAction.OnPlaceClick(HousePlace.Cabin))
+
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.View)
+    }
+
+    /** The route still says where the screen first opened. */
+    @Test
+    fun section_afterTheAppWasKilled_isTheLastOne() = runTest {
+        val savedState = SavedStateHandle()
+        viewModel(savedState = savedState)
+            .onAction(DecorateAction.OnSectionClick(DecorateSection.FenceAndGround))
+
+        val restored = viewModel(savedState = savedState)
+
+        assertThat(restored.now.section).isEqualTo(DecorateSection.FenceAndGround)
+    }
+
+    @Test
+    fun everySection_listsEachOfItsThingsOnce() {
+        val listed = DecorateSection.entries.filter { it != DecorateSection.View }
+            .flatMap { it.items }
+
+        assertThat(listed).containsExactlyInAnyOrder(*HouseItem.all.toTypedArray())
+        assertThat(DecorateSection.View.items).isEqualTo(DecorateSection.Backdrop.items)
+    }
+
+    @Test
+    fun yardItem_movedFlippedAndPutAway_isSaved() = runTest {
+        val viewModel = viewModel(startsInYard = true)
+        val moved = Yard.Default[YardItem.Pond]!!.copy(column = 9, row = 36)
+
+        viewModel.onAction(DecorateAction.OnMove(moved))
+        assertThat(viewModel.now.picked).isEqualTo(YardItem.Pond)
+        viewModel.onAction(DecorateAction.OnFlip(YardItem.Pond))
+        assertThat(savedYard[YardItem.Pond]).isEqualTo(moved.copy(flipped = true))
+        viewModel.onAction(DecorateAction.OnPutAway(YardItem.Pond))
+
+        assertThat(savedYard[YardItem.Pond]).isNull()
+        assertThat(viewModel.now.statusOf(YardItem.Pond)).isEqualTo(ItemStatus.Owned)
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+    }
+
+    @Test
+    fun yardItem_paidFor_standsInTheYardAndIsPicked() = runTest {
+        val viewModel = viewModel(startsInYard = true)
+
+        viewModel.onAction(DecorateAction.OnItemClick(YardItem.FlowerBed))
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        assertThat(savedYard[YardItem.FlowerBed]).isNotNull()
+        assertThat(viewModel.now.picked).isEqualTo(YardItem.FlowerBed)
+        assertThat(viewModel.now.leaves).isEqualTo(20)
+    }
+
+    @Test
+    fun choice_theUserHas_replacesTheOneInUse() = runTest {
+        val viewModel = viewModel(startsInYard = true)
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.FenceAndGround))
+
+        viewModel.onAction(DecorateAction.OnItemClick(YardFence.None))
+
+        assertThat(savedYard.fence).isEqualTo(YardFence.None)
+        assertThat(viewModel.now.statusOf(YardFence.None)).isEqualTo(ItemStatus.InUse)
+        assertThat(viewModel.now.statusOf(YardFence.StoneWall)).isEqualTo(ItemStatus.Owned)
+        assertThat(viewModel.now.statusOf(YardGround.Grass)).isEqualTo(ItemStatus.InUse)
+        assertThat(viewModel.now.picked).isNull()
+    }
+
+    @Test
+    fun choice_alreadyInUse_isNoChange() = runTest {
+        val viewModel = viewModel(startsInYard = true)
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.Backdrop))
+
+        viewModel.onAction(DecorateAction.OnItemClick(YardBackdrop.BambooGrove))
+
+        assertThat(viewModel.now.canUndo).isFalse()
+    }
+
+    /** They are the same landscapes, and one payment is enough for both. */
+    @Test
+    fun view_paidFor_changesTheWindowOnlyAndIsThereForTheYard() = runTest {
+        earnLeaves(60)
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.View))
+
+        viewModel.onAction(DecorateAction.OnItemClick(YardBackdrop.SummerSea))
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        assertThat(savedCabin.view).isEqualTo(YardBackdrop.SummerSea)
+        assertThat(savedYard).isEqualTo(Yard.Default)
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.Backdrop))
+        assertThat(viewModel.now.statusOf(YardBackdrop.SummerSea)).isEqualTo(ItemStatus.Owned)
+        assertThat(viewModel.now.statusOf(YardBackdrop.BambooGrove)).isEqualTo(ItemStatus.InUse)
+    }
+
+    /** The user can look at something else while the payment is being stored. */
+    @Test
+    fun view_sectionChangedWhilePaying_isStillForTheWindow() = runTest {
+        earnLeaves(60)
+        val slow = SlowHouse(houses)
+        val viewModel = viewModel(slow)
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.View))
+        viewModel.onAction(DecorateAction.OnItemClick(YardBackdrop.SummerSea))
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        viewModel.onAction(DecorateAction.OnPlaceClick(HousePlace.Yard))
+        slow.gate.complete(Unit)
+
+        assertThat(savedCabin.view).isEqualTo(YardBackdrop.SummerSea)
+        assertThat(savedYard.backdrop).isEqualTo(YardBackdrop.BambooGrove)
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.YardItems)
+    }
+
+    /** A change that comes undone out of sight would look as if nothing had happened. */
+    @Test
+    fun undo_changeOfTheOtherPlace_showsWhereItWasMade() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Rug))
+        viewModel.onAction(DecorateAction.OnPlaceClick(HousePlace.Yard))
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.FenceAndGround))
+        viewModel.onAction(DecorateAction.OnItemClick(YardFence.None))
+        viewModel.onAction(DecorateAction.OnPlaceClick(HousePlace.Cabin))
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.FenceAndGround)
+        assertThat(savedYard).isEqualTo(Yard.Default)
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.Furniture)
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+        assertThat(viewModel.now.canUndo).isFalse()
+    }
+
+    @Test
+    fun undo_changeOfTheSamePlace_keepsTheSection() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Rug))
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.View))
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.View)
+    }
+
+    /** Both changes are saved together, and only the room can be. */
+    @Test
+    fun save_ofTheYardFailsAfterTheRoom_takesBackOnlyTheYard() = runTest {
+        val slow = SlowHouse(houses).apply {
+            failures += DataError.Local.UNKNOWN
+            yardFailure = DataError.Local.DISK_FULL
+        }
+        val viewModel = viewModel(slow)
+        viewModel.onAction(DecorateAction.OnMove(CUSHION_MOVED))
+        viewModel.onAction(DecorateAction.OnPlaceClick(HousePlace.Yard))
+        viewModel.onAction(DecorateAction.OnPutAway(YardItem.Pond))
+
+        slow.gate.complete(Unit)
+
+        assertThat(savedCabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED)
+        assertThat(viewModel.now.cabin).isEqualTo(savedCabin)
+        assertThat(viewModel.now.yard).isEqualTo(Yard.Default)
+        assertThat(viewModel.now.userMessage).isEqualTo(DataError.Local.DISK_FULL.toUiText())
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+    }
+
     /**
      * Every write waits for [gate], as on a slow disk. The first saves of the room then fail with
-     * [failures], one each.
+     * [failures], one each, and those of the yard with [yardFailure] as long as there is one.
      */
     private class SlowHouse(private val house: FakeHouseRepository) : HouseRepository by house {
         val gate = CompletableDeferred<Unit>()
         val failures = ArrayDeque<DataError.Local>()
+        var yardFailure: DataError.Local? = null
+
+        override suspend fun saveYard(yard: Yard): EmptyOutcome<DataError.Local> {
+            gate.await()
+            return yardFailure?.let { Outcome.Failure(it) } ?: house.saveYard(yard)
+        }
 
         override suspend fun saveCabin(cabin: Cabin): EmptyOutcome<DataError.Local> {
             gate.await()

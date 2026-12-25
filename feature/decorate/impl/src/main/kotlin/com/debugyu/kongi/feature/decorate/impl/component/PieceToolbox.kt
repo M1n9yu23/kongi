@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.component.PixelTool
 import com.debugyu.kongi.core.designsystem.component.PixelToolbox
 import com.debugyu.kongi.core.designsystem.component.PixelToolboxDefaults
-import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.PlacedItem
 import com.debugyu.kongi.feature.decorate.impl.DecorateAction
 import com.debugyu.kongi.feature.decorate.impl.R
 import com.debugyu.kongi.ui.house.SceneArea
@@ -40,14 +40,16 @@ import com.debugyu.kongi.ui.house.area
 
 /**
  * What can be done with [piece], in a box that points at it from wherever it hides the least of
- * Kongi's [face], and then of what is at [others]. Keeps [topInset] pixels clear at the top of the scene.
+ * Kongi's [face], and then of what is at [others]. Keeps [topInset] pixels clear at the top of the scene,
+ * and if it can the part [controls] returns, which would be in front of it.
  */
 @Composable
 internal fun SceneScope.PieceToolbox(
-    piece: PlacedFurniture,
+    piece: PlacedItem,
     face: SceneArea,
     others: List<SceneArea>,
     topInset: Int,
+    controls: () -> IntRect?,
     onAction: (DecorateAction) -> Unit,
 ) {
     var placement by remember { mutableStateOf(ToolboxPlacement(IntOffset.Zero, 0, true)) }
@@ -76,6 +78,7 @@ internal fun SceneScope.PieceToolbox(
                 target = boundsOf(piece.area),
                 face = boundsOf(face),
                 others = others.map(::boundsOf),
+                controls = controls(),
                 bounds = IntRect(
                     left = margin,
                     top = topInset,

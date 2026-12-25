@@ -25,10 +25,18 @@ import com.debugyu.kongi.core.designsystem.testing.captureScreen
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.PlacedYardItem
+import com.debugyu.kongi.domain.house.model.Yard
+import com.debugyu.kongi.domain.house.model.YardBackdrop
+import com.debugyu.kongi.domain.house.model.YardFence
+import com.debugyu.kongi.domain.house.model.YardGround
+import com.debugyu.kongi.domain.house.model.YardItem
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
-import com.debugyu.kongi.feature.decorate.impl.model.FurnitureStatus
-import com.debugyu.kongi.feature.decorate.impl.model.FurnitureUi
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
+import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
+import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
+import com.debugyu.kongi.feature.decorate.impl.model.items
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
 import org.junit.Rule
@@ -87,7 +95,13 @@ class DecorateScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "+w411dp-h453dp", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
-    fun splitScreen_largeFont() = capture(WITHOUT_CLOCK.copy(picked = null))
+    fun splitScreen_largeFont() = capture(
+        // What is left of the bookshelf between the plant and the top edge is a sliver too.
+        WITHOUT_CLOCK.copy(
+            picked = null,
+            cabin = WITHOUT_CLOCK.cabin.putAway(Furniture.Bookshelf),
+        ),
+    )
 
     @Test
     @Config(qualifiers = "w891dp-h411dp-land")
@@ -100,6 +114,55 @@ class DecorateScreenScreenshotTest {
     @Test
     @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
     fun tablet_listBesideTheRoom() = capture(PLANT_PICKED)
+
+    @Test fun yard_swingPicked() = capture(SWING_PICKED)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun yard_night_pondPicked() = capture(
+        SWING_PICKED.copy(
+            picked = YardItem.Pond,
+            mood = KongiMood.Asleep,
+            conditions = SceneConditions(SceneLight.Night),
+        ),
+    )
+
+    @Test
+    @Config(qualifiers = "+w411dp-h453dp")
+    fun yard_splitScreen() = capture(SWING_PICKED.copy(picked = null))
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land")
+    fun yard_phoneOnItsSide() = capture(SWING_PICKED)
+
+    @Test fun backdrops_light() = capture(BACKDROPS)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun backdrops_night() = capture(BACKDROPS.copy(conditions = SceneConditions(SceneLight.Night)))
+
+    @Test
+    @Config(qualifiers = "+en", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun backdrops_english_largeFont() = capture(BACKDROPS)
+
+    @Test
+    @Config(qualifiers = "w851dp-h883dp")
+    fun backdrops_unfolded() = capture(BACKDROPS)
+
+    @Test fun fencesAndGrounds_light() = capture(FENCES)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun fencesAndGrounds_night() =
+        capture(FENCES.copy(conditions = SceneConditions(SceneLight.Night)))
+
+    @Test
+    fun views_light() = capture(
+        BACKDROPS.copy(
+            section = DecorateSection.View,
+            cabin = PLANT_PICKED.cabin.copy(view = YardBackdrop.CherryRiver),
+        ),
+    )
 
     @Test
     fun unavailable_offersTheWayBack() =
@@ -114,25 +177,79 @@ class DecorateScreenScreenshotTest {
             stage = KongiStage.Little,
             mood = KongiMood.Cheerful,
             picked = Furniture.PottedBamboo,
-            furniture = listOf(
-                Furniture.Sofa to FurnitureStatus.ForLeaves,
-                Furniture.Desk to FurnitureStatus.ForLeaves,
-                Furniture.FloorLamp to FurnitureStatus.ForLeaves,
-                Furniture.PottedBamboo to FurnitureStatus.Placed,
-                Furniture.SeaPicture to FurnitureStatus.PutAway,
-                Furniture.Bed to FurnitureStatus.Placed,
-                Furniture.Stove to FurnitureStatus.Placed,
-                Furniture.Bookshelf to FurnitureStatus.Placed,
-                Furniture.Clock to FurnitureStatus.Placed,
-                Furniture.Cushion to FurnitureStatus.Placed,
-                Furniture.TeaTable to FurnitureStatus.Placed,
-                Furniture.Rug to FurnitureStatus.Placed,
-                Furniture.PaperLantern to FurnitureStatus.Placed,
-                Furniture.LeafPicture to FurnitureStatus.Placed,
-            ).map { (item, status) -> FurnitureUi(item, status) },
+            items = listOf(
+                Furniture.Sofa to ItemStatus.ForLeaves,
+                Furniture.Desk to ItemStatus.ForLeaves,
+                Furniture.FloorLamp to ItemStatus.ForLeaves,
+                Furniture.PottedBamboo to ItemStatus.InUse,
+                Furniture.SeaPicture to ItemStatus.Owned,
+                Furniture.Bed to ItemStatus.InUse,
+                Furniture.Stove to ItemStatus.InUse,
+                Furniture.Bookshelf to ItemStatus.InUse,
+                Furniture.Clock to ItemStatus.InUse,
+                Furniture.Cushion to ItemStatus.InUse,
+                Furniture.TeaTable to ItemStatus.InUse,
+                Furniture.Rug to ItemStatus.InUse,
+                Furniture.PaperLantern to ItemStatus.InUse,
+                Furniture.LeafPicture to ItemStatus.InUse,
+            ).map { (item, status) -> HouseItemUi(item, status) },
             leaves = 128,
             canUndo = true,
             isLoading = false,
+        )
+
+        val SWING_PICKED = PLANT_PICKED.copy(
+            section = DecorateSection.YardItems,
+            yard = Yard.Default.put(PlacedYardItem(YardItem.Swing, column = 4, row = 30))
+                .put(PlacedYardItem(YardItem.Jars, column = 100, row = 7)),
+            picked = YardItem.Swing,
+            items = DecorateSection.YardItems.items.map { item ->
+                HouseItemUi(
+                    item = item,
+                    status = when {
+                        item == YardItem.Swing || item.price == 0 -> ItemStatus.InUse
+                        else -> ItemStatus.ForLeaves
+                    },
+                )
+            },
+        )
+
+        /** The one in use, two more that are the user's, and the rest for leaves. */
+        val BACKDROPS = SWING_PICKED.copy(
+            section = DecorateSection.Backdrop,
+            yard = Yard.Default.copy(
+                backdrop = YardBackdrop.CherryRiver,
+                fence = YardFence.None,
+                ground = YardGround.SteppingStones,
+            ),
+            picked = null,
+            items = DecorateSection.Backdrop.items.map { item ->
+                HouseItemUi(
+                    item = item,
+                    status = when (item) {
+                        YardBackdrop.CherryRiver -> ItemStatus.InUse
+                        YardBackdrop.BambooGrove, YardBackdrop.MapleMountain -> ItemStatus.Owned
+                        else -> ItemStatus.ForLeaves
+                    },
+                )
+            },
+        )
+
+        val FENCES = BACKDROPS.copy(
+            section = DecorateSection.FenceAndGround,
+            items = DecorateSection.FenceAndGround.items.map { item ->
+                HouseItemUi(
+                    item = item,
+                    status = when {
+                        item == YardFence.None || item == YardGround.SteppingStones ->
+                            ItemStatus.InUse
+
+                        item.price == 0 -> ItemStatus.Owned
+
+                        else -> ItemStatus.ForLeaves
+                    },
+                )
+            },
         )
 
         /** For a low window, whose top edge would cut the clock down to a sliver. */

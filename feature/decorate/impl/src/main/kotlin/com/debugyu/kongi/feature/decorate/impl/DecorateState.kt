@@ -19,29 +19,35 @@ package com.debugyu.kongi.feature.decorate.impl
 import androidx.compose.runtime.Immutable
 import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.house.model.Cabin
-import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.PlaceableItem
+import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
-import com.debugyu.kongi.feature.decorate.impl.model.FurnitureUi
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
+import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
 
 /**
- * What the decorate screen shows. [picked] is the piece in [cabin] the user is arranging, and
- * [offer] the one they are asked whether to pay for out of their [leaves]. [purchases] goes up by one
- * each time something was paid for. With [isUnavailable], the room could not be read, and nothing
- * can be changed: saving a change would replace what is stored.
+ * What the decorate screen shows: the place [section] belongs to, over the [items] the section has for
+ * it. [picked] is what the user is arranging there, and [offer] what they are asked whether to pay for
+ * out of their [leaves]. [purchases] goes up by one each time something was paid for. With
+ * [isUnavailable], the house could not be read, and nothing can be changed: saving a change would
+ * replace what is stored.
  */
 @Immutable
 internal data class DecorateState(
+    val section: DecorateSection = DecorateSection.Furniture,
     val cabin: Cabin = Cabin.Default,
+    val yard: Yard = Yard.Default,
     val conditions: SceneConditions = SceneConditions(SceneLight.Day),
     val stage: KongiStage = KongiStage.Newborn,
     val mood: KongiMood = KongiMood.Calm,
-    val picked: Furniture? = null,
-    val furniture: List<FurnitureUi> = emptyList(),
+    val picked: PlaceableItem? = null,
+    val items: List<HouseItemUi> = emptyList(),
     val leaves: Int = 0,
-    val offer: Furniture? = null,
+    val offer: HouseItem? = null,
     val purchases: Int = 0,
     val canUndo: Boolean = false,
     val isLoading: Boolean = true,

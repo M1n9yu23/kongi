@@ -50,10 +50,10 @@ import com.debugyu.kongi.core.designsystem.component.PressableSurface
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.house.model.House
+import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.today.impl.R
-import com.debugyu.kongi.feature.today.impl.model.HousePlace
 import com.debugyu.kongi.ui.house.CabinScene
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
@@ -80,8 +80,8 @@ import com.debugyu.kongi.ui.pet.R as PetR
  * Kongi catches a bamboo leaf each time [feedings] goes up and then does [act] on the rug or the
  * deck. The rest of the time it sits there, or on the sofa if the room has one, and at night it
  * sleeps in its bed. Tapping it calls [onKongiClick]; screen readers hear its [name] with what it
- * does or how it feels. The button in the top corner, below the status bar, calls [onDecorateClick];
- * [buttonTopGap] sets it off from the top of a picture that is not under the status bar itself.
+ * does or how it feels. The button in the top corner, below the status bar, calls [onDecorateClick]
+ * with the place that is shown; [buttonTopGap] sets it off from the top of a picture that is not under the status bar itself.
  */
 @Composable
 internal fun TodayHouse(
@@ -93,7 +93,7 @@ internal fun TodayHouse(
     feedings: Int,
     act: KongiAct?,
     onKongiClick: () -> Unit,
-    onDecorateClick: () -> Unit,
+    onDecorateClick: (HousePlace) -> Unit,
     pagerState: PagerState,
     modifier: Modifier = Modifier,
     buttonTopGap: Dp = 0.dp,
@@ -147,7 +147,7 @@ internal fun TodayHouse(
         PixelPictureButton(
             icon = AppIcons.Decorate,
             text = stringResource(R.string.today_decorate),
-            onClick = onDecorateClick,
+            onClick = { onDecorateClick(HousePlace.entries[pagerState.currentPage]) },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(

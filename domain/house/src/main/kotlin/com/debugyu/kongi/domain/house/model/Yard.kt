@@ -26,6 +26,26 @@ data class Yard(
     val ground: YardGround,
     val items: List<PlacedYardItem>,
 ) {
+
+    /** Returns where [item] is, or null while it is not in the yard. */
+    operator fun get(item: YardItem): PlacedYardItem? = items.find { it.item == item }
+
+    /**
+     * Returns this yard with [placed] in it, moved there if the yard already has that item. Of two
+     * items standing equally close, the one put down last covers the other.
+     */
+    fun put(placed: PlacedYardItem): Yard = copy(items = without(placed.item) + placed)
+
+    /** Returns this yard without [item]. */
+    fun putAway(item: YardItem): Yard = copy(items = without(item))
+
+    /** Returns this yard with [item] mirrored where it stands. */
+    fun flip(item: YardItem): Yard = copy(
+        items = items.map { if (it.item == item) it.copy(flipped = !it.flipped) else it },
+    )
+
+    private fun without(item: YardItem) = items.filter { it.item != item }
+
     companion object {
         /** Columns of the yard that every screen shows, in art pixels. */
         const val COLUMNS: Int = 155
@@ -36,10 +56,10 @@ data class Yard(
             fence = YardFence.StoneWall,
             ground = YardGround.Grass,
             items = listOf(
-                PlacedYardItem(YardItem.Jars, column = 6, depth = 7),
-                PlacedYardItem(YardItem.StoneLantern, column = 124, depth = 9),
-                PlacedYardItem(YardItem.Deck, column = 54, depth = 22),
-                PlacedYardItem(YardItem.Pond, column = 100, depth = 33),
+                PlacedYardItem(YardItem.Jars, column = 6, row = 7),
+                PlacedYardItem(YardItem.StoneLantern, column = 124, row = 9),
+                PlacedYardItem(YardItem.Deck, column = 54, row = 22),
+                PlacedYardItem(YardItem.Pond, column = 100, row = 33),
             ),
         )
     }

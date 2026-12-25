@@ -28,12 +28,13 @@ internal data class ToolboxPlacement(val offset: IntOffset, val tailX: Int, val 
 
 /**
  * Returns where in [bounds] to put a toolbox of [size] for the thing at [target]: above or below it,
- * [gap] away for the tail, wherever it covers the least of [face] and then the least of [others].
+ * [gap] away for the tail, wherever the least of it is under [controls], and it then covers the least
+ * of [face] and then of [others].
  * Between equals, above wins, and then the place closest to the middle of the target.
  *
  * It never covers the target, unless there is room neither above nor below it. The tail stays
  * [tailMargin] clear of the box's corners. It points at the middle of the target, or at one of its
- * sides if the box can only get out of the way of the [face] like that.
+ * sides if the box can only get out of the way of the [controls] and the [face] like that.
  */
 internal fun placeToolbox(
     size: IntSize,
@@ -43,6 +44,7 @@ internal fun placeToolbox(
     bounds: IntRect,
     gap: Int,
     tailMargin: Int,
+    controls: IntRect? = null,
 ): ToolboxPlacement {
     val tops = listOf(
         target.top - gap - size.height to true,
@@ -65,6 +67,7 @@ internal fun placeToolbox(
         }
     }.minWith(
         compareBy(
+            { it.boxOf(size).areaSharedWith(controls) },
             { it.boxOf(size).areaSharedWith(face) },
             { placement -> others.sumOf { placement.boxOf(size).areaSharedWith(it) } },
             { !it.isAbove },
@@ -72,7 +75,8 @@ internal fun placeToolbox(
     )
 
     val best = bestPointingAt(listOf(target.center.x))
-    return if (best.boxOf(size).areaSharedWith(face) == 0) {
+    val box = best.boxOf(size)
+    return if (box.areaSharedWith(controls) == 0 && box.areaSharedWith(face) == 0) {
         best
     } else {
         bestPointingAt(listOf(target.center.x, target.left, target.right))

@@ -35,7 +35,8 @@ internal class ToolboxPlacementTest {
         others: List<IntRect> = emptyList(),
         box: IntSize = size,
         face: IntRect? = null,
-    ) = placeToolbox(box, target, face, others, bounds, gap = 20, tailMargin = 40)
+        controls: IntRect? = null,
+    ) = placeToolbox(box, target, face, others, bounds, gap = 20, tailMargin = 40, controls)
 
     private fun ToolboxPlacement.box(size: IntSize) = IntRect(offset, size)
 
@@ -78,6 +79,17 @@ internal class ToolboxPlacementTest {
         val placement = place(IntRect(500, 400, 600, 500), others = listOf(below), face = face)
 
         assertThat(placement.isAbove).isFalse()
+    }
+
+    /** What is under them cannot be tapped, which is worse than hiding a face. */
+    @Test
+    fun place_controlsAboveAndFaceBelow_goesBelow() {
+        val controls = IntRect(400, 200, 700, 390)
+        val face = IntRect(480, 520, 620, 640)
+
+        val placement = place(IntRect(500, 400, 600, 500), face = face, controls = controls)
+
+        assertThat(placement.box(size).overlaps(controls)).isFalse()
     }
 
     /** On something at the very front there is no room below, and the face is right behind it. */

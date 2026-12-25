@@ -16,6 +16,10 @@
 
 package com.debugyu.kongi.ui.house
 
+import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.PlacedItem
+import com.debugyu.kongi.domain.house.model.YardItem
+
 /**
  * The [picture] of the one piece of a scene the user is arranging, drawn over the scene's own: also
  * over its content, unless [isUnderContent].
@@ -27,3 +31,32 @@ internal class SceneHighlight(
     val isUnderContent: Boolean,
     val lamp: SceneCanvas? = null,
 )
+
+/**
+ * Returns [placed] as it looks while the user arranges it, by daylight whatever the time and [snowy]
+ * if the scene is, or null if none of it is in [frame]. The rug and the deck are under Kongi, who
+ * stays on them.
+ */
+internal fun highlightOf(
+    placed: PlacedItem,
+    frame: SceneFrame,
+    lamp: SceneCanvas?,
+    snowy: Boolean = false,
+): SceneHighlight? {
+    val outline = placed.area.grownBy(PICKED_BAND)
+    // One that hangs brings the cord it hangs from.
+    val top = if (placed.item.hasCord) frame.rows.first else outline.rows.first
+    val area = outline.copy(rows = top..outline.rows.last).within(frame.columns, frame.rows)
+        ?: return null
+    return SceneHighlight(
+        picture = ScenePicture(
+            area = area,
+            tables = SceneTables(SceneMaterials.of(SceneLight.Day)),
+            movements = listOfNotNull(placed.movement()),
+            effects = null,
+            paint = { tick, _ -> drawPicked(placed, tick, snowy) },
+        ),
+        isUnderContent = placed.item == Furniture.Rug || placed.item == YardItem.Deck,
+        lamp = lamp,
+    )
+}

@@ -17,7 +17,7 @@
 package com.debugyu.kongi.domain.house.model
 
 /** A thing that can stand in the yard. */
-enum class YardItem(override val price: Int = 0) : HouseItem {
+enum class YardItem(override val price: Int = 0) : PlaceableItem {
     /** Three earthenware jars for sauces. */
     Jars,
 
@@ -36,4 +36,8 @@ enum class YardItem(override val price: Int = 0) : HouseItem {
     Campfire(price = 35),
     PersimmonTree(price = 45),
     Swing(price = 50),
+    ;
+
+    override val hangs: Boolean get() = false
+    override val isFlippable: Boolean get() = true
 }

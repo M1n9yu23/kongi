@@ -23,7 +23,7 @@ import kotlinx.serialization.Serializable
  * One placed thing in the JSON lists of `house.db`. The names are part of the stored format.
  *
  * @property item the constant's name.
- * @property row the furniture's lowest row in the cabin, or the depth in the yard.
+ * @property row the lowest row of the item, in the cabin and in the yard alike.
  */
 @Serializable
 internal data class PlacedItemDto(

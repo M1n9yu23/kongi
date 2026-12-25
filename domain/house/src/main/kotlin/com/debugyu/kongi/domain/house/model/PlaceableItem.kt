@@ -14,11 +14,14 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.feature.decorate.impl.model
+package com.debugyu.kongi.domain.house.model
 
-import androidx.compose.runtime.Immutable
-import com.debugyu.kongi.domain.house.model.Furniture
+/** A [HouseItem] that has a place in the house, where the user puts it. There is one of each. */
+sealed interface PlaceableItem : HouseItem {
 
-/** One piece of the list under the room. */
-@Immutable
-internal data class FurnitureUi(val item: Furniture, val status: FurnitureStatus)
+    /** Whether it hangs on a wall or from the ceiling instead of standing on the floor. */
+    val hangs: Boolean
+
+    /** Whether it can be mirrored. */
+    val isFlippable: Boolean
+}

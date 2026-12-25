@@ -121,6 +121,54 @@ class YardSceneScreenshotTest {
         }.toTypedArray(),
     )
 
+    /** Whatever is being arranged is drawn whole and by daylight, with dots where it can go. */
+    @Test fun yard_everyItemPicked_standsOutByDayAndNight() = picked(
+        *YardItem.entries.mapIndexed { index, item ->
+            val light = if (index / SheetTokens.COLUMNS % 2 == 0) {
+                SceneLight.Day
+            } else {
+                SceneLight.Night
+            }
+            Triple(Yard.Default.copy(items = EveryItem), SceneConditions(light), item)
+        }.toTypedArray(),
+    )
+
+    /** The dots have to be seen on every ground, and leave out what lies on it. */
+    @Test fun yard_itemPicked_marksEveryGroundByDayAndNight() = picked(
+        *listOf(SceneLight.Day, SceneLight.Night).flatMap { light ->
+            YardGround.entries.map { ground ->
+                Triple(Yard.Default.copy(ground = ground), SceneConditions(light), YardItem.Jars)
+            } + Triple(Yard.Default.copy(ground = YardGround.Snow), Day, YardItem.Pond)
+        }.toTypedArray(),
+    )
+
+    private fun picked(vararg scenes: Triple<Yard, SceneConditions, YardItem>) =
+        composeRule.captureThemed {
+            Column(verticalArrangement = Arrangement.spacedBy(SheetTokens.Gap)) {
+                scenes.toList().chunked(SheetTokens.COLUMNS).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(SheetTokens.Gap)) {
+                        row.forEach { (yard, conditions, item) ->
+                            YardScene(
+                                yard = yard,
+                                conditions = conditions,
+                                picked = item,
+                                modifier = Modifier.width(SheetTokens.Width),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+    /** Each of the things a yard is first given, where it goes by itself. */
+    @Test fun yard_somethingNewBroughtHome_findsAGoodPlace() {
+        val bought = YardItem.entries.filter { it.price > 0 }
+        sheet(
+            *bought.map { Yard.Default.put(Yard.Default.placeFor(it)) to Day }.toTypedArray(),
+            bought.fold(Yard.Default) { yard, item -> yard.put(yard.placeFor(item)) } to Day,
+        )
+    }
+
     /** At the size the home screen shows it, seven device pixels to an art pixel. */
     @Test fun yard_phoneWidth_keepsWholePixels() = composeRule.captureThemed {
         YardScene(yard = Yard.Default, conditions = Day)
@@ -144,15 +192,15 @@ private fun Scene(yard: Yard, conditions: SceneConditions) =
 private val Day = SceneConditions(SceneLight.Day)
 
 private val EveryItem = listOf(
-    PlacedYardItem(YardItem.PersimmonTree, column = 0, depth = 4),
-    PlacedYardItem(YardItem.StoneLantern, column = 40, depth = 6),
-    PlacedYardItem(YardItem.Swing, column = 112, depth = 12),
-    PlacedYardItem(YardItem.Deck, column = 54, depth = 22),
-    PlacedYardItem(YardItem.Jars, column = 4, depth = 20),
-    PlacedYardItem(YardItem.Campfire, column = 128, depth = 28),
-    PlacedYardItem(YardItem.VegetablePatch, column = 4, depth = 42),
-    PlacedYardItem(YardItem.FlowerBed, column = 48, depth = 46),
-    PlacedYardItem(YardItem.Pond, column = 94, depth = 46),
+    PlacedYardItem(YardItem.PersimmonTree, column = 0, row = 4),
+    PlacedYardItem(YardItem.StoneLantern, column = 40, row = 6),
+    PlacedYardItem(YardItem.Swing, column = 112, row = 12),
+    PlacedYardItem(YardItem.Deck, column = 54, row = 22),
+    PlacedYardItem(YardItem.Jars, column = 4, row = 20),
+    PlacedYardItem(YardItem.Campfire, column = 128, row = 28),
+    PlacedYardItem(YardItem.VegetablePatch, column = 4, row = 42),
+    PlacedYardItem(YardItem.FlowerBed, column = 48, row = 46),
+    PlacedYardItem(YardItem.Pond, column = 94, row = 46),
 )
 
 private object SheetTokens {

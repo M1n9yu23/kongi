@@ -30,6 +30,7 @@ import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.PlacedItem
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 import org.junit.jupiter.api.Test
 
@@ -100,7 +101,7 @@ internal class CabinPlacementTest {
     fun movedTo_overAndOver_endsAtTheEdgeOfTheRoom() {
         SceneDirection.entries.forEach { direction ->
             Furniture.entries.forEach { item ->
-                val steps = generateSequence(Cabin.Default.placeFor(item)) {
+                val steps = generateSequence<PlacedItem>(Cabin.Default.placeFor(item)) {
                     it.movedTo(direction)
                 }.toList()
 
@@ -166,7 +167,7 @@ internal class CabinPlacementTest {
 
                 val place = room.placeFor(item)
 
-                val covered = CabinPlaces.UnderButtons.sumOf { it.overlapWith(place.area) }
+                val covered = ItemPlaces.UnderCabinButtons.sumOf { it.overlapWith(place.area) }
                 val isClear = place == start || covered == 0
                 assertThat(isClear, "$item with $other in its place: $place").isTrue()
             }
@@ -179,8 +180,8 @@ internal class CabinPlacementTest {
         val room = Cabin.Default.put(lamp)
         val middle = lamp.column + lamp.area.width / 2
 
-        assertThat(room.pieceAt(middle, 28, reach = 0)).isEqualTo(Furniture.FloorLamp)
-        assertThat(room.putAway(Furniture.FloorLamp).pieceAt(middle, 20, reach = 0))
+        assertThat(room.pieceAt(middle, 28, reach = 0)?.item).isEqualTo(Furniture.FloorLamp)
+        assertThat(room.putAway(Furniture.FloorLamp).pieceAt(middle, 20, reach = 0)?.item)
             .isEqualTo(Furniture.Cushion)
     }
 
@@ -189,8 +190,8 @@ internal class CabinPlacementTest {
     fun pieceAt_pickedPieceBehindAnother_returnsThePickedOne() {
         val room = Cabin.Default.put(PlacedFurniture(Furniture.Sofa, column = 15, row = 27))
 
-        assertThat(room.pieceAt(30, 18, reach = 0)).isEqualTo(Furniture.Sofa)
-        assertThat(room.pieceAt(30, 18, reach = 0, picked = Furniture.Cushion))
+        assertThat(room.pieceAt(30, 18, reach = 0)?.item).isEqualTo(Furniture.Sofa)
+        assertThat(room.pieceAt(30, 18, reach = 0, picked = Furniture.Cushion)?.item)
             .isEqualTo(Furniture.Cushion)
     }
 
@@ -201,7 +202,7 @@ internal class CabinPlacementTest {
         val beside = clock.columns.last + 2
 
         assertThat(room.pieceAt(beside, -46, reach = 0)).isNull()
-        assertThat(room.pieceAt(beside, -46, reach = 18)).isEqualTo(Furniture.Clock)
+        assertThat(room.pieceAt(beside, -46, reach = 18)?.item).isEqualTo(Furniture.Clock)
         assertThat(room.pieceAt(beside + 5, -46, reach = 18)).isNull()
     }
 
@@ -213,12 +214,12 @@ internal class CabinPlacementTest {
 }
 
 /** Every screen shows the piece whole, below the status bar and in the part of the room it is for. */
-private fun assertk.Assert<PlacedFurniture>.isWhereItBelongs() = given { piece ->
+private fun assertk.Assert<PlacedItem>.isWhereItBelongs() = given { piece ->
     val area = piece.area
     assertThat(area.columns.first).isGreaterThanOrEqualTo(0)
     assertThat(area.columns.last).isLessThan(Cabin.COLUMNS)
     assertThat(area.rows.first).isGreaterThanOrEqualTo(-76)
-    when (piece.item.spot) {
+    when ((piece.item as Furniture).spot) {
         FurnitureSpot.Wall, FurnitureSpot.Ceiling -> assertThat(piece.row).isLessThan(-5)
 
         FurnitureSpot.FloorCovering -> assertThat(area).all {

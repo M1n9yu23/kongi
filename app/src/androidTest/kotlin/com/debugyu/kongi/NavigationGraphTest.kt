@@ -79,7 +79,8 @@ class NavigationGraphTest {
         val ROUTES: List<NavKey> = listOf(
             OnboardingRoute,
             TodayRoute,
-            DecorateRoute,
+            DecorateRoute(),
+            DecorateRoute(startsInYard = true),
             HabitEditRoute(),
             HabitEditRoute(habitId = 1),
             HabitListRoute,

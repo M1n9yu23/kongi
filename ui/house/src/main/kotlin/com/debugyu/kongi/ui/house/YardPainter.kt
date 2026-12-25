@@ -27,62 +27,64 @@ import com.debugyu.kongi.domain.house.model.YardItem
 
 /**
  * Paints [yard] as it is at [tick], back to front: sky, backdrop, fence, ground, and then the items
- * from the farthest to the closest.
+ * from the farthest to the closest. With [hasGuide], dots mark where an item can be put.
  */
-internal fun SceneCanvas.drawYard(yard: Yard, conditions: SceneConditions, tick: Int = 0) {
+internal fun SceneCanvas.drawYard(
+    yard: Yard,
+    conditions: SceneConditions,
+    tick: Int = 0,
+    hasGuide: Boolean = false,
+) {
     val snowy = yard.isSnowy(conditions)
-    drawOutdoors(yard.backdrop, conditions.light, sunOver(yard, conditions), snowy, tick)
+    val ground = if (snowy) YardGround.Snow else yard.ground
+    drawOutdoors(yard.backdrop, conditions.light, yard.sunIn(conditions), snowy, tick)
     drawFence(yard.fence, snowy)
     if (yard.fence != YardFence.None && yard.ground.hasPath) drawGate(snowy)
-    drawGround(if (snowy) YardGround.Snow else yard.ground, open = yard.fence == YardFence.None)
+    drawGround(ground, open = yard.fence == YardFence.None)
     if (conditions.spring && !snowy && yard.backdrop == YardBackdrop.BambooGrove) drawShoots()
-    val lampsLit = conditions.light == SceneLight.Night
-    yard.backToFront().forEach { drawItem(it, snowy, lampsLit, tick) }
+    if (hasGuide) drawGuide(ground)
+    yard.backToFront().forEach { drawItem(it, tick, snowy) }
+    if (conditions.light == SceneLight.Night) light(yard.items.lights())
 }
 
 /**
  * Paints only what covers whoever is at [spot] in [yard], and nothing where they can be seen: the
- * items that stand closer, with the snow on them.
+ * items that stand closer, with the snow on them. The one that is [picked] does not count: it is
+ * drawn over everything anyway.
  */
 internal fun SceneCanvas.drawInFrontOf(
     spot: SceneSpot,
     yard: Yard,
     conditions: SceneConditions,
     tick: Int = 0,
-) = yard.inFrontOf(spot).forEach {
-    drawItem(it, snowy = yard.isSnowy(conditions), lampsLit = false, tick)
-}
+    picked: YardItem? = null,
+) = yard.inFrontOf(spot, picked).forEach { drawItem(it, tick, yard.isSnowy(conditions)) }
 
-/** Returns what moves by itself of the items that cover whoever is at [spot]. */
-internal fun Yard.movementsInFrontOf(spot: SceneSpot): List<Movement> =
-    inFrontOf(spot).mapNotNull { it.movement() }
+/** Returns what moves by itself of the items that cover whoever is at [spot], but not [picked]. */
+internal fun Yard.movementsInFrontOf(spot: SceneSpot, picked: YardItem? = null): List<Movement> =
+    inFrontOf(spot, picked).mapNotNull { it.movement() }
 
 /** Returns the items in the order they are painted. */
-internal fun Yard.backToFront(): List<PlacedYardItem> = items.sortedBy { it.depth }
+internal fun Yard.backToFront(): List<PlacedYardItem> = items.sortedBy { it.row }
 
-private fun Yard.inFrontOf(spot: SceneSpot): List<PlacedYardItem> =
-    backToFront().drop(spot.piecesBehind)
+private fun Yard.inFrontOf(spot: SceneSpot, picked: YardItem?): List<PlacedYardItem> =
+    backToFront().drop(spot.piecesBehind).filter { it.item != picked }
 
-private fun Yard.isSnowy(conditions: SceneConditions): Boolean =
+/** Whether snow lies in this yard. */
+internal fun Yard.isSnowy(conditions: SceneConditions): Boolean =
     conditions.snowing || ground == YardGround.Snow
 
 /** Returns what moves by itself in [yard], in a scene that shows [columns]. */
 internal fun movementsOf(yard: Yard, columns: IntRange): List<Movement> =
     movementsOf(yard.backdrop, columns) + yard.items.mapNotNull { it.movement() }
 
-private fun PlacedYardItem.movement(): Movement? {
-    val look = YardItemLook.of(item)
-    val grid = look.frames.first()
-    return look.ticksPerFrame?.let { grid.movement(column, depth + 1 - grid.height, ticks = it) }
-}
-
 /**
  * The sun and the moon move aside where a chimney smokes in the middle of the sky, and lower where
  * a shooting star would otherwise seem to come out of the moon.
  */
-private fun sunOver(yard: Yard, conditions: SceneConditions): SunPlace = when {
+internal fun Yard.sunIn(conditions: SceneConditions): SunPlace = when {
     HouseEffect.ShootingStars in conditions.effects -> YardTokens.SunBelowTheStars
-    yard.backdrop == YardBackdrop.SnowyVillage -> YardTokens.SunAside
+    backdrop == YardBackdrop.SnowyVillage -> YardTokens.SunAside
     else -> YardTokens.Sun
 }
 
@@ -137,96 +139,17 @@ private fun SceneCanvas.drawShoots() {
     YardTokens.Shoots.forEach { (column, depth) -> draw(shoot, column, depth + 1 - shoot.height) }
 }
 
-private fun SceneCanvas.drawItem(
-    placed: PlacedYardItem,
-    snowy: Boolean,
-    lampsLit: Boolean,
-    tick: Int,
-) {
-    val look = YardItemLook.of(placed.item)
-    val art = if (snowy && look.frozen != null) look.frozen else look.frameAt(tick)
-    val grid = if (placed.flipped) art.mirrored() else art
-    val top = placed.depth + 1 - grid.height
-    draw(grid, placed.column, top)
-    if (snowy && look.catchesSnow) coverTops(grid, placed.column, top, Material.SNOW)
-    look.light?.takeIf { lampsLit }?.let { light ->
-        light(light, grid, placed.column, placed.depth, placed.flipped)
-    }
-}
+/** Marks the bare ground with dots, where items can be put. They stand out from it in any light. */
+private fun SceneCanvas.drawGuide(ground: YardGround) {
+    val rows = ItemPlaces.YardFloorRows
+    when (ground) {
+        YardGround.Grass, YardGround.DirtPath, YardGround.SteppingStones ->
+            drawDots(rows, setOf(Material.GRASS, Material.GRASS_TUFT), Material.PAPER)
 
-/**
- * How a [YardItem] is drawn, what the snow does to it and what light it gives. One that moves shows
- * its [frames] over and over, each for [ticksPerFrame] ticks.
- */
-private class YardItemLook(
-    val frames: List<PixelGrid>,
-    val ticksPerFrame: Int? = null,
-    val catchesSnow: Boolean = true,
-    val frozen: PixelGrid? = null,
-    val light: ItemLight? = null,
-) {
-    constructor(
-        grid: PixelGrid,
-        catchesSnow: Boolean = true,
-        frozen: PixelGrid? = null,
-        light: ItemLight? = null,
-    ) : this(listOf(grid), ticksPerFrame = null, catchesSnow, frozen, light)
+        YardGround.Sand -> drawDots(rows, setOf(Material.SAND), Material.FOAM)
 
-    fun frameAt(tick: Int): PixelGrid =
-        if (ticksPerFrame == null) frames.first() else frames[tick / ticksPerFrame % frames.size]
-
-    companion object {
-        private val looks = YardItem.entries.associateWith { item ->
-            when (item) {
-                YardItem.Jars -> YardItemLook(YardItemArt.Jars)
-
-                YardItem.Deck -> YardItemLook(YardItemArt.Deck)
-
-                YardItem.StoneLantern -> YardItemLook(
-                    grid = YardItemArt.StoneLantern,
-                    light = ItemLight(
-                        column = 8,
-                        height = 15,
-                        glow = Glow(columns = 26, rows = 26),
-                    ),
-                )
-
-                YardItem.Pond -> YardItemLook(
-                    grid = YardItemArt.Pond,
-                    catchesSnow = false,
-                    frozen = YardItemArt.FrozenPond,
-                )
-
-                YardItem.FlowerBed -> YardItemLook(YardItemArt.FlowerBed)
-
-                YardItem.VegetablePatch -> YardItemLook(YardItemArt.VegetablePatch)
-
-                YardItem.Campfire -> YardItemLook(
-                    frames = YardItemArt.Campfire,
-                    ticksPerFrame = 2,
-                    catchesSnow = false,
-                    light = ItemLight(
-                        column = 11,
-                        height = 6,
-                        glow = Glow(columns = 30, rows = 20),
-                    ),
-                )
-
-                YardItem.PersimmonTree -> YardItemLook(YardItemArt.PersimmonTree)
-
-                // Swings in the wind, so nothing stays on it.
-                YardItem.Swing -> {
-                    val (rest, right, left) = YardItemArt.Swing
-                    YardItemLook(
-                        frames = listOf(rest, right, right, rest, left, left),
-                        ticksPerFrame = 4,
-                        catchesSnow = false,
-                    )
-                }
-            }
-        }
-
-        fun of(item: YardItem): YardItemLook = looks.getValue(item)
+        YardGround.Snow ->
+            drawDots(rows, setOf(Material.SNOW, Material.SNOW_SHADE), Material.RIPPLE)
     }
 }
 

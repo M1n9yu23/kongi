@@ -20,6 +20,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.debugyu.kongi.core.navigation.EntryInstaller
 import com.debugyu.kongi.core.navigation.Navigator
+import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.feature.decorate.api.DecorateRoute
 import com.debugyu.kongi.feature.habitedit.api.HabitEditRoute
 import com.debugyu.kongi.feature.habitlist.api.HabitListRoute
@@ -39,7 +40,9 @@ internal class TodayEntryInstaller @Inject constructor() : EntryInstaller {
             TodayRoot(
                 onAddHabit = { navigator.goTo(HabitEditRoute()) },
                 onOpenHabitList = { navigator.goTo(HabitListRoute) },
-                onDecorate = { navigator.goTo(DecorateRoute) },
+                onDecorate = { place ->
+                    navigator.goTo(DecorateRoute(startsInYard = place == HousePlace.Yard))
+                },
                 onOpenKongiRoom = { navigator.goTo(KongiRoomRoute) },
                 onOpenSettings = { navigator.goTo(SettingsRoute) },
             )

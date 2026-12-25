@@ -33,7 +33,7 @@ internal class SceneCoverTest {
     /** A flame covers other pixels from one picture to the next. */
     @Test
     fun at_closerThingMoves_followsItAndElseKeepsTheParts() {
-        val fire = PlacedYardItem(YardItem.Campfire, column = 60, depth = 28)
+        val fire = PlacedYardItem(YardItem.Campfire, column = 60, row = 28)
         val yard = Yard.Default.copy(items = Yard.Default.items + fire)
         val cover = coverOf(yard)
 

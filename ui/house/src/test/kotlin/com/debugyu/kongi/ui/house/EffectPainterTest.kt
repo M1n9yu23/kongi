@@ -149,7 +149,7 @@ internal class EffectPainterTest {
 
     @Test
     fun drawOn_fog_leavesTheFrontOfTheDeckClear() {
-        val deck = PlacedYardItem(YardItem.Deck, column = 30, depth = 22)
+        val deck = PlacedYardItem(YardItem.Deck, column = 30, row = 22)
         val scene = yard(
             SceneConditions(SceneLight.Misty, setOf(HouseEffect.Fog)),
             Yard.Default.copy(items = listOf(deck)),

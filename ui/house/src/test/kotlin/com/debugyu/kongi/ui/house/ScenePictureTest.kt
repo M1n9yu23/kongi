@@ -29,9 +29,9 @@ import assertk.assertions.isTrue
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
-import com.debugyu.kongi.domain.house.model.FurnitureSpot
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.PlacedItem
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -166,6 +166,30 @@ class ScenePictureTest {
     }
 
     @Test
+    fun at_yardLampMovedAround_shinesAsOneThatIsInTheYard() {
+        val lamps = YardItem.entries.filter { lampAt(it, column = 40, row = 20) != null }
+        assertThat(lamps).containsExactlyInAnyOrder(YardItem.StoneLantern, YardItem.Campfire)
+        lamps.forEach { item ->
+            val yard = Yard.Default.copy(items = EveryItem).putAway(item)
+            val moving = yardPicture(yard, Night, YardFrame).apply { at(0) }
+
+            listOf(4 to 2, 110 to 30, 40 to 49).forEachIndexed { tick, (column, row) ->
+                val held = PlacedYardItem(item, column, row)
+                val fresh = yardPicture(yard.put(held), Night, YardFrame)
+
+                assertThat(
+                    moving.pixelsAt(tick, lamp = lampAt(item, column, row))
+                        .outside(held, YardFrame),
+                    name = "$item at $column, $row",
+                ).isEqualTo(fresh.pixelsAt(tick).outside(held, YardFrame))
+            }
+        }
+    }
+
+    private fun lampAt(item: YardItem, column: Int, row: Int): SceneCanvas? =
+        lampOf(listOf(PlacedYardItem(item, column, row)).lights())
+
+    @Test
     fun lampFrom_pieceThatGivesNoLight_isNone() {
         val plant = PlacedFurniture(Furniture.PottedBamboo, column = 20, row = 10)
 
@@ -215,12 +239,13 @@ class ScenePictureTest {
     }
 
     /** The pixels but for those of [piece] and of the cord it may hang from. */
-    private fun IntArray.outside(piece: PlacedFurniture): List<Int> = filterIndexed { index, _ ->
-        val column = CabinFrame.columns.first + index % WIDTH
-        val row = CabinFrame.rows.first + index / WIDTH
-        val isCord = piece.item.spot == FurnitureSpot.Ceiling && row < piece.area.rows.first
-        column !in piece.area.columns || (row !in piece.area.rows && !isCord)
-    }
+    private fun IntArray.outside(piece: PlacedItem, frame: SceneFrame = CabinFrame): List<Int> =
+        filterIndexed { index, _ ->
+            val column = frame.columns.first + index % WIDTH
+            val row = frame.rows.first + index / WIDTH
+            val isCord = piece.item.hasCord && row < piece.area.rows.first
+            column !in piece.area.columns || (row !in piece.area.rows && !isCord)
+        }
 
     private fun ScenePicture.pixelsAt(
         tick: Int,
@@ -251,7 +276,7 @@ class ScenePictureTest {
             PlacedYardItem(
                 item = item,
                 column = 4 + index % 3 * 50,
-                depth = 14 + index * 4,
+                row = 14 + index * 4,
                 flipped = index % 2 == 0,
             )
         }

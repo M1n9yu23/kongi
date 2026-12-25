@@ -34,6 +34,8 @@ import com.debugyu.kongi.core.pixelart.SpriteSheet
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.PlacedYardItem
+import com.debugyu.kongi.domain.house.model.YardItem
 
 /**
  * A framed picture of [item] in a corner of a plain room, for a list to choose from. The item keeps
@@ -64,7 +66,7 @@ internal object FurniturePictureArt {
 
     /** The line between the wall and the floor, and the row things on either stand on. */
     private const val EDGE_ROW = 34
-    private const val STANDING_ROW = 38
+    const val STANDING_ROW = 38
     private const val HANGING_ROW = 23
 
     /** Shows more floor, for what lies flat on it. */
@@ -85,8 +87,23 @@ internal object FurniturePictureArt {
     @OptIn(InternalPaletteApi::class)
     private val OnDark = with(SceneColors) { palette(wall = LampGlow, floor = Wood) }
 
+    @OptIn(InternalPaletteApi::class)
+    private val YardOnLight =
+        with(SceneColors) { palette(wall = SkyPale, floor = ArtColors.Grove.leafLight) }
+
+    @OptIn(InternalPaletteApi::class)
+    private val YardOnDark =
+        with(SceneColors) { palette(wall = ArtColors.Grove.blueDark, floor = NightLeaf) }
+
     fun sheetOf(item: Furniture, onDark: Boolean): SpriteSheet =
         SpriteSheet.of(listOf(gridOf(item)), if (onDark) OnDark else OnLight)
+
+    /** Returns a frame like that of the furniture, with sky and grass in it instead of a room. */
+    fun yardFrame(onDark: Boolean): SpriteSheet =
+        SpriteSheet.of(listOf(room(EDGE_ROW)), if (onDark) YardOnDark else YardOnLight)
+
+    fun sheetOf(item: YardItem): SpriteSheet =
+        SpriteSheet.of(listOf(PlacedYardItem(item, column = 0, row = 0).gridAt(tick = 0)), OnLight)
 
     fun gridOf(item: Furniture): PixelGrid {
         val spot = item.spot

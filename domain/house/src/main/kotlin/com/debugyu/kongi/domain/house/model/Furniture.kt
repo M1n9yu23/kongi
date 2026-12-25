@@ -21,7 +21,7 @@ package com.debugyu.kongi.domain.house.model
  *
  * @property spot the part of the room it belongs to.
  */
-enum class Furniture(val spot: FurnitureSpot, override val price: Int = 0) : HouseItem {
+enum class Furniture(val spot: FurnitureSpot, override val price: Int = 0) : PlaceableItem {
     Bed(FurnitureSpot.Floor),
     Bookshelf(FurnitureSpot.Floor),
 
@@ -52,6 +52,9 @@ enum class Furniture(val spot: FurnitureSpot, override val price: Int = 0) : Hou
     FloorLamp(FurnitureSpot.Floor, price = 30),
     ;
 
-    /** Whether it can be mirrored. A clock that is would tell the wrong time. */
-    val isFlippable: Boolean get() = this != Clock
+    override val hangs: Boolean
+        get() = spot == FurnitureSpot.Wall || spot == FurnitureSpot.Ceiling
+
+    /** A mirrored clock would tell the wrong time. */
+    override val isFlippable: Boolean get() = this != Clock
 }

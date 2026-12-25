@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.Dp
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
-import com.debugyu.kongi.domain.house.model.PlacedFurniture
 
 /**
  * The room inside Kongi's house, laid out as [cabin] and seen in [conditions]. Weather and season
@@ -84,9 +83,12 @@ fun CabinScene(
     content = content,
 )
 
-/** Returns how high [CabinScene] is across [width] if nothing limits its height. */
+/**
+ * Returns how high [CabinScene] is across [width] if nothing limits its height. A [YardScene] is as
+ * high.
+ */
 @Composable
-fun cabinSceneHeight(width: Dp): Dp = with(LocalDensity.current) {
+fun houseSceneHeight(width: Dp): Dp = with(LocalDensity.current) {
     SceneFrame(width.roundToPx(), SceneFrame.DEFAULT_ROWS, SceneFrame.CABIN_FLOOR_ROWS)
         .heightPx.toDp()
 }
@@ -96,29 +98,6 @@ fun cabinSceneHeight(width: Dp): Dp = with(LocalDensity.current) {
  * left out: the room then stays the same however the piece is moved.
  */
 private fun Cabin.without(picked: Furniture?): Cabin = if (picked == null) this else putAway(picked)
-
-private fun highlightOf(
-    piece: PlacedFurniture,
-    frame: SceneFrame,
-    lamp: SceneCanvas?,
-): SceneHighlight? {
-    val outline = piece.area.grownBy(PICKED_BAND)
-    // One that hangs brings the cord it hangs from.
-    val top = if (piece.item.spot == FurnitureSpot.Ceiling) frame.rows.first else outline.rows.first
-    val area = outline.copy(rows = top..outline.rows.last).within(frame.columns, frame.rows)
-        ?: return null
-    return SceneHighlight(
-        picture = ScenePicture(
-            area = area,
-            tables = SceneTables(SceneMaterials.of(SceneLight.Day)),
-            movements = listOfNotNull(piece.movement()),
-            effects = null,
-            paint = { tick, _ -> drawPicked(piece, tick) },
-        ),
-        isUnderContent = piece.item.spot == FurnitureSpot.FloorCovering,
-        lamp = lamp,
-    )
-}
 
 internal fun cabinPicture(
     cabin: Cabin,

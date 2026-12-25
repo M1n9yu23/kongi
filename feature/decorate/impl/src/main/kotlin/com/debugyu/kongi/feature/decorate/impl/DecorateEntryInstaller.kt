@@ -27,6 +27,8 @@ import javax.inject.Inject
 internal class DecorateEntryInstaller @Inject constructor() : EntryInstaller {
 
     override fun EntryProviderScope<NavKey>.installEntries(navigator: Navigator) {
-        entry<DecorateRoute> { DecorateRoot(onDone = navigator::goBack) }
+        entry<DecorateRoute> { route ->
+            DecorateRoot(startsInYard = route.startsInYard, onDone = navigator::goBack)
+        }
     }
 }

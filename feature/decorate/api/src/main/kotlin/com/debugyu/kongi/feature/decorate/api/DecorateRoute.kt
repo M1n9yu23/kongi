@@ -21,9 +21,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Arranging Kongi's house: the room as the user has furnished it, and everything there is to put in
- * it, some of it for bamboo leaves.
+ * Arranging Kongi's house: the room and the yard as the user has them, and everything there is to put
+ * in them, some of it for bamboo leaves. Opens on the yard with [startsInYard], and otherwise on the
+ * room.
  */
 @Serializable
 @SerialName("decorate")
-data object DecorateRoute : NavKey
+data class DecorateRoute(val startsInYard: Boolean = false) : NavKey

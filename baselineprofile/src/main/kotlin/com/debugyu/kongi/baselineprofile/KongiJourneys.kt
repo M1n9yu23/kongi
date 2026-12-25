@@ -76,7 +76,7 @@ internal fun MacrobenchmarkScope.visitDecorate() {
 /** Opens the screen that arranges the house and stays there. */
 internal fun MacrobenchmarkScope.enterDecorate() {
     waitFor(By.res(Tags.BTN_DECORATE)).click()
-    waitFor(By.res(Tags.LIST_FURNITURE))
+    waitFor(By.res(Tags.LIST_ITEMS))
     // The room never stands still, so the screen is never idle.
     device.waitForIdle(DECORATE_SETTLE_MILLIS)
 }
@@ -165,7 +165,7 @@ private object Tags {
     const val BTN_SETTINGS = "btn_today_settings"
     const val BTN_KONGI = "btn_today_kongi"
     const val BTN_DECORATE = "btn_today_decorate"
-    const val LIST_FURNITURE = "list_decorate_furniture"
+    const val LIST_ITEMS = "list_decorate_items"
     const val ITEM_PIECE_PREFIX = "item_decorate_piece_"
     const val LIST_TODAY = "list_today"
     const val ITEM_TODAY_HABIT = "item_today_habit"

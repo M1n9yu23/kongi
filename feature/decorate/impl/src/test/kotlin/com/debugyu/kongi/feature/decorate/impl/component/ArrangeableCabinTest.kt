@@ -54,6 +54,7 @@ import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.PlacedItem
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.decorate.impl.DecorateAction
@@ -61,6 +62,7 @@ import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneDirection
 import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.house.movedTo
+import com.debugyu.kongi.ui.pet.rememberKongiAtHomeState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,9 +95,9 @@ internal class ArrangeableCabinTest {
         touch { up() }
 
         val move = actions.single() as DecorateAction.OnMove
-        assertThat(move.piece.item).isEqualTo(Furniture.Cushion)
-        assertThat(move.piece.row).isEqualTo(Cabin.Default[Furniture.Cushion]!!.row)
-        assertThat(Cabin.Default[Furniture.Cushion]!!.column).isGreaterThan(move.piece.column)
+        assertThat(move.placed.item).isEqualTo(Furniture.Cushion)
+        assertThat(move.placed.row).isEqualTo(Cabin.Default[Furniture.Cushion]!!.row)
+        assertThat(Cabin.Default[Furniture.Cushion]!!.column).isGreaterThan(move.placed.column)
     }
 
     /** The room still has it at the old place until the change comes back around. */
@@ -113,7 +115,7 @@ internal class ArrangeableCabinTest {
         frames()
         assertThat(boundsOf(Furniture.Cushion)).isEqualTo(dropped)
 
-        cabin = cabin.put((actions.single() as DecorateAction.OnMove).piece)
+        cabin = cabin.put((actions.single() as DecorateAction.OnMove).placed as PlacedFurniture)
         frames()
         assertThat(boundsOf(Furniture.Cushion)).isEqualTo(dropped)
 
@@ -131,7 +133,7 @@ internal class ArrangeableCabinTest {
             repeat(10) { moveBy(Offset(-400f, 900f)) }
         }
 
-        val scene = composeRule.onNodeWithTag(ArrangeableCabinTags.SCENE)
+        val scene = composeRule.onNodeWithTag(ArrangedItemsTags.SCENE)
             .fetchSemanticsNode().boundsInRoot
         val piece = boundsOf(Furniture.Cushion)
         assertThat(scene.intersect(piece)).isEqualTo(piece)
@@ -279,10 +281,10 @@ internal class ArrangeableCabinTest {
     /** A direction with nowhere left to go is not offered. */
     @Test
     fun screenReader_pieceInTheCorner_offersOnlyTheWaysOut() {
-        var piece = Cabin.Default[Furniture.Cushion]!!
+        var piece: PlacedItem = Cabin.Default[Furniture.Cushion]!!
         while (true) piece = piece.movedTo(SceneDirection.Left) ?: break
         while (true) piece = piece.movedTo(SceneDirection.Up) ?: break
-        cabin = Cabin.Default.copy(furniture = listOf(piece))
+        cabin = Cabin.Default.copy(furniture = listOf(piece as PlacedFurniture))
         setCabin()
 
         val labels = nodeOf(Furniture.Cushion).config[SemanticsActions.CustomActions]
@@ -360,12 +362,12 @@ internal class ArrangeableCabinTest {
 
         repeat(3) {
             press(Key.DirectionRight)
-            cabin = cabin.put((actions.last() as DecorateAction.OnMove).piece)
+            cabin = cabin.put((actions.last() as DecorateAction.OnMove).placed as PlacedFurniture)
             frames()
         }
 
-        composeRule.onNodeWithTag(ArrangeableCabinTags.pieceOf(Furniture.Bed)).assertIsFocused()
-        assertThat(actions.map { (it as DecorateAction.OnMove).piece.item }.distinct())
+        composeRule.onNodeWithTag(ArrangedItemsTags.pieceOf(Furniture.Bed)).assertIsFocused()
+        assertThat(actions.map { (it as DecorateAction.OnMove).placed.item }.distinct())
             .containsExactly(Furniture.Bed)
     }
 
@@ -377,12 +379,12 @@ internal class ArrangeableCabinTest {
         input.inputMode = InputMode.Touch
         frames()
 
-        composeRule.onNodeWithTag(ArrangeableCabinTags.pieceOf(Furniture.Cushion))
+        composeRule.onNodeWithTag(ArrangedItemsTags.pieceOf(Furniture.Cushion))
             .assertIsNotFocused()
     }
 
     private fun focus(item: Furniture) {
-        composeRule.onNodeWithTag(ArrangeableCabinTags.pieceOf(item)).requestFocus()
+        composeRule.onNodeWithTag(ArrangedItemsTags.pieceOf(item)).requestFocus()
         frames()
     }
 
@@ -395,12 +397,12 @@ internal class ArrangeableCabinTest {
         config.getOrNull(SemanticsActions.CustomActions)!!.single { it.label == label }.action()
 
     private fun nodeOf(item: Furniture) =
-        composeRule.onNodeWithTag(ArrangeableCabinTags.pieceOf(item)).fetchSemanticsNode()
+        composeRule.onNodeWithTag(ArrangedItemsTags.pieceOf(item)).fetchSemanticsNode()
 
     private fun boundsOf(item: Furniture): Rect = nodeOf(item).boundsInRoot
 
     private fun touch(block: TouchInjectionScope.() -> Unit) {
-        composeRule.onNodeWithTag(ArrangeableCabinTags.SCENE).performTouchInput(block)
+        composeRule.onNodeWithTag(ArrangedItemsTags.SCENE).performTouchInput(block)
         frames()
     }
 
@@ -425,8 +427,13 @@ internal class ArrangeableCabinTest {
                         cabin = cabin,
                         picked = picked,
                         conditions = SceneConditions(SceneLight.Day),
-                        stage = KongiStage.Little,
-                        mood = KongiMood.Calm,
+                        kongi = rememberKongiAtHomeState(
+                            stage = KongiStage.Little,
+                            mood = KongiMood.Calm,
+                            feedings = 0,
+                            act = null,
+                            isStill = false,
+                        ),
                         onAction = { actions += it },
                     )
                 }

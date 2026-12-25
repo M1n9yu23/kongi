@@ -24,17 +24,23 @@ import kotlin.math.roundToInt
  * How a scene [rowCount] art pixels high, [floorRows] of them floor, fits a screen [widthPx] device
  * pixels wide.
  *
- * One art pixel covers [cellPx] device pixels, the whole number that brings the scene's
- * [Yard.COLUMNS] columns closest to the width. What is left over is shared between the two sides: a
- * wider screen shows more columns, and a narrower one cuts the outermost ones.
+ * One art pixel covers [cellPx] device pixels, the whole number that brings the columns [across] the
+ * scene closest to the width. What is left over is shared between the two sides: a wider screen shows
+ * more columns, and a narrower one cuts the outermost ones.
  */
-internal data class SceneFrame(val widthPx: Int, val rowCount: Int, val floorRows: Int) {
+internal data class SceneFrame(
+    val widthPx: Int,
+    val rowCount: Int,
+    val floorRows: Int,
+    private val across: IntRange = 0 until Yard.COLUMNS,
+) {
 
-    val cellPx: Int = (widthPx.toFloat() / Yard.COLUMNS).roundToInt().coerceAtLeast(1)
+    val cellPx: Int = (widthPx.toFloat() / across.count()).roundToInt().coerceAtLeast(1)
 
     val heightPx: Int = rowCount * cellPx
 
-    private val leftPx: Int = (widthPx - Yard.COLUMNS * cellPx).floorDiv(2)
+    private val leftPx: Int =
+        (widthPx - across.count() * cellPx).floorDiv(2) - across.first * cellPx
 
     /** The columns that are at least partly on the screen. */
     val columns: IntRange =

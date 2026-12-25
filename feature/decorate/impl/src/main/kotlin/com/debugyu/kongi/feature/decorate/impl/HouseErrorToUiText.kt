@@ -21,7 +21,7 @@ import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.core.presentation.toUiText
 import com.debugyu.kongi.domain.house.error.HouseError
 
-/** The message for a purchase or a change to the room that failed. */
+/** The message for a purchase or a change to the house that failed. */
 internal fun HouseError.toUiText(): UiText = when (this) {
     HouseError.NOT_ENOUGH_LEAVES -> UiText.StringResource(R.string.decorate_not_enough_leaves)
     HouseError.DISK_FULL -> DataError.Local.DISK_FULL.toUiText()

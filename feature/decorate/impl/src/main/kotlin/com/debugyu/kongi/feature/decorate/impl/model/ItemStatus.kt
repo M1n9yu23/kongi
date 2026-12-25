@@ -16,9 +16,10 @@
 
 package com.debugyu.kongi.feature.decorate.impl.model
 
-/** Whether a piece of furniture is in the room, put away, or not the user's yet. */
-internal enum class FurnitureStatus {
-    Placed,
-    PutAway,
+/** Whether something for the house is in use, only the user's, or not theirs yet. */
+internal enum class ItemStatus {
+    /** Out in the room or the yard, or the one chosen of its kind. */
+    InUse,
+    Owned,
     ForLeaves,
 }

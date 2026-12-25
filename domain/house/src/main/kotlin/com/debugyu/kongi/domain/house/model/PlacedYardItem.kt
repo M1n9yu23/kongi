@@ -16,19 +16,12 @@
 
 package com.debugyu.kongi.domain.house.model
 
-/**
- * An [item] at its place in the yard, measured in art pixels so that the place means the same on
- * every screen.
- *
- * @property column the item's leftmost column. Columns `0 until Yard.COLUMNS` are visible on every
- *   screen; a wider one shows a little more on either side.
- * @property depth the row the item stands on, counted down from the back edge of the yard. An item
- *   with a greater depth is closer and covers the ones behind it.
- * @property flipped whether the item is mirrored left to right.
- */
+/** A thing at its place in the yard. */
 data class PlacedYardItem(
-    val item: YardItem,
-    val column: Int,
-    val depth: Int,
-    val flipped: Boolean = false,
-)
+    override val item: YardItem,
+    override val column: Int,
+    override val row: Int,
+    override val flipped: Boolean = false,
+) : PlacedItem {
+    override fun at(column: Int, row: Int): PlacedYardItem = copy(column = column, row = row)
+}

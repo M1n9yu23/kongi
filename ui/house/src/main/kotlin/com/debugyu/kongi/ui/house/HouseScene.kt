@@ -118,7 +118,7 @@ private fun DrawScope.drawHighlight(highlight: SceneHighlight, frame: SceneFrame
 }
 
 /** Draws the part of [image], a picture of [whole], that [area] covers in its place. */
-private fun DrawScope.drawPart(
+internal fun DrawScope.drawPart(
     image: ImageBitmap,
     whole: SceneArea,
     frame: SceneFrame,

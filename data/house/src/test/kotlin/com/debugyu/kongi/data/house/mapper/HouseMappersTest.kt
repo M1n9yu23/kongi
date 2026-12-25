@@ -93,7 +93,7 @@ internal class HouseMappersTest {
             backdrop = YardBackdrop.SnowyVillage,
             fence = YardFence.None,
             ground = YardGround.Snow,
-            items = listOf(PlacedYardItem(YardItem.Swing, column = 3, depth = 30, flipped = true)),
+            items = listOf(PlacedYardItem(YardItem.Swing, column = 3, row = 30, flipped = true)),
         )
 
         assertThat(yard.toEntity().toYard()).isEqualTo(yard)

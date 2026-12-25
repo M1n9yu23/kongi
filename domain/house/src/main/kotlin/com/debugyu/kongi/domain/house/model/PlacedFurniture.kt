@@ -16,20 +16,12 @@
 
 package com.debugyu.kongi.domain.house.model
 
-/**
- * An [item] at its place in the cabin, measured in art pixels so that the place means the same on
- * every screen.
- *
- * @property column the item's leftmost column. Columns `0 until Cabin.COLUMNS` are visible on
- *   every screen; a wider one shows a little more on either side.
- * @property row the item's lowest row, counted down from where the floor meets the wall and
- *   negative up on the wall. Of two items standing on the floor, the one with the greater row is
- *   closer and covers the other.
- * @property flipped whether the item is mirrored left to right.
- */
+/** A piece of furniture at its place in the cabin. */
 data class PlacedFurniture(
-    val item: Furniture,
-    val column: Int,
-    val row: Int,
-    val flipped: Boolean = false,
-)
+    override val item: Furniture,
+    override val column: Int,
+    override val row: Int,
+    override val flipped: Boolean = false,
+) : PlacedItem {
+    override fun at(column: Int, row: Int): PlacedFurniture = copy(column = column, row = row)
+}

@@ -58,8 +58,8 @@ internal class YardPainterTest {
 
     @Test
     fun drawYard_itemsOutOfOrder_paintsTheCloserOneOnTop() {
-        val back = PlacedYardItem(YardItem.Deck, column = 50, depth = 20)
-        val front = PlacedYardItem(YardItem.Campfire, column = 60, depth = 26)
+        val back = PlacedYardItem(YardItem.Deck, column = 50, row = 20)
+        val front = PlacedYardItem(YardItem.Campfire, column = 60, row = 26)
 
         val inOrder = paint(Yard.Default.copy(items = listOf(back, front)))
         val outOfOrder = paint(Yard.Default.copy(items = listOf(front, back)))
@@ -69,7 +69,7 @@ internal class YardPainterTest {
 
     @Test
     fun drawYard_itemPastTheEdge_isCutInsteadOfFailing() {
-        val lost = PlacedYardItem(YardItem.Pond, column = 150, depth = 60)
+        val lost = PlacedYardItem(YardItem.Pond, column = 150, row = 60)
 
         val canvas = paint(Yard.Default.copy(items = listOf(lost)))
 
@@ -78,7 +78,7 @@ internal class YardPainterTest {
 
     @Test
     fun drawYard_flippedItem_mirrorsItInTheSameBox() {
-        val jars = PlacedYardItem(YardItem.Jars, column = 60, depth = 20)
+        val jars = PlacedYardItem(YardItem.Jars, column = 60, row = 20)
 
         val plain = paint(Yard.Default.copy(items = listOf(jars)))
         val flipped = paint(Yard.Default.copy(items = listOf(jars.copy(flipped = true))))
@@ -141,7 +141,7 @@ internal class YardPainterTest {
 
     @Test
     fun toPixels_lanternAtNight_lightsOnlyItsSurroundings() {
-        val lantern = PlacedYardItem(YardItem.StoneLantern, column = 20, depth = 20)
+        val lantern = PlacedYardItem(YardItem.StoneLantern, column = 20, row = 20)
         val canvas = paint(
             Yard.Default.copy(items = listOf(lantern)),
             SceneConditions(SceneLight.Night),
@@ -159,7 +159,7 @@ internal class YardPainterTest {
     @ParameterizedTest
     @EnumSource(SceneLight::class, names = ["Night"], mode = EnumSource.Mode.EXCLUDE)
     fun toPixels_lanternBeforeNight_lightsNothing(light: SceneLight) {
-        val lantern = PlacedYardItem(YardItem.StoneLantern, column = 20, depth = 20)
+        val lantern = PlacedYardItem(YardItem.StoneLantern, column = 20, row = 20)
         val canvas = paint(Yard.Default.copy(items = listOf(lantern)), SceneConditions(light))
         val materials = SceneMaterials.of(light)
 
@@ -173,9 +173,9 @@ internal class YardPainterTest {
     /** The deck hides what stands between its front and Kongi, so that must not come back on top. */
     @Test
     fun drawInFrontOf_onTheDeck_paintsOnlyWhatStandsCloserThanTheDeck() {
-        val deck = PlacedYardItem(YardItem.Deck, column = 54, depth = 22)
-        val hidden = PlacedYardItem(YardItem.Jars, column = 60, depth = 20)
-        val closer = PlacedYardItem(YardItem.StoneLantern, column = 70, depth = 23)
+        val deck = PlacedYardItem(YardItem.Deck, column = 54, row = 22)
+        val hidden = PlacedYardItem(YardItem.Jars, column = 60, row = 20)
+        val closer = PlacedYardItem(YardItem.StoneLantern, column = 70, row = 23)
         val yard = Yard.Default.copy(items = listOf(closer, deck, hidden))
 
         val cover = cover(yard, yard.floorSpot)
@@ -186,8 +186,8 @@ internal class YardPainterTest {
 
     @Test
     fun drawInFrontOf_withoutADeck_paintsWhatStandsCloserThanKongi() {
-        val back = PlacedYardItem(YardItem.Jars, column = 60, depth = 13)
-        val closer = PlacedYardItem(YardItem.Campfire, column = 70, depth = 14)
+        val back = PlacedYardItem(YardItem.Jars, column = 60, row = 13)
+        val closer = PlacedYardItem(YardItem.Campfire, column = 70, row = 14)
         val yard = Yard.Default.copy(items = listOf(back, closer))
 
         val cover = cover(yard, yard.floorSpot)
@@ -200,7 +200,7 @@ internal class YardPainterTest {
     /** Snow lies one row higher than the item it covers. */
     @Test
     fun drawInFrontOf_snowing_holdsEveryPixelTheCloserItemsChange() {
-        val deck = PlacedYardItem(YardItem.Deck, column = 54, depth = 5)
+        val deck = PlacedYardItem(YardItem.Deck, column = 54, row = 5)
         val snowing = SceneConditions(SceneLight.Cloudy, setOf(HouseEffect.Snow))
         val yard = Yard.Default.copy(items = EveryItem.filter { it.item != YardItem.Deck } + deck)
         val bare = paint(yard.copy(items = listOf(deck)), snowing)
@@ -240,7 +240,7 @@ internal class YardPainterTest {
         /** Behind everything. */
         val FarthestSpot = SceneSpot(column = 0, depth = 0, piecesBehind = 0)
         val EveryItem = YardItem.entries.mapIndexed { index, item ->
-            PlacedYardItem(item, column = 4 + index % 3 * 50, depth = 14 + index * 4)
+            PlacedYardItem(item, column = 4 + index % 3 * 50, row = 14 + index * 4)
         }
     }
 }

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.feature.today.impl.model
+package com.debugyu.kongi.domain.house.model
 
-/** A part of Kongi's house the home screen shows, in the order the user swipes through them. */
-internal enum class HousePlace { Cabin, Yard }
+/** The two places a [House] has, in the order the screens show them side by side. */
+enum class HousePlace { Cabin, Yard }

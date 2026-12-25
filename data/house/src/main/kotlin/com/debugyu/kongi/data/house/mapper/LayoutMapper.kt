@@ -70,7 +70,7 @@ internal fun Yard.toEntity(): YardEntity = YardEntity(
     backdrop = backdrop.name,
     fence = fence.name,
     ground = ground.name,
-    items = items.map { PlacedItemDto(it.item.name, it.column, it.depth, it.flipped) }.toJson(),
+    items = items.map { PlacedItemDto(it.item.name, it.column, it.row, it.flipped) }.toJson(),
 )
 
 /** Reads the stored effects, treating what this version does not know as [toCabin] does. */

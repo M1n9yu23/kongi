@@ -34,7 +34,7 @@ import com.debugyu.kongi.domain.house.model.YardItem
 @Immutable
 data class SceneSpot(val column: Int, val depth: Int, internal val piecesBehind: Int) {
 
-    /** About as much of the scene as Kongi takes up here. */
+    /** About as much of the scene as a grown Kongi takes up here. */
     val area: SceneArea
         get() = SceneArea(
             columns = column - SpotTokens.KONGI_SIZE / 2..column + SpotTokens.KONGI_SIZE / 2,
@@ -88,14 +88,14 @@ val Cabin.bedSpot: SceneSpot?
 /** The middle of the deck, wherever it stands, or of the ground in a yard without one. */
 val Yard.floorSpot: SceneSpot
     get() {
-        val deck = items.find { it.item == YardItem.Deck }
+        val deck = this[YardItem.Deck]
         val place = deck ?: SpotTokens.Deck
-        val depth = place.depth - SpotTokens.DECK_BOARDS
+        val depth = place.row - SpotTokens.DECK_BOARDS
         return SceneSpot(
             column = place.column + YardItemArt.Deck.width / 2,
             depth = depth,
             piecesBehind = if (deck == null) {
-                items.count { it.depth <= depth }
+                items.count { it.row <= depth }
             } else {
                 backToFront().indexOf(deck) + 1
             },
@@ -105,14 +105,15 @@ val Yard.floorSpot: SceneSpot
 internal val Cabin.bed: PlacedFurniture? get() = this[Furniture.Bed]
 
 private object SpotTokens {
-    const val KONGI_SIZE = 20
+    /** At its largest. */
+    const val KONGI_SIZE = 25
 
     /** Rows of Kongi below its face. */
     const val KONGI_CHIN = 7
 
     /** The rug and the deck everyone starts with, for where they were in a house without them. */
     val Rug = PlacedFurniture(Furniture.Rug, column = 49, row = 31)
-    val Deck = PlacedYardItem(YardItem.Deck, column = 54, depth = 22)
+    val Deck = PlacedYardItem(YardItem.Deck, column = 54, row = 22)
 
     /** Rows between the front of a thing and whoever sits on it. */
     const val RUG_EDGE = 5

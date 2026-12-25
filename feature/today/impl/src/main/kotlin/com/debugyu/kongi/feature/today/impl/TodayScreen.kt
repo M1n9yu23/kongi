@@ -77,12 +77,12 @@ import com.debugyu.kongi.core.presentation.DeviceConfiguration
 import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.core.presentation.currentDeviceConfiguration
 import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.today.impl.component.TodayHabitRow
 import com.debugyu.kongi.feature.today.impl.component.TodayHouse
 import com.debugyu.kongi.feature.today.impl.component.TodaySummary
-import com.debugyu.kongi.feature.today.impl.model.HousePlace
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
 import java.time.LocalDate
@@ -99,7 +99,7 @@ import java.time.format.DateTimeFormatter
 internal fun TodayRoot(
     onAddHabit: () -> Unit,
     onOpenHabitList: () -> Unit,
-    onDecorate: () -> Unit,
+    onDecorate: (HousePlace) -> Unit,
     onOpenKongiRoom: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
@@ -139,7 +139,7 @@ internal fun TodayRoot(
                 when (action) {
                     TodayAction.OnAddHabitClick -> onAddHabit()
                     TodayAction.OnHabitListClick -> onOpenHabitList()
-                    TodayAction.OnDecorateClick -> onDecorate()
+                    is TodayAction.OnDecorateClick -> onDecorate(action.place)
                     TodayAction.OnKongiClick -> onOpenKongiRoom()
                     TodayAction.OnSettingsClick -> onOpenSettings()
                     else -> viewModel.onAction(action)
@@ -321,7 +321,7 @@ private fun House(
         feedings = state.feedings,
         act = state.act,
         onKongiClick = { onAction(TodayAction.OnKongiClick) },
-        onDecorateClick = { onAction(TodayAction.OnDecorateClick) },
+        onDecorateClick = { onAction(TodayAction.OnDecorateClick(it)) },
         pagerState = pagerState,
         modifier = modifier,
         buttonTopGap = buttonTopGap,

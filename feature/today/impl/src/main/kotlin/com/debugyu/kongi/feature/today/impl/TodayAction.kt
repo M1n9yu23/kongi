@@ -16,6 +16,8 @@
 
 package com.debugyu.kongi.feature.today.impl
 
+import com.debugyu.kongi.domain.house.model.HousePlace
+
 internal sealed interface TodayAction {
 
     /** Checks off a habit that is not filled yet: one more completion today. */
@@ -32,8 +34,11 @@ internal sealed interface TodayAction {
     /** Opens the list of every habit; handled by the Root as navigation. */
     data object OnHabitListClick : TodayAction
 
-    /** Opens the screen that arranges Kongi's house; handled by the Root as navigation. */
-    data object OnDecorateClick : TodayAction
+    /**
+     * Opens the screen that arranges Kongi's house, on the [place] that is shown; handled by the Root
+     * as navigation.
+     */
+    data class OnDecorateClick(val place: HousePlace) : TodayAction
 
     /** Opens Kongi's room; handled by the Root as navigation. */
     data object OnKongiClick : TodayAction

@@ -165,7 +165,7 @@ internal class TodayViewModel @Inject constructor(
 
             TodayAction.OnAddHabitClick,
             TodayAction.OnHabitListClick,
-            TodayAction.OnDecorateClick,
+            is TodayAction.OnDecorateClick,
             TodayAction.OnKongiClick,
             TodayAction.OnSettingsClick,
             -> Unit

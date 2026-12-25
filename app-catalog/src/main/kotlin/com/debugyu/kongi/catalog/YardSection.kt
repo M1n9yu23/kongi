@@ -133,14 +133,14 @@ internal fun YardSection(modifier: Modifier = Modifier) {
 
 private object SceneTokens {
     val EveryItem = listOf(
-        PlacedYardItem(YardItem.PersimmonTree, column = 0, depth = 4),
-        PlacedYardItem(YardItem.StoneLantern, column = 40, depth = 6),
-        PlacedYardItem(YardItem.Swing, column = 112, depth = 12),
-        PlacedYardItem(YardItem.Deck, column = 54, depth = 22),
-        PlacedYardItem(YardItem.Jars, column = 4, depth = 20),
-        PlacedYardItem(YardItem.Campfire, column = 128, depth = 28),
-        PlacedYardItem(YardItem.VegetablePatch, column = 4, depth = 42),
-        PlacedYardItem(YardItem.FlowerBed, column = 48, depth = 46),
-        PlacedYardItem(YardItem.Pond, column = 94, depth = 46, flipped = true),
+        PlacedYardItem(YardItem.PersimmonTree, column = 0, row = 4),
+        PlacedYardItem(YardItem.StoneLantern, column = 40, row = 6),
+        PlacedYardItem(YardItem.Swing, column = 112, row = 12),
+        PlacedYardItem(YardItem.Deck, column = 54, row = 22),
+        PlacedYardItem(YardItem.Jars, column = 4, row = 20),
+        PlacedYardItem(YardItem.Campfire, column = 128, row = 28),
+        PlacedYardItem(YardItem.VegetablePatch, column = 4, row = 42),
+        PlacedYardItem(YardItem.FlowerBed, column = 48, row = 46),
+        PlacedYardItem(YardItem.Pond, column = 94, row = 46, flipped = true),
     )
 }

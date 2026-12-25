@@ -18,33 +18,49 @@ package com.debugyu.kongi.feature.decorate.impl
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
-import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
-import com.debugyu.kongi.feature.decorate.impl.component.ArrangeableCabinTags
+import com.debugyu.kongi.domain.house.model.HousePlace
+import com.debugyu.kongi.domain.house.model.YardItem
+import com.debugyu.kongi.feature.decorate.impl.component.ArrangeableHouseTags
+import com.debugyu.kongi.feature.decorate.impl.component.ArrangedItemsTags
 import com.debugyu.kongi.feature.decorate.impl.component.DecorateHeaderTags
-import com.debugyu.kongi.feature.decorate.impl.component.FurnitureTileTags
-import com.debugyu.kongi.feature.decorate.impl.model.FurnitureStatus
-import com.debugyu.kongi.feature.decorate.impl.model.FurnitureUi
+import com.debugyu.kongi.feature.decorate.impl.component.ItemListTags
+import com.debugyu.kongi.feature.decorate.impl.component.ItemTileTags
+import com.debugyu.kongi.feature.decorate.impl.component.SectionTabsTags
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
+import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
+import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
+import com.debugyu.kongi.feature.decorate.impl.model.items
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Whether everything on the screen can be reached, whatever the size of the window. */
 @RunWith(RobolectricTestRunner::class)
@@ -53,12 +69,13 @@ internal class DecorateScreenTest {
     @get:Rule val composeRule = createComposeRule()
 
     private val actions = mutableListOf<DecorateAction>()
+    private var state by mutableStateOf(stateOf(DecorateSection.Furniture))
 
     @Test
     fun list_scrolledOnAPhone_keepsTheButtonsAbove() {
         setScreen()
 
-        scrollTo(FurnitureTileTags.tileOf(LAST))
+        scrollTo(ItemTileTags.tileOf(LAST))
 
         composeRule.onNodeWithTag(DecorateHeaderTags.BTN_DONE).assertIsDisplayed()
     }
@@ -75,6 +92,90 @@ internal class DecorateScreenTest {
     @Config(qualifiers = "+w411dp-h260dp")
     fun list_lowestWindow_reachesEveryPieceAndTheButtons() = reachEverythingInALowWindow()
 
+    @Test
+    fun places_tapped_reportTheOneToShow() {
+        setScreen()
+
+        composeRule.onNodeWithTag(ArrangeableHouseTags.tabOf(HousePlace.Cabin)).assertIsSelected()
+        composeRule.onNodeWithTag(ArrangeableHouseTags.tabOf(HousePlace.Yard)).performClick()
+
+        assertThat(actions).containsExactly(DecorateAction.OnPlaceClick(HousePlace.Yard))
+    }
+
+    @Test
+    fun place_changes_slidesToTheOtherSceneAndItsSections() {
+        setScreen()
+
+        state = stateOf(DecorateSection.YardItems)
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+        frames()
+
+        composeRule.onNodeWithTag(ArrangedItemsTags.pieceOf(YardItem.Pond)).assertIsDisplayed()
+        composeRule.onNodeWithTag(ArrangedItemsTags.pieceOf(Furniture.Bed)).assertDoesNotExist()
+        composeRule.onNodeWithTag(SectionTabsTags.tabOf(DecorateSection.Backdrop))
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(SectionTabsTags.tabOf(DecorateSection.View)).assertDoesNotExist()
+    }
+
+    /** Text only has its real width with native graphics. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun sections_tapped_reportTheOneToShow() {
+        setScreen()
+
+        val view = composeRule.onNodeWithTag(SectionTabsTags.tabOf(DecorateSection.View))
+        view.assertIsNotSelected().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        view.performClick()
+
+        assertThat(actions).containsExactly(
+            DecorateAction.OnSectionClick(DecorateSection.View),
+        )
+    }
+
+    /** The tabs reach up behind the header, whose buttons come first. */
+    @Test
+    @Config(qualifiers = "+w320dp-h700dp")
+    fun undo_tappedAtItsLowerEdge_isNotATab() {
+        state = stateOf(DecorateSection.FenceAndGround).copy(canUndo = true)
+        setScreen()
+
+        composeRule.onNodeWithTag(DecorateHeaderTags.BTN_UNDO)
+            .performTouchInput { click(bottomCenter - Offset(0f, 2f)) }
+
+        assertThat(actions).containsExactly(DecorateAction.OnUndoClick)
+    }
+
+    @Test
+    @Config(qualifiers = "+w320dp-h700dp", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun section_selectedOutOfSight_scrollsIntoView() {
+        setScreen()
+
+        state = stateOf(DecorateSection.FenceAndGround)
+        composeRule.mainClock.advanceTimeBy(TRANSITION_MILLIS)
+        frames()
+
+        composeRule.onNodeWithTag(SectionTabsTags.tabOf(DecorateSection.FenceAndGround))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun choices_everySection_canAllBeReachedAndTapped() {
+        listOf(DecorateSection.View, DecorateSection.Backdrop, DecorateSection.FenceAndGround)
+            .forEach { section ->
+                actions.clear()
+                state = stateOf(section)
+                if (section == DecorateSection.View) setScreen() else frames()
+
+                section.items.forEach { item ->
+                    scrollTo(ItemTileTags.tileOf(item))
+                    composeRule.onNodeWithTag(ItemTileTags.tileOf(item)).performClick()
+                }
+
+                assertThat(actions, section.name)
+                    .containsExactly(*section.items.map(DecorateAction::OnItemClick).toTypedArray())
+            }
+    }
+
     /** The window of an open screen gets low when the user splits the screen. */
     @Test
     fun window_getsLowWhileOpen_keepsTheButtonsInSight() {
@@ -86,31 +187,33 @@ internal class DecorateScreenTest {
         frames()
 
         composeRule.onNodeWithTag(DecorateHeaderTags.BTN_DONE).assertIsDisplayed()
-        composeRule.onNodeWithTag(FurnitureTileTags.tileOf(LAST)).assertDoesNotExist()
+        composeRule.onNodeWithTag(ItemTileTags.tileOf(LAST)).assertDoesNotExist()
     }
 
     private fun reachEverythingInALowWindow() {
         setScreen()
 
-        scrollTo(FurnitureTileTags.tileOf(LAST))
+        scrollTo(ItemTileTags.tileOf(LAST))
         composeRule.onNodeWithTag(DecorateHeaderTags.BTN_DONE).assertDoesNotExist()
-        composeRule.onNodeWithTag(FurnitureTileTags.tileOf(LAST)).performClick()
-        composeRule.onNodeWithTag(ArrangeableCabinTags.SCENE).assertIsDisplayed()
+        composeRule.onNodeWithTag(ItemTileTags.tileOf(LAST)).performClick()
+        composeRule.onNodeWithTag(ArrangedItemsTags.SCENE).assertIsDisplayed()
         scrollTo(DecorateHeaderTags.BTN_DONE)
         composeRule.onNodeWithTag(DecorateHeaderTags.BTN_DONE).performClick()
 
         assertThat(actions).containsExactly(
-            DecorateAction.OnFurnitureClick(LAST),
+            DecorateAction.OnItemClick(LAST),
             DecorateAction.OnDoneClick,
         )
     }
 
     /** Not `performScrollToNode`, which waits for the clock this test holds. */
     private fun scrollTo(tag: String) {
-        val list = composeRule.onNodeWithTag(DecorateScreenTags.LIST)
+        val list = composeRule.onNodeWithTag(ItemListTags.LIST)
         val items = list.fetchSemanticsNode().config[SemanticsProperties.CollectionInfo].rowCount
         for (index in 0 until items) {
-            list.performSemanticsAction(SemanticsActions.ScrollToIndex) { it(index) }
+            list.performSemanticsAction(SemanticsActions.ScrollToIndex) { scrollTo ->
+                scrollTo(index)
+            }
             frames()
             val found = composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes()
             if (found.isNotEmpty()) break
@@ -128,19 +231,22 @@ internal class DecorateScreenTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             AppTheme {
-                Box(modifier()) { DecorateScreen(state = STATE, onAction = { actions += it }) }
+                Box(modifier()) { DecorateScreen(state = state, onAction = { actions += it }) }
             }
         }
         frames()
     }
 
     private companion object {
-        val STATE = DecorateState(
-            cabin = Cabin.Default,
-            furniture = Furniture.entries.map { FurnitureUi(it, FurnitureStatus.PutAway) },
+        fun stateOf(section: DecorateSection) = DecorateState(
+            section = section,
+            items = section.items.map { HouseItemUi(it, ItemStatus.Owned) },
             isLoading = false,
         )
-        val LAST = Furniture.entries.last()
+
+        /** Longer than the scenes take to slide. */
+        const val TRANSITION_MILLIS = 1_000L
+        val LAST = DecorateSection.Furniture.items.last()
         val WHOLE_SCREEN = 914.dp
         val SPLIT_SCREEN = 453.dp
     }

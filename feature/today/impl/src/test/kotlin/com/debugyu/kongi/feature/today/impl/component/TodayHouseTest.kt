@@ -37,6 +37,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isLessThan
@@ -45,10 +46,10 @@ import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.House
+import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
-import com.debugyu.kongi.feature.today.impl.model.HousePlace
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.pet.KongiAct
@@ -91,16 +92,16 @@ internal class TodayHouseTest {
     }
 
     @Test
-    fun decorate_tap_isHeardFromEitherPlace() {
-        var opened = 0
-        setHouse(onDecorateClick = { opened++ })
+    fun decorate_tap_saysWhichPlaceIsShown() {
+        val opened = mutableListOf<HousePlace>()
+        setHouse(onDecorateClick = { opened += it })
 
         composeRule.onNodeWithTag(TodayHouseTags.BTN_DECORATE).performClick()
         composeRule.runOnIdle { runBlocking { pagerState.scrollToPage(HousePlace.Yard.ordinal) } }
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.onNodeWithTag(TodayHouseTags.BTN_DECORATE).performClick()
 
-        assertThat(opened).isEqualTo(2)
+        assertThat(opened).containsExactly(HousePlace.Cabin, HousePlace.Yard)
     }
 
     @Test
@@ -270,7 +271,10 @@ internal class TodayHouseTest {
     private fun Cabin.without(item: Furniture) =
         copy(furniture = furniture.filter { it.item != item })
 
-    private fun setHouse(onKongiClick: () -> Unit = {}, onDecorateClick: () -> Unit = {}) {
+    private fun setHouse(
+        onKongiClick: () -> Unit = {},
+        onDecorateClick: (HousePlace) -> Unit = {},
+    ) {
         // The scene and Kongi's idle loop never end; a frozen clock lets the test settle.
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
