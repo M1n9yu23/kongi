@@ -57,4 +57,11 @@
     <string name="pet_act_listen">음악을 듣고 있어요</string>
     <!-- What the pet is doing after the user checked off a habit of brushing their teeth: it brushes its own. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
     <string name="pet_act_brush_teeth">이를 닦고 있어요</string>
+
+    <!-- Beside a picture of a bamboo leaf: how many leaves the user has earned and not spent yet. [CHAR LIMIT=6] -->
+    <string name="pet_leaves"><xliff:g id="count" example="128">%1$d</xliff:g></string>
+    <!-- What a screen reader says for pet_leaves and the leaf beside it. [CHAR LIMIT=NONE] -->
+    <plurals name="pet_leaves_description">
+        <item quantity="other">가진 대나무 잎 <xliff:g id="count" example="128">%1$d</xliff:g>장</item>
+    </plurals>
 </resources>

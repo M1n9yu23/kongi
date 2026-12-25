@@ -24,7 +24,9 @@ dependencies {
     api(libs.androidx.compose.material3)
     // PixelShapes hands out SteppedCornerShape.
     api(projects.core.pixelart)
-    // The confirm dialog sets its window's status bar icon colour.
+    // Dialogs, and screens with a picture under the status bar, set the colour of its icons.
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.core.ktx)
     // ScreenLoading marks how long a screen stands empty in system traces.
     implementation(libs.androidx.tracing)

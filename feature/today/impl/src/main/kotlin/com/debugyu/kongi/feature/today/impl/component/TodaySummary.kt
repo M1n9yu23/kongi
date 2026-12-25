@@ -30,10 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -43,7 +40,7 @@ import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.feature.today.impl.R
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
-import com.debugyu.kongi.ui.pet.BambooLeaf
+import com.debugyu.kongi.ui.pet.LeafCount
 
 /**
  * What today comes to: the [date] with the buttons for every habit and the settings beside it, then
@@ -109,7 +106,15 @@ internal fun TodaySummary(
                     )
                 }
             }
-            LeafCount(leaves)
+            LeafCount(
+                leaves = leaves,
+                style = AppTheme.typography.titleMedium.copy(
+                    color = AppTheme.colorScheme.onBackground,
+                ),
+                artPixelSize = SummaryTokens.LeafArtPixelSize,
+                onDark = AppTheme.colorScheme.background.luminance() < HALF_LUMINANCE,
+                modifier = Modifier.testTag(TodaySummaryTags.TEXT_LEAVES),
+            )
         }
         if (progress != null) {
             PixelProgressBar(
@@ -117,29 +122,6 @@ internal fun TodaySummary(
                 modifier = Modifier.padding(horizontal = margin),
             )
         }
-    }
-}
-
-/** A leaf and how many of them the user has left, read out as one phrase. */
-@Composable
-private fun LeafCount(leaves: Int) {
-    val description = pluralStringResource(R.plurals.today_leaves_description, leaves, leaves)
-    Row(
-        modifier = Modifier
-            .testTag(TodaySummaryTags.TEXT_LEAVES)
-            .clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(SummaryTokens.LeafGap),
-    ) {
-        BambooLeaf(
-            artPixelSize = SummaryTokens.LeafArtPixelSize,
-            onDark = AppTheme.colorScheme.background.luminance() < HALF_LUMINANCE,
-        )
-        Text(
-            text = stringResource(R.string.today_leaves, leaves),
-            color = AppTheme.colorScheme.onBackground,
-            style = AppTheme.typography.titleMedium,
-        )
     }
 }
 
@@ -156,7 +138,6 @@ private object SummaryTokens {
     val TopGap = 6.5.dp
     val ButtonRowHeight = 35.dp
     val EndGap = 2.dp
-    val LeafGap = 6.dp
 
     /** Seven device pixels on a phone of the usual density, the size of the scene's own pixels. */
     val LeafArtPixelSize = 2.7.dp

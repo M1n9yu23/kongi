@@ -35,8 +35,6 @@ dependencies {
     implementation(projects.ui.pet)
     // ReportDrawn: tells the system when the first screen is complete, for startup timing.
     implementation(libs.androidx.activity.compose)
-    // WindowCompat: the scene behind the status bar decides the colour of its icons.
-    implementation(libs.androidx.core.ktx)
     implementation(libs.timber)
 
     testImplementation(projects.core.testing)

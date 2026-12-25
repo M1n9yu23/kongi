@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.feature.today.impl.component
+package com.debugyu.kongi.core.designsystem.component
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
@@ -25,12 +25,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 
 /**
- * Draws the status bar's icons dark or light, as [dark] says, while the screen that calls this is
- * in front. As soon as another screen starts to come in, they go back to what the theme's own
- * background needs.
+ * For a screen with a picture under the status bar. Draws the bar's icons dark or light, as [dark]
+ * says, while the screen that calls this is in front. As soon as another screen starts to come in,
+ * they go back to what the theme's own background needs.
  */
 @Composable
-internal fun StatusBarIcons(dark: Boolean) {
+fun StatusBarIcons(dark: Boolean) {
     val view = LocalView.current
     val window = LocalActivity.current?.window ?: return
     val darkOnTheme = AppTheme.colorScheme.background.luminance() > HALF_LUMINANCE

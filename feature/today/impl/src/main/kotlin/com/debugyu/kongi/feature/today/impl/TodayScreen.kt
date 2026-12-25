@@ -70,6 +70,7 @@ import com.debugyu.kongi.core.designsystem.component.PixelEmptyState
 import com.debugyu.kongi.core.designsystem.component.PixelSnackbarHost
 import com.debugyu.kongi.core.designsystem.component.PrimaryActionButton
 import com.debugyu.kongi.core.designsystem.component.ScreenLoading
+import com.debugyu.kongi.core.designsystem.component.StatusBarIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.presentation.DeviceConfiguration
 import com.debugyu.kongi.core.presentation.UiText
@@ -77,7 +78,6 @@ import com.debugyu.kongi.core.presentation.currentDeviceConfiguration
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
-import com.debugyu.kongi.feature.today.impl.component.StatusBarIcons
 import com.debugyu.kongi.feature.today.impl.component.TodayHabitRow
 import com.debugyu.kongi.feature.today.impl.component.TodayHouse
 import com.debugyu.kongi.feature.today.impl.component.TodaySummary

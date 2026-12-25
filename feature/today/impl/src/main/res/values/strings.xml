@@ -38,13 +38,6 @@
     <!-- Tab over the picture of the pet's house on the today screen that shows the yard outside it. [CHAR LIMIT=8] -->
     <string name="today_place_yard">Yard</string>
 
-    <!-- On the today screen, beside a picture of a bamboo leaf: how many leaves the user has earned and not spent yet. [CHAR LIMIT=6] -->
-    <string name="today_leaves"><xliff:g id="count" example="128">%1$d</xliff:g></string>
-    <!-- What a screen reader says for today_leaves and the leaf beside it. [CHAR LIMIT=NONE] -->
-    <plurals name="today_leaves_description">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> bamboo leaf to spend</item>
-        <item quantity="other"><xliff:g id="count" example="128">%1$d</xliff:g> bamboo leaves to spend</item>
-    </plurals>
 
     <!-- Heading on the today screen when no habit is due today. [CHAR LIMIT=40] -->
     <string name="today_empty_title">No habits for today</string>
