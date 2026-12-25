@@ -84,6 +84,7 @@ dependencies {
     implementation(projects.feature.kongiRoom.api)
     implementation(projects.feature.licenses.api)
     implementation(projects.feature.onboarding.api)
+    implementation(projects.feature.postcard.api)
     implementation(projects.feature.settings.api)
     implementation(projects.feature.today.api)
     // Each screen's impl contributes its EntryInstaller to the set AppNavigation shows.
@@ -96,6 +97,7 @@ dependencies {
     implementation(projects.feature.kongiRoom.impl)
     implementation(projects.feature.licenses.impl)
     implementation(projects.feature.onboarding.impl)
+    implementation(projects.feature.postcard.impl)
     implementation(projects.feature.settings.impl)
     implementation(projects.feature.today.impl)
     // Kongi's pictures are drawn at startup, before a screen asks for them.

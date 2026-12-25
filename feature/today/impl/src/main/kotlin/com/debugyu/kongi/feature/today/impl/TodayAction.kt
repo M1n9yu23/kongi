@@ -40,6 +40,9 @@ internal sealed interface TodayAction {
      */
     data class OnDecorateClick(val place: HousePlace) : TodayAction
 
+    /** Opens the postcards that have not been read; handled by the Root as navigation. */
+    data object OnPostcardsClick : TodayAction
+
     /** Opens Kongi's room; handled by the Root as navigation. */
     data object OnKongiClick : TodayAction
 

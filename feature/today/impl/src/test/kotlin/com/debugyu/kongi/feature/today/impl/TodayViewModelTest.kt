@@ -53,6 +53,10 @@ import com.debugyu.kongi.domain.pet.repository.FakePetRepository
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
+import com.debugyu.kongi.domain.postcard.model.Postcard
+import com.debugyu.kongi.domain.postcard.model.PostcardPlace
+import com.debugyu.kongi.domain.postcard.repository.FakePostcardRepository
+import com.debugyu.kongi.domain.postcard.usecase.ObservePostcardsUseCase
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
 import com.debugyu.kongi.ui.house.SceneConditions
@@ -84,6 +88,7 @@ internal class TodayViewModelTest {
     private val habits = FakeHabitRepository(initialHabits = listOf(WATER, STRETCH, READING))
     private val pets = FakePetRepository(initialPet = Pet(name = "바오", adoptedOn = CREATED))
     private val houses = FakeHouseRepository()
+    private val postcards = FakePostcardRepository()
 
     @BeforeEach
     fun setUp() {
@@ -105,6 +110,7 @@ internal class TodayViewModelTest {
             observePet = ObservePetUseCase(pets),
             observeHouse = ObserveHouseUseCase(houses),
             observeLeafBalance = ObserveLeafBalanceUseCase(habits, houses),
+            observePostcards = ObservePostcardsUseCase(postcards),
             checkInHabit = CheckInHabitUseCase(habits, clock),
             undoCheckIn = UndoCheckInUseCase(habits, clock),
         )
@@ -122,6 +128,23 @@ internal class TodayViewModelTest {
 
     private fun at(dateTime: LocalDateTime, zone: ZoneId = seoul) =
         dateTime.atZone(zone).toInstant()
+
+    @Test
+    fun postcards_arriveAndAreRead_countsOnlyTheUnreadOnes() = runTest {
+        val viewModel = viewModel()
+        assertThat(viewModel.state.value.unreadPostcards).isEqualTo(0)
+
+        val lastWeek = SATURDAY.minusDays(Postcard.DAYS)
+        listOf(lastWeek, lastWeek.minusDays(Postcard.DAYS)).forEach { firstDay ->
+            postcards.addPostcard(
+                Postcard(firstDay, PostcardPlace.Lakeside, KongiStage.Little, emptyList()),
+            )
+        }
+        assertThat(viewModel.state.value.unreadPostcards).isEqualTo(2)
+
+        postcards.markRead(setOf(lastWeek))
+        assertThat(viewModel.state.value.unreadPostcards).isEqualTo(1)
+    }
 
     @Test
     fun state_loaded_showsHabitsDueTodayInOrder() = runTest {

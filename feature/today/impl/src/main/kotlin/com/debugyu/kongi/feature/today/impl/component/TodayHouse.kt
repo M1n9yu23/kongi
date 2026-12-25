@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -81,7 +82,9 @@ import com.debugyu.kongi.ui.pet.R as PetR
  * deck. The rest of the time it sits there, or on the sofa if the room has one, and at night it
  * sleeps in its bed. Tapping it calls [onKongiClick]; screen readers hear its [name] with what it
  * does or how it feels. The button in the top corner, below the status bar, calls [onDecorateClick]
- * with the place that is shown; [buttonTopGap] sets it off from the top of a picture that is not under the status bar itself.
+ * with the place that is shown. While there are [unreadPostcards], a highlighted button with their
+ * number is beside it and calls [onPostcardsClick]. [buttonTopGap] sets both off from the top of a
+ * picture that is not under the status bar itself.
  */
 @Composable
 internal fun TodayHouse(
@@ -94,6 +97,8 @@ internal fun TodayHouse(
     act: KongiAct?,
     onKongiClick: () -> Unit,
     onDecorateClick: (HousePlace) -> Unit,
+    unreadPostcards: Int,
+    onPostcardsClick: () -> Unit,
     pagerState: PagerState,
     modifier: Modifier = Modifier,
     buttonTopGap: Dp = 0.dp,
@@ -144,18 +149,39 @@ internal fun TodayHouse(
                 }
             }
         }
-        PixelPictureButton(
-            icon = AppIcons.Decorate,
-            text = stringResource(R.string.today_decorate),
-            onClick = { onDecorateClick(HousePlace.entries[pagerState.currentPage]) },
+        Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End),
                 )
-                .padding(top = buttonTopGap, end = AppTheme.spacing.screenMargin)
-                .testTag(TodayHouseTags.BTN_DECORATE),
-        )
+                .padding(top = buttonTopGap, end = AppTheme.spacing.screenMargin),
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.itemGap),
+        ) {
+            if (unreadPostcards > 0) {
+                val description =
+                    pluralStringResource(
+                        R.plurals.today_postcards_description,
+                        unreadPostcards,
+                        unreadPostcards,
+                    )
+                PixelPictureButton(
+                    icon = AppIcons.Postcard,
+                    text = stringResource(R.string.today_postcards, unreadPostcards),
+                    onClick = onPostcardsClick,
+                    modifier = Modifier
+                        .testTag(TodayHouseTags.BTN_POSTCARDS)
+                        .semantics { contentDescription = description },
+                    highlighted = true,
+                )
+            }
+            PixelPictureButton(
+                icon = AppIcons.Decorate,
+                text = stringResource(R.string.today_decorate),
+                onClick = { onDecorateClick(HousePlace.entries[pagerState.currentPage]) },
+                modifier = Modifier.testTag(TodayHouseTags.BTN_DECORATE),
+            )
+        }
         PlaceTabs(
             pagerState = pagerState,
             modifier = Modifier
@@ -237,6 +263,7 @@ private val HousePlace.tag: String
 internal object TodayHouseTags {
     const val BTN_KONGI = "btn_today_kongi"
     const val BTN_DECORATE = "btn_today_decorate"
+    const val BTN_POSTCARDS = "btn_today_postcards"
     const val BTN_CABIN = "btn_today_place_cabin"
     const val BTN_YARD = "btn_today_place_yard"
 }

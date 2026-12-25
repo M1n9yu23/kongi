@@ -35,7 +35,8 @@ import java.time.LocalDate
  * it, seen in [conditions]. [kongiName] is null if no name is stored, and the screen then uses the
  * default name. [feedings] goes up by one for each successful check-in, which makes Kongi catch a
  * bamboo leaf and then do [act], the latest habit's, unless it is null. [leaves] are the bamboo
- * leaves left to spend. [progress] is null while no habit is due.
+ * leaves left to spend. [unreadPostcards] is how many postcards from Kongi wait to be read.
+ * [progress] is null while no habit is due.
  */
 @Immutable
 internal data class TodayState(
@@ -48,6 +49,7 @@ internal data class TodayState(
     val feedings: Int = 0,
     val act: KongiAct? = null,
     val leaves: Int = 0,
+    val unreadPostcards: Int = 0,
     val habits: List<TodayHabitUi> = emptyList(),
     val progress: TodayProgressUi? = null,
     val isLoading: Boolean = true,

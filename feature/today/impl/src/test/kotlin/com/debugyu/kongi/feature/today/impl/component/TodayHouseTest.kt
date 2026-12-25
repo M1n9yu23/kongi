@@ -105,6 +105,25 @@ internal class TodayHouseTest {
     }
 
     @Test
+    fun postcards_waiting_buttonSaysHowManyAndOpensThem() {
+        var opened = 0
+        setHouse(unreadPostcards = 3, onPostcardsClick = { opened++ })
+
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_POSTCARDS)
+            .assertContentDescriptionEquals("Read 3 new postcards")
+            .performClick()
+
+        assertThat(opened).isEqualTo(1)
+    }
+
+    @Test
+    fun postcards_noneWaiting_noButton() {
+        setHouse()
+
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_POSTCARDS).assertDoesNotExist()
+    }
+
+    @Test
     fun yardTab_tap_movesToTheYard() {
         setHouse()
         composeRule.onNodeWithTag(TodayHouseTags.BTN_CABIN).assertIsSelected()
@@ -274,6 +293,8 @@ internal class TodayHouseTest {
     private fun setHouse(
         onKongiClick: () -> Unit = {},
         onDecorateClick: (HousePlace) -> Unit = {},
+        unreadPostcards: Int = 0,
+        onPostcardsClick: () -> Unit = {},
     ) {
         // The scene and Kongi's idle loop never end; a frozen clock lets the test settle.
         composeRule.mainClock.autoAdvance = false
@@ -290,6 +311,8 @@ internal class TodayHouseTest {
                     act = act,
                     onKongiClick = onKongiClick,
                     onDecorateClick = onDecorateClick,
+                    unreadPostcards = unreadPostcards,
+                    onPostcardsClick = onPostcardsClick,
                     pagerState = pagerState,
                 )
             }

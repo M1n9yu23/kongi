@@ -27,10 +27,13 @@ dependencies {
     // The button over the picture arranges the house, and tapping Kongi opens its room.
     implementation(projects.feature.decorate.api)
     implementation(projects.feature.kongiRoom.api)
+    // The other button over the picture, while there are postcards to read.
+    implementation(projects.feature.postcard.api)
     implementation(projects.feature.settings.api)
     implementation(projects.domain.habit)
     implementation(projects.domain.house)
     implementation(projects.domain.pet)
+    implementation(projects.domain.postcard)
     implementation(projects.ui.habit)
     implementation(projects.ui.house)
     implementation(projects.ui.pet)
@@ -42,4 +45,5 @@ dependencies {
     testImplementation(projects.domain.habit.testing)
     testImplementation(projects.domain.house.testing)
     testImplementation(projects.domain.pet.testing)
+    testImplementation(projects.domain.postcard.testing)
 }

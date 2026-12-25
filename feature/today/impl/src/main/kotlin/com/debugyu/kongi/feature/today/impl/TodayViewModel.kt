@@ -36,6 +36,7 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
+import com.debugyu.kongi.domain.postcard.usecase.ObservePostcardsUseCase
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
 import com.debugyu.kongi.feature.today.impl.model.toKongiAct
@@ -76,6 +77,7 @@ internal class TodayViewModel @Inject constructor(
     observePet: ObservePetUseCase,
     observeHouse: ObserveHouseUseCase,
     observeLeafBalance: ObserveLeafBalanceUseCase,
+    observePostcards: ObservePostcardsUseCase,
     private val checkInHabit: CheckInHabitUseCase,
     private val undoCheckIn: UndoCheckInUseCase,
 ) : ViewModel() {
@@ -125,6 +127,11 @@ internal class TodayViewModel @Inject constructor(
             loadFailed(e)
             emit(null)
         },
+        // Without them the button stays away. Nothing else on the screen depends on them.
+        observePostcards().map { list -> list.count { !it.isRead } }.catch { e ->
+            Timber.e(e, "새로 온 엽서가 있는지 확인하지 못했어요")
+            emit(0)
+        },
         ::Home,
     )
 
@@ -144,6 +151,7 @@ internal class TodayViewModel @Inject constructor(
             feedings = feeding.count,
             act = feeding.act,
             leaves = home.leaves,
+            unreadPostcards = home.unreadPostcards,
             habits = day.habits.map { it.toUi() },
             progress = progressOf(day.habits),
             isLoading = false,
@@ -166,6 +174,7 @@ internal class TodayViewModel @Inject constructor(
             TodayAction.OnAddHabitClick,
             TodayAction.OnHabitListClick,
             is TodayAction.OnDecorateClick,
+            TodayAction.OnPostcardsClick,
             TodayAction.OnKongiClick,
             TodayAction.OnSettingsClick,
             -> Unit
@@ -212,6 +221,7 @@ internal class TodayViewModel @Inject constructor(
         val leaves: Int,
         val stage: KongiStage,
         val kongiName: String?,
+        val unreadPostcards: Int,
     )
 
     private companion object {

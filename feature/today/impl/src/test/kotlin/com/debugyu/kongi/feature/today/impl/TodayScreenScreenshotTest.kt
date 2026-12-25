@@ -67,6 +67,14 @@ class TodayScreenScreenshotTest {
     fun habits_largeFont_wrapsBesideTheLeaves() = capture(SOME_DONE)
 
     @Test
+    fun postcards_waiting_haveAButtonOverTheHouse() = capture(SOME_DONE.copy(unreadPostcards = 3))
+
+    @Test
+    @Config(qualifiers = "+en", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun postcards_englishLargeFont_buttonsStayInTheWindow() =
+        capture(ENGLISH.copy(unreadPostcards = 12))
+
+    @Test
     fun allDone_kongiSparkles() = capture(
         SOME_DONE.copy(
             mood = KongiMood.Sparkling,

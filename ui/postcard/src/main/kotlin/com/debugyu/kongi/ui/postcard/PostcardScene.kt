@@ -53,9 +53,9 @@ internal class PostcardScene(
 
     companion object {
         /** Art pixels in each row of a picture. */
-        const val WIDTH = 84
+        const val WIDTH = PostcardPictureDefaults.WIDTH
 
         /** Rows of a picture. */
-        const val HEIGHT = 112
+        const val HEIGHT = PostcardPictureDefaults.HEIGHT
     }
 }
