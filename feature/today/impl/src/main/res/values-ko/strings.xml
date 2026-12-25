@@ -36,6 +36,8 @@
     <!-- Tab over the picture of the pet's house on the today screen that shows the yard outside it. [CHAR LIMIT=8] -->
     <string name="today_place_yard">마당</string>
 
+    <!-- Button over the picture of the pet's house on the today screen, under a picture of an armchair. Opens the screen where the user furnishes and arranges the house. [CHAR LIMIT=10] -->
+    <string name="today_decorate">꾸미기</string>
 
     <!-- Heading on the today screen when no habit is due today. [CHAR LIMIT=40] -->
     <string name="today_empty_title">오늘은 지킬 습관이 없어요</string>

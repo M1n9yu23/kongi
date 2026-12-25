@@ -38,6 +38,8 @@
     <!-- Tab over the picture of the pet's house on the today screen that shows the yard outside it. [CHAR LIMIT=8] -->
     <string name="today_place_yard">Yard</string>
 
+    <!-- Button over the picture of the pet's house on the today screen, under a picture of an armchair. Opens the screen where the user furnishes and arranges the house. [CHAR LIMIT=10] -->
+    <string name="today_decorate">Decorate</string>
 
     <!-- Heading on the today screen when no habit is due today. [CHAR LIMIT=40] -->
     <string name="today_empty_title">No habits for today</string>

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Name of the screen where the user furnishes and arranges the room of the pet's house. [CHAR LIMIT=12] -->
+    <string name="decorate_title">Decorate</string>
+    <!-- On the decorate screen, over the list of furniture for the pet's room. [CHAR LIMIT=14] -->
+    <string name="decorate_furniture">Furniture</string>
+    <!-- What a screen reader says for the arrow button on the decorate screen that takes back the last change to the room. [CHAR LIMIT=NONE] -->
+    <string name="decorate_undo">Undo</string>
+    <!-- Button on the decorate screen that closes it. Everything is saved already. [CHAR LIMIT=12] -->
+    <string name="decorate_done">Done</string>
+    <!-- On the decorate screen, in a small box beside a piece of furniture: mirrors it left to right. [CHAR LIMIT=10] -->
+    <string name="decorate_flip">Flip</string>
+    <!-- On the decorate screen, in a small box beside a piece of furniture: takes it out of the room. The user keeps it and can put it back. [CHAR LIMIT=10] -->
+    <string name="decorate_put_away">Put away</string>
+    <!-- Under a piece of furniture in the list of the decorate screen, beside a check mark: it is in the room. [CHAR LIMIT=16] -->
+    <string name="decorate_status_placed">In the room</string>
+    <!-- Under a piece of furniture in the list of the decorate screen: the user has it but it is not in the room. [CHAR LIMIT=16] -->
+    <string name="decorate_status_put_away">Yours</string>
+    <!-- Message on the decorate screen when a piece of furniture costs more bamboo leaves than the user has. [CHAR LIMIT=NONE] -->
+    <string name="decorate_not_enough_leaves">You don\'t have enough leaves for this yet.</string>
+    <!-- Title of a dialog that asks whether to pay for a piece of furniture. %1$s is its name (for example "Two-seat sofa"). [CHAR LIMIT=40] -->
+    <string name="decorate_offer_title"><xliff:g id="name" example="Two-seat sofa">%1$s</xliff:g> for your room?</string>
+    <!-- Button in the decorate_offer_title dialog that closes it without paying. [CHAR LIMIT=16] -->
+    <string name="decorate_offer_dismiss">Cancel</string>
+    <!-- Heading on the decorate screen when the room could not be read from storage. [CHAR LIMIT=40] -->
+    <string name="decorate_unavailable_title">Couldn\'t open the room</string>
+    <!-- Text under decorate_unavailable_title. [CHAR LIMIT=NONE] -->
+    <string name="decorate_unavailable_message">Nothing in it has changed. Please open the app again.</string>
+    <!-- Button under decorate_unavailable_message that goes back to the previous screen. [CHAR LIMIT=24] -->
+    <string name="decorate_unavailable_action">Go back</string>
+    <!-- Read by screen readers for a piece of furniture in the room: where it is. %1$d is how far from the left and %2$d how far from the top of the wall, or from the back of the floor, both in percent. [CHAR LIMIT=NONE] -->
+    <string name="decorate_place"><xliff:g id="x" example="40">%1$d</xliff:g>%% from the left, <xliff:g id="y" example="70">%2$d</xliff:g>%% from the back</string>
+    <!-- Read by screen readers for something that hangs in the room: where it is. %1$d is how far from the left and %2$d how far from the top, both in percent. [CHAR LIMIT=NONE] -->
+    <string name="decorate_place_on_wall"><xliff:g id="x" example="40">%1$d</xliff:g>%% from the left, <xliff:g id="y" example="70">%2$d</xliff:g>%% from the top</string>
+    <!-- Read by screen readers for the piece of furniture the user has picked to arrange. %1$s says where it is. [CHAR LIMIT=NONE] -->
+    <string name="decorate_picked">Picked, <xliff:g id="place" example="40% from the left, 70% from the back">%1$s</xliff:g></string>
+    <!-- What tapping a piece of furniture does, read by screen readers: picks it, so that it can be moved, flipped or put away. [CHAR LIMIT=24] -->
+    <string name="decorate_action_pick">Pick</string>
+    <!-- What tapping the piece of furniture that is already picked does, read by screen readers. [CHAR LIMIT=24] -->
+    <string name="decorate_action_let_go">Let go</string>
+    <!-- What tapping a piece of furniture the user has but has put away does, read by screen readers. [CHAR LIMIT=24] -->
+    <string name="decorate_action_put">Put in the room</string>
+    <!-- Pays for a piece of furniture with bamboo leaves and puts it in the room. The button of the decorate_offer_title dialog, and read by screen readers for tapping a piece in the list. [CHAR LIMIT=24] -->
+    <string name="decorate_action_bring_home">Bring home</string>
+    <!-- Read by screen readers as something to do with a piece of furniture: moves it one step. [CHAR LIMIT=24] -->
+    <string name="decorate_action_left">Move left</string>
+    <!-- Read by screen readers as something to do with a piece of furniture: moves it one step. [CHAR LIMIT=24] -->
+    <string name="decorate_action_right">Move right</string>
+    <!-- Read by screen readers as something to do with something that hangs on the wall: moves it one step. [CHAR LIMIT=24] -->
+    <string name="decorate_action_up">Move up</string>
+    <!-- Read by screen readers as something to do with something that hangs on the wall: moves it one step. [CHAR LIMIT=24] -->
+    <string name="decorate_action_down">Move down</string>
+    <!-- Read by screen readers as something to do with a piece of furniture on the floor: moves it one step away, towards the wall. [CHAR LIMIT=24] -->
+    <string name="decorate_action_back">Move back</string>
+    <!-- Read by screen readers as something to do with a piece of furniture on the floor: moves it one step closer. [CHAR LIMIT=24] -->
+    <string name="decorate_action_front">Move forward</string>
+    <!-- Message on the decorate screen after tapping a piece of furniture that costs more bamboo leaves than the user has. %1$d is how many more it takes. [CHAR LIMIT=NONE] -->
+    <plurals name="decorate_leaves_missing">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> more leaf to go. Every habit you keep earns one.</item>
+        <item quantity="other"><xliff:g id="count" example="25">%1$d</xliff:g> more leaves to go. Every habit you keep earns one.</item>
+    </plurals>
+    <!-- What a screen reader says for the price under a piece of furniture on the decorate screen. [CHAR LIMIT=NONE] -->
+    <plurals name="decorate_price">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> bamboo leaf</item>
+        <item quantity="other"><xliff:g id="count" example="40">%1$d</xliff:g> bamboo leaves</item>
+    </plurals>
+    <!-- Text of the decorate_offer_title dialog. The pet grows with the leaves earned, so spending them does not make it smaller. [CHAR LIMIT=NONE] -->
+    <plurals name="decorate_offer_message">
+        <item quantity="one">It takes <xliff:g id="count" example="1">%1$d</xliff:g> bamboo leaf, which you can\'t get back. Your panda stays as big as it is.</item>
+        <item quantity="other">It takes <xliff:g id="count" example="40">%1$d</xliff:g> bamboo leaves, which you can\'t get back. Your panda stays as big as it is.</item>
+    </plurals>
+    <!-- A piece of furniture for the pet's room. A bed with a blue blanket. [CHAR LIMIT=20] -->
+    <string name="decorate_bed">Bed</string>
+    <!-- A piece of furniture for the pet's room. [CHAR LIMIT=20] -->
+    <string name="decorate_bookshelf">Bookshelf</string>
+    <!-- A piece of furniture for the pet's room. An iron stove with a fire in it. [CHAR LIMIT=20] -->
+    <string name="decorate_stove">Iron stove</string>
+    <!-- A piece of furniture for the pet's room. [CHAR LIMIT=20] -->
+    <string name="decorate_potted_bamboo">Potted bamboo</string>
+    <!-- A piece of furniture for the pet's room. A low table with a teapot on it. [CHAR LIMIT=20] -->
+    <string name="decorate_tea_table">Tea table</string>
+    <!-- A piece of furniture for the pet's room. [CHAR LIMIT=20] -->
+    <string name="decorate_rug">Rug</string>
+    <!-- A piece of furniture for the pet's room. A round lantern of Korean paper that hangs from the ceiling. [CHAR LIMIT=20] -->
+    <string name="decorate_paper_lantern">Paper lantern</string>
+    <!-- A piece of furniture for the pet's room. A framed picture of a sailing boat. [CHAR LIMIT=20] -->
+    <string name="decorate_sea_picture">Sea picture</string>
+    <!-- A piece of furniture for the pet's room. A framed picture of a bamboo leaf. [CHAR LIMIT=20] -->
+    <string name="decorate_leaf_picture">Leaf picture</string>
+    <!-- A piece of furniture for the pet's room. [CHAR LIMIT=20] -->
+    <string name="decorate_sofa">Two-seat sofa</string>
+    <!-- A piece of furniture for the pet's room. [CHAR LIMIT=20] -->
+    <string name="decorate_desk">Desk</string>
+    <!-- A piece of furniture for the pet's room. [CHAR LIMIT=20] -->
+    <string name="decorate_clock">Wall clock</string>
+    <!-- A piece of furniture for the pet's room. A thick cushion to sit on, on the floor. [CHAR LIMIT=20] -->
+    <string name="decorate_cushion">Floor cushion</string>
+    <!-- A piece of furniture for the pet's room. [CHAR LIMIT=20] -->
+    <string name="decorate_floor_lamp">Floor lamp</string>
+</resources>

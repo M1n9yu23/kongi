@@ -86,6 +86,19 @@ internal class TodayHouseTest {
     }
 
     @Test
+    fun decorate_tap_isHeardFromEitherPlace() {
+        var opened = 0
+        setHouse(onDecorateClick = { opened++ })
+
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_DECORATE).performClick()
+        composeRule.runOnIdle { runBlocking { pagerState.scrollToPage(HousePlace.Yard.ordinal) } }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_DECORATE).performClick()
+
+        assertThat(opened).isEqualTo(2)
+    }
+
+    @Test
     fun yardTab_tap_movesToTheYard() {
         setHouse()
         composeRule.onNodeWithTag(TodayHouseTags.BTN_CABIN).assertIsSelected()
@@ -182,7 +195,7 @@ internal class TodayHouseTest {
     private fun Cabin.without(item: Furniture) =
         copy(furniture = furniture.filter { it.item != item })
 
-    private fun setHouse(onKongiClick: () -> Unit = {}) {
+    private fun setHouse(onKongiClick: () -> Unit = {}, onDecorateClick: () -> Unit = {}) {
         // The scene and Kongi's idle loop never end; a frozen clock lets the test settle.
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
@@ -197,6 +210,7 @@ internal class TodayHouseTest {
                     feedings = feedings,
                     act = act,
                     onKongiClick = onKongiClick,
+                    onDecorateClick = onDecorateClick,
                     pagerState = pagerState,
                 )
             }

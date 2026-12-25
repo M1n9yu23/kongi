@@ -21,10 +21,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.selection.selectableGroup
@@ -37,9 +42,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.debugyu.kongi.core.designsystem.component.PixelPictureButton
 import com.debugyu.kongi.core.designsystem.component.PixelTab
 import com.debugyu.kongi.core.designsystem.component.PressableSurface
+import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.pet.model.KongiMood
@@ -71,7 +79,8 @@ import com.debugyu.kongi.ui.pet.R as PetR
  * Kongi catches a bamboo leaf each time [feedings] goes up and then does [act] on the rug or the
  * deck. The rest of the time it sits there, or on the sofa if the room has one, and at night it
  * sleeps in its bed. Tapping it calls [onKongiClick]; screen readers hear its [name] with what it
- * does or how it feels.
+ * does or how it feels. The button in the top corner, below the status bar, calls [onDecorateClick];
+ * [buttonTopGap] sets it off from the top of a picture that is not under the status bar itself.
  */
 @Composable
 internal fun TodayHouse(
@@ -83,8 +92,10 @@ internal fun TodayHouse(
     feedings: Int,
     act: KongiAct?,
     onKongiClick: () -> Unit,
+    onDecorateClick: () -> Unit,
     pagerState: PagerState,
     modifier: Modifier = Modifier,
+    buttonTopGap: Dp = 0.dp,
 ) {
     val isPowerSaving by rememberPowerSaving()
     val kongi = rememberKongiAtHomeState(stage, mood, feedings, act, isStill = isPowerSaving)
@@ -118,6 +129,18 @@ internal fun TodayHouse(
                 }
             }
         }
+        PixelPictureButton(
+            icon = AppIcons.Decorate,
+            text = stringResource(R.string.today_decorate),
+            onClick = onDecorateClick,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End),
+                )
+                .padding(top = buttonTopGap, end = AppTheme.spacing.screenMargin)
+                .testTag(TodayHouseTags.BTN_DECORATE),
+        )
         PlaceTabs(
             pagerState = pagerState,
             modifier = Modifier
@@ -190,6 +213,7 @@ private val HousePlace.tag: String
 /** Tags tests and the benchmarks find the house's controls by. */
 internal object TodayHouseTags {
     const val BTN_KONGI = "btn_today_kongi"
+    const val BTN_DECORATE = "btn_today_decorate"
     const val BTN_CABIN = "btn_today_place_cabin"
     const val BTN_YARD = "btn_today_place_yard"
 }

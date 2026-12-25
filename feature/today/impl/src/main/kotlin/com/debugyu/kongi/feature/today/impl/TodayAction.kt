@@ -32,6 +32,9 @@ internal sealed interface TodayAction {
     /** Opens the list of every habit; handled by the Root as navigation. */
     data object OnHabitListClick : TodayAction
 
+    /** Opens the screen that arranges Kongi's house; handled by the Root as navigation. */
+    data object OnDecorateClick : TodayAction
+
     /** Opens Kongi's room; handled by the Root as navigation. */
     data object OnKongiClick : TodayAction
 

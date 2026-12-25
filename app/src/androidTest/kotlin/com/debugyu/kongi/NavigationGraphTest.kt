@@ -24,6 +24,7 @@ import assertk.assertThat
 import assertk.assertions.isSuccess
 import com.debugyu.kongi.core.navigation.EntryInstaller
 import com.debugyu.kongi.core.navigation.Navigator
+import com.debugyu.kongi.feature.decorate.api.DecorateRoute
 import com.debugyu.kongi.feature.habitdetail.api.HabitDetailRoute
 import com.debugyu.kongi.feature.habitedit.api.HabitEditRoute
 import com.debugyu.kongi.feature.habitlist.api.HabitListRoute
@@ -78,6 +79,7 @@ class NavigationGraphTest {
         val ROUTES: List<NavKey> = listOf(
             OnboardingRoute,
             TodayRoute,
+            DecorateRoute,
             HabitEditRoute(),
             HabitEditRoute(habitId = 1),
             HabitListRoute,

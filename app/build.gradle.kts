@@ -76,6 +76,7 @@ dependencies {
     implementation(projects.data.settings)
     implementation(projects.data.watchSync)
     // OnboardingRoute or TodayRoute is the first screen on a fresh start.
+    implementation(projects.feature.decorate.api)
     implementation(projects.feature.habitDetail.api)
     implementation(projects.feature.habitEdit.api)
     implementation(projects.feature.habitList.api)
@@ -85,6 +86,7 @@ dependencies {
     implementation(projects.feature.settings.api)
     implementation(projects.feature.today.api)
     // Each screen's impl contributes its EntryInstaller to the set AppNavigation shows.
+    implementation(projects.feature.decorate.impl)
     implementation(projects.feature.habitDetail.impl)
     implementation(projects.feature.habitEdit.impl)
     implementation(projects.feature.habitList.impl)

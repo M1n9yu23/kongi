@@ -1,0 +1,563 @@
+/*
+ * Copyright 2026 MinGyu
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.debugyu.kongi.feature.decorate.impl
+
+import androidx.lifecycle.viewModelScope
+import assertk.assertThat
+import assertk.assertions.containsExactlyInAnyOrder
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
+import com.debugyu.kongi.core.domain.DataError
+import com.debugyu.kongi.core.domain.EmptyOutcome
+import com.debugyu.kongi.core.domain.FakeAppClock
+import com.debugyu.kongi.core.domain.FakeClockTicks
+import com.debugyu.kongi.core.domain.Outcome
+import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.core.presentation.toUiText
+import com.debugyu.kongi.domain.habit.model.CheckIn
+import com.debugyu.kongi.domain.habit.model.Habit
+import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.habit.model.Schedule
+import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
+import com.debugyu.kongi.domain.habit.repository.HabitRepository
+import com.debugyu.kongi.domain.house.error.HouseError
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.House
+import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.repository.FakeHouseRepository
+import com.debugyu.kongi.domain.house.repository.HouseRepository
+import com.debugyu.kongi.domain.house.usecase.BringHomeItemUseCase
+import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
+import com.debugyu.kongi.domain.house.usecase.ObserveLeafBalanceUseCase
+import com.debugyu.kongi.domain.house.usecase.ObserveOwnedItemsUseCase
+import com.debugyu.kongi.domain.house.usecase.SaveCabinUseCase
+import com.debugyu.kongi.domain.pet.repository.FakePetRepository
+import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
+import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
+import com.debugyu.kongi.feature.decorate.impl.model.FurnitureStatus
+import com.debugyu.kongi.ui.house.SceneLight
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class DecorateViewModelTest {
+
+    private val seoul = ZoneId.of("Asia/Seoul")
+    private val clock =
+        FakeAppClock(instant = MONDAY.atTime(12, 0).atZone(seoul).toInstant(), zone = seoul)
+    private val ticks = FakeClockTicks()
+    private val habits = FakeHabitRepository(initialHabits = listOf(WATER))
+    private val pets = FakePetRepository()
+    private val houses = FakeHouseRepository()
+
+    @BeforeEach
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        earnLeaves(45)
+    }
+
+    @AfterEach
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun earnLeaves(count: Int) {
+        habits.checkIns.value = List(count) { day ->
+            CheckIn(WATER.id, MONDAY.minusDays(day.toLong()), count = 1, target = 1)
+        }
+    }
+
+    private fun TestScope.viewModel(
+        repository: HouseRepository = houses,
+        habits: HabitRepository = this@DecorateViewModelTest.habits,
+    ): DecorateViewModel {
+        val viewModel = DecorateViewModel(
+            clock = clock,
+            clockTicks = ticks,
+            observeHouse = ObserveHouseUseCase(repository),
+            observeOwnedItems = ObserveOwnedItemsUseCase(repository),
+            observeLeafBalance = ObserveLeafBalanceUseCase(habits, repository),
+            observeKongiGrowth = ObserveKongiGrowthUseCase(habits, pets),
+            observeKongiMood = ObserveKongiMoodUseCase(habits),
+            bringHome = BringHomeItemUseCase(habits, repository),
+            saveCabin = SaveCabinUseCase(repository),
+            appScope = TestScope(UnconfinedTestDispatcher(testScheduler)),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.state.collect {}
+        }
+        return viewModel
+    }
+
+    private val DecorateViewModel.now get() = state.value
+
+    private fun DecorateState.statusOf(item: Furniture) = furniture.single {
+        it.item == item
+    }.status
+
+    private val savedCabin get() = houses.house.value.cabin
+
+    @Test
+    fun state_loaded_showsTheRoomAndAllFurniture() = runTest {
+        val state = viewModel().now
+
+        assertThat(state.isLoading).isFalse()
+        assertThat(state.cabin).isEqualTo(Cabin.Default)
+        assertThat(state.leaves).isEqualTo(45)
+        assertThat(state.canUndo).isFalse()
+        assertThat(state.furniture.map { it.item })
+            .containsExactlyInAnyOrder(*Furniture.entries.toTypedArray())
+        assertThat(
+            state.furniture.filter {
+                it.status == FurnitureStatus.ForLeaves
+            }.map { it.item },
+        )
+            .containsExactlyInAnyOrder(Furniture.Sofa, Furniture.Desk, Furniture.FloorLamp)
+        assertThat(state.statusOf(Furniture.Bed)).isEqualTo(FurnitureStatus.Placed)
+    }
+
+    @Test
+    fun hour_reachesTheEvening_changesTheLight() = runTest {
+        val viewModel = viewModel()
+        assertThat(viewModel.now.conditions.light).isEqualTo(SceneLight.Day)
+
+        clock.instant = MONDAY.atTime(21, 0).atZone(seoul).toInstant()
+        ticks.tick()
+
+        assertThat(viewModel.now.conditions.light).isEqualTo(SceneLight.Night)
+    }
+
+    /** Saving over a room that could not be read would lose it. */
+    @Test
+    fun house_cannotBeRead_offersNothingToChange() = runTest {
+        val broken = object : HouseRepository by houses {
+            override fun observeHouse(): Flow<House> = flow { throw IOException() }
+        }
+        val viewModel = viewModel(broken)
+
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Rug))
+
+        assertThat(viewModel.now.isUnavailable).isTrue()
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+    }
+
+    @Test
+    fun move_pieceOfTheRoom_isSavedAndPicked() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnMove(CUSHION_MOVED))
+
+        assertThat(viewModel.now.cabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED)
+        assertThat(viewModel.now.picked).isEqualTo(Furniture.Cushion)
+        assertThat(savedCabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED)
+    }
+
+    @Test
+    fun move_pieceThatIsNotInTheRoom_changesNothing() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(
+            DecorateAction.OnMove(PlacedFurniture(Furniture.Sofa, column = 3, row = 30)),
+        )
+
+        assertThat(viewModel.now.cabin).isEqualTo(Cabin.Default)
+        assertThat(viewModel.now.canUndo).isFalse()
+        assertThat(viewModel.now.picked).isNull()
+    }
+
+    /** Tapping the floor right under a picked piece asks for the place it has. */
+    @Test
+    fun move_toWhereItIs_isNoChange() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnMove(Cabin.Default[Furniture.Bed]!!))
+
+        assertThat(viewModel.now.canUndo).isFalse()
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+        assertThat(viewModel.now.picked).isEqualTo(Furniture.Bed)
+    }
+
+    @Test
+    fun flip_piece_isSaved() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnFlip(Furniture.Bed))
+
+        assertThat(savedCabin[Furniture.Bed]!!.flipped).isTrue()
+    }
+
+    @Test
+    fun putAway_piece_leavesTheRoomButStaysTheUsers() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnPick(Furniture.Rug))
+
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Rug))
+
+        assertThat(savedCabin[Furniture.Rug]).isNull()
+        assertThat(viewModel.now.statusOf(Furniture.Rug)).isEqualTo(FurnitureStatus.PutAway)
+        assertThat(viewModel.now.picked).isNull()
+    }
+
+    @Test
+    fun click_pieceThatWasPutAway_putsItBackAndPicksIt() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Rug))
+
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Rug))
+
+        assertThat(savedCabin[Furniture.Rug]).isEqualTo(Cabin.Default[Furniture.Rug])
+        assertThat(viewModel.now.picked).isEqualTo(Furniture.Rug)
+    }
+
+    @Test
+    fun click_pieceInTheRoom_picksItAndChangesNothing() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Clock))
+
+        assertThat(viewModel.now.picked).isEqualTo(Furniture.Clock)
+        assertThat(viewModel.now.canUndo).isFalse()
+    }
+
+    @Test
+    fun undo_severalChanges_takesThemBackOneByOneAndSaves() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnMove(CUSHION_MOVED))
+        viewModel.onAction(DecorateAction.OnFlip(Furniture.Cushion))
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Cushion))
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(savedCabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED.copy(flipped = true))
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(savedCabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED)
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        viewModel.onAction(DecorateAction.OnUndoClick)
+
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+        assertThat(viewModel.now.canUndo).isFalse()
+    }
+
+    @Test
+    fun offer_accepted_spendsLeavesAndPutsThePieceInTheRoom() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        assertThat(viewModel.now.offer).isEqualTo(Furniture.Sofa)
+        assertThat(houses.purchases.value).isEmpty()
+
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        val state = viewModel.now
+        assertThat(state.offer).isNull()
+        assertThat(state.leaves).isEqualTo(5)
+        assertThat(state.purchases).isEqualTo(1)
+        assertThat(state.picked).isEqualTo(Furniture.Sofa)
+        assertThat(savedCabin[Furniture.Sofa]).isNotNull()
+    }
+
+    @Test
+    fun offer_dismissed_spendsNothing() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+
+        viewModel.onAction(DecorateAction.OnOfferDismiss)
+
+        assertThat(viewModel.now.offer).isNull()
+        assertThat(viewModel.now.leaves).isEqualTo(45)
+        assertThat(viewModel.now.cabin).isEqualTo(Cabin.Default)
+    }
+
+    @Test
+    fun offer_acceptedTwiceInARow_paysOnce() = runTest {
+        earnLeaves(100)
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        assertThat(viewModel.now.leaves).isEqualTo(60)
+        assertThat(viewModel.now.purchases).isEqualTo(1)
+    }
+
+    /** The list still says it costs leaves while the first purchase is being stored. */
+    @Test
+    fun offer_madeAgainWhileStillPaying_paysOnceAndPutsOneInTheRoom() = runTest {
+        earnLeaves(100)
+        val slow = SlowHouse(houses)
+        val viewModel = viewModel(slow)
+        repeat(2) {
+            viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+            viewModel.onAction(DecorateAction.OnOfferAccept)
+        }
+
+        slow.gate.complete(Unit)
+
+        assertThat(viewModel.now.leaves).isEqualTo(60)
+        assertThat(viewModel.now.purchases).isEqualTo(1)
+        assertThat(savedCabin.furniture.count { it.item == Furniture.Sofa }).isEqualTo(1)
+    }
+
+    @Test
+    fun offer_failedBefore_canBeAcceptedAgain() = runTest {
+        val viewModel = viewModel()
+        houses.writeFailure = DataError.Local.UNKNOWN
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        houses.writeFailure = null
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        assertThat(viewModel.now.purchases).isEqualTo(1)
+        assertThat(viewModel.now.leaves).isEqualTo(5)
+    }
+
+    /** Leaves may have gone since the screen last heard how many there are. */
+    @Test
+    fun offer_notEnoughLeavesAfterAll_saysSo() = runTest {
+        val short = object : HouseRepository by houses {
+            override suspend fun bringHome(
+                item: HouseItem,
+                earnedLeaves: Int,
+            ): Outcome<Boolean, DataError.Local> = Outcome.Success(false)
+        }
+        val viewModel = viewModel(short)
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        assertThat(viewModel.now.userMessage)
+            .isEqualTo(UiText.StringResource(R.string.decorate_not_enough_leaves))
+        assertThat(viewModel.now.cabin).isEqualTo(Cabin.Default)
+        assertThat(viewModel.now.purchases).isEqualTo(0)
+    }
+
+    @Test
+    fun offer_leavesCannotBeReadWhilePaying_spendsNothingAndSaysSo() = runTest {
+        var isBroken = false
+        val fragile = object : HabitRepository by habits {
+            override fun observeEarnedLeafCount(): Flow<Int> =
+                if (isBroken) flow { throw IOException() } else habits.observeEarnedLeafCount()
+        }
+        val viewModel = viewModel(habits = fragile)
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        isBroken = true
+
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        assertThat(viewModel.now.userMessage).isEqualTo(HouseError.STORAGE.toUiText())
+        assertThat(houses.purchases.value).isEmpty()
+        assertThat(viewModel.now.cabin).isEqualTo(Cabin.Default)
+    }
+
+    @Test
+    fun screen_leftWhilePaying_stillGetsWhatWasPaidFor() = runTest {
+        val slow = SlowHouse(houses)
+        val viewModel = viewModel(slow)
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        viewModel.viewModelScope.cancel()
+        slow.gate.complete(Unit)
+
+        assertThat(houses.purchases.value.keys).containsExactlyInAnyOrder(Furniture.Sofa)
+        assertThat(savedCabin[Furniture.Sofa]).isNotNull()
+    }
+
+    @Test
+    fun screen_leftWhileSaving_stillSavesTheLastChange() = runTest {
+        val slow = SlowHouse(houses)
+        val viewModel = viewModel(slow)
+        viewModel.onAction(DecorateAction.OnMove(CUSHION_MOVED))
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Bed))
+
+        viewModel.viewModelScope.cancel()
+        slow.gate.complete(Unit)
+
+        assertThat(savedCabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED)
+        assertThat(savedCabin[Furniture.Bed]).isNull()
+    }
+
+    @Test
+    fun click_costsMoreThanTheUserHas_saysHowManyAreMissing() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Desk))
+
+        assertThat(viewModel.now.offer).isNull()
+        assertThat(viewModel.now.userMessage)
+            .isEqualTo(UiText.PluralResource(R.plurals.decorate_leaves_missing, 5, listOf(5)))
+        viewModel.onAction(DecorateAction.OnMessageShown)
+        assertThat(viewModel.now.userMessage).isNull()
+    }
+
+    @Test
+    fun offer_storageFull_spendsNothingAndSaysSo() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        houses.writeFailure = DataError.Local.DISK_FULL
+
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        assertThat(viewModel.now.leaves).isEqualTo(45)
+        assertThat(viewModel.now.cabin).isEqualTo(Cabin.Default)
+        assertThat(viewModel.now.purchases).isEqualTo(0)
+        assertThat(viewModel.now.userMessage).isEqualTo(DataError.Local.DISK_FULL.toUiText())
+    }
+
+    /** What was paid for stays, also once taken back out of the room. */
+    @Test
+    fun undo_afterAPurchase_keepsThePieceForLater() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnFurnitureClick(Furniture.Sofa))
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+
+        assertThat(viewModel.now.statusOf(Furniture.Sofa)).isEqualTo(FurnitureStatus.PutAway)
+        assertThat(viewModel.now.leaves).isEqualTo(5)
+        assertThat(viewModel.now.picked).isNull()
+    }
+
+    @Test
+    fun save_fails_goesBackToTheRoomThatIsStored() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnMove(CUSHION_MOVED))
+        houses.writeFailure = DataError.Local.DISK_FULL
+
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Bed))
+
+        assertThat(viewModel.now.cabin).isEqualTo(savedCabin)
+        assertThat(viewModel.now.cabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED)
+        assertThat(viewModel.now.userMessage).isEqualTo(DataError.Local.DISK_FULL.toUiText())
+
+        houses.writeFailure = null
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+    }
+
+    @Test
+    fun changes_whileTheFirstIsStillBeingSaved_storeTheLast() = runTest {
+        val slow = SlowHouse(houses)
+        val viewModel = viewModel(slow)
+        viewModel.onAction(DecorateAction.OnMove(CUSHION_MOVED))
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Bed))
+        viewModel.onAction(DecorateAction.OnFlip(Furniture.Cushion))
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+
+        slow.gate.complete(Unit)
+
+        assertThat(savedCabin).isEqualTo(viewModel.now.cabin)
+        assertThat(savedCabin[Furniture.Bed]).isNull()
+        assertThat(savedCabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED.copy(flipped = true))
+    }
+
+    /** The second save stores the first change along with its own, so nothing was lost. */
+    @Test
+    fun save_failsButTheNextSucceeds_keepsBothChangesAndSaysNothing() = runTest {
+        val slow = SlowHouse(houses).apply { failures += DataError.Local.UNKNOWN }
+        val viewModel = viewModel(slow)
+        viewModel.onAction(DecorateAction.OnMove(CUSHION_MOVED))
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Bed))
+
+        slow.gate.complete(Unit)
+
+        assertThat(savedCabin[Furniture.Cushion]).isEqualTo(CUSHION_MOVED)
+        assertThat(savedCabin[Furniture.Bed]).isNull()
+        assertThat(viewModel.now.cabin).isEqualTo(savedCabin)
+        assertThat(viewModel.now.userMessage).isNull()
+    }
+
+    @Test
+    fun save_failsAndSoDoesTheNext_goesBackToTheRoomThatIsStored() = runTest {
+        val slow = SlowHouse(houses).apply {
+            failures += DataError.Local.UNKNOWN
+            failures += DataError.Local.DISK_FULL
+        }
+        val viewModel = viewModel(slow)
+        viewModel.onAction(DecorateAction.OnMove(CUSHION_MOVED))
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Bed))
+
+        slow.gate.complete(Unit)
+
+        assertThat(viewModel.now.cabin).isEqualTo(Cabin.Default)
+        assertThat(savedCabin).isEqualTo(Cabin.Default)
+        assertThat(viewModel.now.canUndo).isFalse()
+        assertThat(viewModel.now.userMessage).isEqualTo(DataError.Local.DISK_FULL.toUiText())
+    }
+
+    /**
+     * Every write waits for [gate], as on a slow disk. The first saves of the room then fail with
+     * [failures], one each.
+     */
+    private class SlowHouse(private val house: FakeHouseRepository) : HouseRepository by house {
+        val gate = CompletableDeferred<Unit>()
+        val failures = ArrayDeque<DataError.Local>()
+
+        override suspend fun saveCabin(cabin: Cabin): EmptyOutcome<DataError.Local> {
+            gate.await()
+            return failures.removeFirstOrNull()?.let { Outcome.Failure(it) }
+                ?: house.saveCabin(cabin)
+        }
+
+        override suspend fun bringHome(
+            item: HouseItem,
+            earnedLeaves: Int,
+        ): Outcome<Boolean, DataError.Local> {
+            gate.await()
+            return house.bringHome(item, earnedLeaves)
+        }
+    }
+
+    private companion object {
+        val MONDAY: LocalDate = LocalDate.of(2026, 12, 14)
+        val WATER = Habit(
+            id = HabitId(1),
+            name = "물 한 잔",
+            icon = HabitIcon.WATER,
+            schedule = Schedule.Daily,
+            dailyTarget = 1,
+            createdOn = MONDAY.minusYears(1),
+            reminderTimes = emptyList(),
+            archived = false,
+        )
+        val CUSHION_MOVED = Cabin.Default[Furniture.Cushion]!!.copy(column = 9, row = 36)
+    }
+}

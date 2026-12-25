@@ -63,6 +63,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -90,14 +91,15 @@ import java.time.format.DateTimeFormatter
 /**
  * The app's home screen. Shows failures in a snackbar, plays the confirm haptic each time a
  * check-in is saved, calls [onAddHabit] to open the form for a new habit, [onOpenHabitList] to
- * open the list of every habit, [onOpenKongiRoom] to open Kongi's room and [onOpenSettings] to open
- * the settings. Reports the activity fully drawn once today's habits have loaded, so startup timing
- * ends when the list is on screen.
+ * open the list of every habit, [onDecorate] to arrange the house, [onOpenKongiRoom] to open
+ * Kongi's room and [onOpenSettings] to open the settings. Reports the activity fully drawn once
+ * today's habits have loaded, so startup timing ends when the list is on screen.
  */
 @Composable
 internal fun TodayRoot(
     onAddHabit: () -> Unit,
     onOpenHabitList: () -> Unit,
+    onDecorate: () -> Unit,
     onOpenKongiRoom: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
@@ -137,6 +139,7 @@ internal fun TodayRoot(
                 when (action) {
                     TodayAction.OnAddHabitClick -> onAddHabit()
                     TodayAction.OnHabitListClick -> onOpenHabitList()
+                    TodayAction.OnDecorateClick -> onDecorate()
                     TodayAction.OnKongiClick -> onOpenKongiRoom()
                     TodayAction.OnSettingsClick -> onOpenSettings()
                     else -> viewModel.onAction(action)
@@ -166,8 +169,9 @@ private fun FeedingHaptic(feedings: Int) {
 }
 
 /**
- * Kongi's house, what today comes to and the habits due today. Kongi opens its growth, and the
- * buttons beside the date the list of every habit and the settings.
+ * Kongi's house, what today comes to and the habits due today. Kongi opens its growth, the button
+ * over the house arranges it, and the buttons beside the date open the list of every habit and the
+ * settings.
  *
  * In a narrow window they are one list, with the house at the top, under the status bar; it scrolls
  * away with the rest. A wider one keeps the house on the left while the habits scroll on the right.
@@ -272,7 +276,13 @@ private fun SideBySideToday(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
         ) {
             // Measured after the summary, so that the picture gives way and not the text.
-            House(state, onAction, pagerState, Modifier.weight(1f, fill = false))
+            House(
+                state = state,
+                onAction = onAction,
+                pagerState = pagerState,
+                modifier = Modifier.weight(1f, fill = false),
+                buttonTopGap = AppTheme.spacing.itemGap,
+            )
             if (summaryUnderHouse) Summary(state, onAction)
         }
         Spacer(
@@ -300,6 +310,7 @@ private fun House(
     onAction: (TodayAction) -> Unit,
     pagerState: PagerState,
     modifier: Modifier = Modifier,
+    buttonTopGap: Dp = 0.dp,
 ) {
     TodayHouse(
         house = state.house,
@@ -310,8 +321,10 @@ private fun House(
         feedings = state.feedings,
         act = state.act,
         onKongiClick = { onAction(TodayAction.OnKongiClick) },
+        onDecorateClick = { onAction(TodayAction.OnDecorateClick) },
         pagerState = pagerState,
         modifier = modifier,
+        buttonTopGap = buttonTopGap,
     )
 }
 

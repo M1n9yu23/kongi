@@ -20,6 +20,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.debugyu.kongi.core.navigation.EntryInstaller
 import com.debugyu.kongi.core.navigation.Navigator
+import com.debugyu.kongi.feature.decorate.api.DecorateRoute
 import com.debugyu.kongi.feature.habitedit.api.HabitEditRoute
 import com.debugyu.kongi.feature.habitlist.api.HabitListRoute
 import com.debugyu.kongi.feature.kongiroom.api.KongiRoomRoute
@@ -29,7 +30,7 @@ import javax.inject.Inject
 
 /**
  * Shows the today screen for [TodayRoute], from which the user opens the form for a new habit,
- * the list of every habit, Kongi's room or the settings.
+ * the list of every habit, the screen that arranges the house, Kongi's room or the settings.
  */
 internal class TodayEntryInstaller @Inject constructor() : EntryInstaller {
 
@@ -38,6 +39,7 @@ internal class TodayEntryInstaller @Inject constructor() : EntryInstaller {
             TodayRoot(
                 onAddHabit = { navigator.goTo(HabitEditRoute()) },
                 onOpenHabitList = { navigator.goTo(HabitListRoute) },
+                onDecorate = { navigator.goTo(DecorateRoute) },
                 onOpenKongiRoom = { navigator.goTo(KongiRoomRoute) },
                 onOpenSettings = { navigator.goTo(SettingsRoute) },
             )

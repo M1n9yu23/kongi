@@ -24,7 +24,8 @@ dependencies {
     // The empty list's button opens the habit form and the list button every habit.
     implementation(projects.feature.habitEdit.api)
     implementation(projects.feature.habitList.api)
-    // Tapping Kongi opens its room.
+    // The button over the picture arranges the house, and tapping Kongi opens its room.
+    implementation(projects.feature.decorate.api)
     implementation(projects.feature.kongiRoom.api)
     implementation(projects.feature.settings.api)
     implementation(projects.domain.habit)
