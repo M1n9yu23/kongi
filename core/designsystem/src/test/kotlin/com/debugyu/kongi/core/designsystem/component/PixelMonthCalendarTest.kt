@@ -16,16 +16,27 @@
 
 package com.debugyu.kongi.core.designsystem.component
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import assertk.assertFailure
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
@@ -36,6 +47,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** What a screen reader gets from the month calendar, and its buttons. */
@@ -92,6 +104,43 @@ class PixelMonthCalendarTest {
     }
 
     @Test
+    fun days_withoutOnDayClick_takeNoTaps() {
+        show()
+
+        composeRule.onNodeWithContentDescription("Thursday, December 3, Done")
+            .assertHasNoClickAction()
+    }
+
+    @Test
+    fun days_inClickableDays_takeTapsAndSayWhatTheyDo() {
+        val clicked = mutableListOf<LocalDate>()
+        show(clickableDays = december.atDay(3)..december.atDay(13), onDayClick = { clicked += it })
+
+        composeRule.onNodeWithContentDescription("Thursday, December 3, Done")
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+            .assert(clickLabelIs("Change record"))
+            .performClick()
+        composeRule.onNodeWithContentDescription("Today, Sunday, December 13, Day off")
+            .performClick()
+        composeRule.onNodeWithContentDescription("Tuesday, December 1").assertHasNoClickAction()
+        composeRule.onNodeWithContentDescription("Monday, December 14, To do")
+            .assertHasNoClickAction()
+
+        assertThat(clicked).containsExactly(december.atDay(3), december.atDay(13))
+    }
+
+    @Test
+    fun selectedDay_isReadOutAsSelected() {
+        show(clickableDays = december.atDay(3)..december.atDay(13), onDayClick = {})
+
+        composeRule.onNodeWithContentDescription("Friday, December 11, Partly done")
+            .assertIsSelected()
+        composeRule.onNodeWithContentDescription("Thursday, December 3, Done")
+            .assertIsNotSelected()
+    }
+
+    @Test
     fun marks_wrongCount_fails() {
         assertFailure {
             composeRule.setContent {
@@ -106,7 +155,15 @@ class PixelMonthCalendarTest {
         }.isInstanceOf<IllegalArgumentException>()
     }
 
-    private fun show(onPreviousMonth: (() -> Unit)? = null) {
+    private fun clickLabelIs(label: String) = SemanticsMatcher("click label is '$label'") { node ->
+        node.config.getOrNull(SemanticsActions.OnClick)?.label == label
+    }
+
+    private fun show(
+        onPreviousMonth: (() -> Unit)? = null,
+        clickableDays: ClosedRange<LocalDate>? = null,
+        onDayClick: ((LocalDate) -> Unit)? = null,
+    ) {
         composeRule.setContent {
             AppTheme {
                 PixelMonthCalendar(
@@ -115,6 +172,10 @@ class PixelMonthCalendarTest {
                     firstDayOfWeek = DayOfWeek.SUNDAY,
                     today = december.atDay(13),
                     onPreviousMonth = onPreviousMonth,
+                    selectedDay = december.atDay(11).takeIf { onDayClick != null },
+                    clickableDays = clickableDays,
+                    dayClickLabel = "Change record",
+                    onDayClick = onDayClick,
                 )
             }
         }

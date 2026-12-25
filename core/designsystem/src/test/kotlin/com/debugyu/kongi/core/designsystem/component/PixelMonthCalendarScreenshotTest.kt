@@ -27,6 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** Every mark, today's frame and a greyed-out next month, in December 2026 from Sunday. */
@@ -47,16 +48,28 @@ class PixelMonthCalendarScreenshotTest {
     @Test
     @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
     fun calendar_largeFont_keepsColumnsOnGridAndNarrowsWeekdays() = calendar()
+
+    @Test
+    fun clickable_dayPicked_showsItsTile() =
+        composeRule.captureThemed { Calendar(selected = DECEMBER.atDay(9)) }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun clickable_todayPickedAtNight_showsTileInsideTheFrame() =
+        composeRule.captureThemed { Calendar(selected = DECEMBER.atDay(TODAY)) }
 }
 
 @Composable
-private fun Calendar() {
+private fun Calendar(selected: LocalDate? = null) {
     PixelMonthCalendar(
         month = DECEMBER,
         marks = SampleMarks,
         firstDayOfWeek = DayOfWeek.SUNDAY,
         today = DECEMBER.atDay(TODAY),
         onPreviousMonth = {},
+        selectedDay = selected,
+        clickableDays = DECEMBER.atDay(3)..DECEMBER.atDay(TODAY),
+        onDayClick = if (selected != null) ({}) else null,
     )
 }
 

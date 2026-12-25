@@ -17,6 +17,8 @@
 package com.debugyu.kongi.core.designsystem.component
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,18 +41,24 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.R
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
+import com.debugyu.kongi.core.designsystem.interaction.InteractionRole
+import com.debugyu.kongi.core.designsystem.interaction.PixelIndication
+import com.debugyu.kongi.core.designsystem.interaction.rememberHapticClick
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.pixelart.PixelScale
 import com.debugyu.kongi.core.pixelart.SteppedFrame
@@ -71,9 +79,13 @@ import java.util.Locale
  * is anything to show. [today], when it falls in [month], is framed in the primary colour.
  *
  * Every column is the same whole number of UI pixels wide, so marks stay on the pixel grid at any
- * width, and the grid is centred in what is left. Days take no taps. A screen reader reads each
- * day as one item, such as "Today, Sunday, December 13, Done", skips the weekday labels, and
- * announces the month's name when it changes.
+ * width, and the grid is centred in what is left. A screen reader reads each day as one item, such
+ * as "Today, Sunday, December 13, Done", skips the weekday labels, and announces the month's name
+ * when it changes.
+ *
+ * Days take no taps unless [onDayClick] is set; then the days in [clickableDays] do, every row is
+ * at least 48 dp high, and [dayClickLabel] names what the tap does for screen readers, such as
+ * "Change record". [selectedDay] lies on a tile in the divider colour and is read out as selected.
  */
 @Composable
 fun PixelMonthCalendar(
@@ -84,6 +96,10 @@ fun PixelMonthCalendar(
     today: LocalDate? = null,
     onPreviousMonth: (() -> Unit)? = null,
     onNextMonth: (() -> Unit)? = null,
+    selectedDay: LocalDate? = null,
+    clickableDays: ClosedRange<LocalDate>? = null,
+    dayClickLabel: String? = null,
+    onDayClick: ((LocalDate) -> Unit)? = null,
 ) {
     require(marks.size == month.lengthOfMonth()) { "Expected one mark per day of $month" }
     val locale = LocalConfiguration.current.locales[0]
@@ -92,7 +108,25 @@ fun PixelMonthCalendar(
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.itemGap),
     ) {
         MonthHeader(month, locale, onPreviousMonth, onNextMonth)
-        DayGrid(month, marks, firstDayOfWeek, today, locale)
+        DayGrid(
+            month = month,
+            firstDayOfWeek = firstDayOfWeek,
+            locale = locale,
+            minRowHeight = if (onDayClick != null) CalendarTokens.MinTouchHeight else 0.dp,
+        ) { index, format ->
+            val date = month.atDay(index + 1)
+            DayCell(
+                date = date,
+                mark = marks[index],
+                isToday = date == today,
+                isSelected = date == selectedDay,
+                format = format,
+                clickLabel = dayClickLabel,
+                onClick = onDayClick
+                    ?.takeIf { clickableDays != null && date in clickableDays }
+                    ?.let { click -> { click(date) } },
+            )
+        }
     }
 }
 
@@ -144,14 +178,17 @@ private fun MonthHeader(
  * The labels are composed twice, short ("Wed") and narrow ("W"), and the narrow ones are placed
  * when a short one would not leave a gap to its neighbours, as with English at a large font size;
  * otherwise "SunMonTue" runs together. Choosing while measuring needs no second composition.
+ *
+ * [day] draws the day at an index from zero with the format its date is read out in. Rows are as
+ * high as the tallest day and at least [minRowHeight], rounded up to whole UI pixels.
  */
 @Composable
 private fun DayGrid(
     month: YearMonth,
-    marks: List<PixelCalendarMark>,
     firstDayOfWeek: DayOfWeek,
-    today: LocalDate?,
     locale: Locale,
+    minRowHeight: Dp,
+    day: @Composable (index: Int, format: DateTimeFormatter) -> Unit,
 ) {
     val unit = AppTheme.spacing.uiPixel
     // Looked up once for the whole month: the system's pattern lookup is slow for each day.
@@ -168,10 +205,7 @@ private fun DayGrid(
                     WeekdayLabel(firstDayOfWeek.plus(index.toLong()), style, locale)
                 }
             }
-            marks.forEachIndexed { index, mark ->
-                val date = month.atDay(index + 1)
-                DayCell(date = date, mark = mark, isToday = date == today, format = dayFormat)
-            }
+            repeat(month.lengthOfMonth()) { index -> day(index, dayFormat) }
         },
     ) { measurables, constraints ->
         val unitPx = PixelScale.unitPx(unit, this)
@@ -184,9 +218,13 @@ private fun DayGrid(
         val labelRoom = columnPx - unitPx * CalendarTokens.LABEL_GAP_UNITS
         val shortFits = shortLabels.all { it.maxIntrinsicWidth(constraints.maxHeight) <= labelRoom }
         val labels = (if (shortFits) shortLabels else narrowLabels).map { it.measure(column) }
-        val days = measurables.drop(DAYS_IN_WEEK * 2).map { it.measure(column) }
+        val dayMeasurables = measurables.drop(DAYS_IN_WEEK * 2)
+        val minRowPx = (minRowHeight.roundToPx() + unitPx - 1) / unitPx * unitPx
+        // Every day fills its row, so the tile of the selected one is as high as its neighbours.
+        val rowHeight = maxOf(minRowPx, dayMeasurables.maxOf { it.minIntrinsicHeight(columnPx) })
+        val cell = Constraints.fixed(columnPx, rowHeight)
+        val days = dayMeasurables.map { it.measure(cell) }
         val labelHeight = labels.maxOf { it.height }
-        val rowHeight = days.maxOf { it.height }
         val rows = (leading + days.size + DAYS_IN_WEEK - 1) / DAYS_IN_WEEK
         val height = labelHeight + rows * (gapPx + rowHeight)
         layout(constraints.maxWidth, height) {
@@ -222,7 +260,10 @@ private fun DayCell(
     date: LocalDate,
     mark: PixelCalendarMark,
     isToday: Boolean,
+    isSelected: Boolean,
     format: DateTimeFormatter,
+    clickLabel: String?,
+    onClick: (() -> Unit)?,
 ) {
     val scheme = AppTheme.colorScheme
     val unit = AppTheme.spacing.uiPixel
@@ -233,13 +274,18 @@ private fun DayCell(
         if (markText == null) dayText else stringResource(R.string.calendar_day, dayText, markText)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(unit),
+        verticalArrangement = Arrangement.spacedBy(unit, Alignment.CenterVertically),
         modifier = Modifier
+            .then(if (onClick != null) dayClick(isSelected, clickLabel, onClick) else Modifier)
             .clearAndSetSemantics { contentDescription = description }
             .drawBehind {
+                val unitPx = PixelScale.unitPx(unit, this)
+                val steps = CalendarTokens.DAY_FRAME_STEPS
+                if (isSelected) {
+                    drawRects(SteppedFrame.inside(size, steps, unitPx), scheme.outlineVariant)
+                    drawRects(SteppedFrame.border(size, steps, unitPx), scheme.outlineVariant)
+                }
                 if (isToday) {
-                    val unitPx = PixelScale.unitPx(unit, this)
-                    val steps = CalendarTokens.TODAY_FRAME_STEPS
                     drawRects(SteppedFrame.border(size, steps, unitPx), scheme.primary)
                 }
             }
@@ -259,6 +305,29 @@ private fun DayCell(
         )
         DayMark(mark)
     }
+}
+
+/**
+ * Makes a day a button that says whether it [isSelected]. Pressed, it shows the same tile as when
+ * selected.
+ */
+@Composable
+private fun dayClick(isSelected: Boolean, label: String?, onClick: () -> Unit): Modifier {
+    val scheme = AppTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    return Modifier
+        .semantics { selected = isSelected }
+        .clickable(
+            interactionSource = interactionSource,
+            indication = PixelIndication(
+                shape = AppTheme.shapes.control,
+                focusColor = scheme.secondary,
+                pressFill = scheme.outlineVariant,
+            ),
+            onClickLabel = label,
+            role = Role.Button,
+            onClick = rememberHapticClick(InteractionRole.PressableSurface, onClick),
+        )
 }
 
 @Composable
@@ -372,8 +441,11 @@ private object CalendarTokens {
     /** Room above and below a day, inside today's frame. */
     const val CELL_PADDING_UNITS = 2
 
-    /** Today's frame has the corners of a control. */
-    const val TODAY_FRAME_STEPS = 1
+    /** Today's frame and the selected day's tile have the corners of a control. */
+    const val DAY_FRAME_STEPS = 1
+
+    /** The least height of a row whose days take taps. */
+    val MinTouchHeight = 48.dp
 
     /** Between the weekday labels and each row of days. */
     const val ROW_GAP_UNITS = 1
@@ -403,6 +475,9 @@ private fun PixelMonthCalendarPreview(darkTheme: Boolean) {
                 firstDayOfWeek = DayOfWeek.SUNDAY,
                 today = month.atDay(13),
                 onPreviousMonth = {},
+                selectedDay = month.atDay(9),
+                clickableDays = month.atDay(3)..month.atDay(13),
+                onDayClick = {},
                 modifier = Modifier.padding(16.dp),
             )
         }

@@ -420,11 +420,13 @@ private val ToolboxTailX = 40.dp
 
 /**
  * A habit's month calendar with every mark, from a start in October 2026 to December 2026, whose
- * 13th stands for today. The buttons move between those months and grey out at either end.
+ * 13th stands for today. The buttons move between those months and grey out at either end, and
+ * tapping a day from the start to today picks it.
  */
 @Composable
 private fun MonthCalendar() {
     var shown by rememberSaveable { mutableIntStateOf(CalendarSample.Last.monthValue) }
+    var picked by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val month = YearMonth.of(CalendarSample.Last.year, shown)
     val locale = LocalConfiguration.current.locales[0]
     Group(stringResource(R.string.catalog_calendar_title)) {
@@ -436,6 +438,9 @@ private fun MonthCalendar() {
                 today = CalendarSample.Today,
                 onPreviousMonth = if (month > CalendarSample.First) ({ shown-- }) else null,
                 onNextMonth = if (month < CalendarSample.Last) ({ shown++ }) else null,
+                selectedDay = picked,
+                clickableDays = CalendarSample.Start..CalendarSample.Today,
+                onDayClick = { picked = it },
             )
         }
     }
@@ -444,13 +449,14 @@ private fun MonthCalendar() {
 private object CalendarSample {
     val First: YearMonth = YearMonth.of(2026, 10)
     val Last: YearMonth = YearMonth.of(2026, 12)
+    val Start: LocalDate = First.atDay(6)
     val Today: LocalDate = Last.atDay(13)
 
     /** Starts on October 6th, rests on Saturdays and fills a made-up record up to [Today]. */
     fun marks(month: YearMonth): List<PixelCalendarMark> = List(month.lengthOfMonth()) { index ->
         val date = month.atDay(index + 1)
         when {
-            date < First.atDay(6) -> PixelCalendarMark.NONE
+            date < Start -> PixelCalendarMark.NONE
             date.dayOfWeek == DayOfWeek.SATURDAY -> PixelCalendarMark.OFF
             date >= Today -> PixelCalendarMark.PLANNED
             date.dayOfMonth % 9 == 0 -> PixelCalendarMark.MISSED
