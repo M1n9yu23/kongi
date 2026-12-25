@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- What a screen reader says for the picture on a postcard. %1$s is the place ("snowy village"), %2$s a sentence about what the picture shows, with its full stop. [CHAR LIMIT=NONE] -->
+    <string name="postcard_picture"><xliff:g id="place" example="눈 온 산골">%1$s</xliff:g> 그림. <xliff:g id="scene" example="밤새 눈이 와서 목도리를 했어요.">%2$s</xliff:g></string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. The bamboo grove around the pet's house. [CHAR LIMIT=20] -->
+    <string name="postcard_bamboo_grove">대숲</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. [CHAR LIMIT=20] -->
+    <string name="postcard_rice_fields">논</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A small railway station in the country. [CHAR LIMIT=20] -->
+    <string name="postcard_country_station">시골 간이역</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A camp on the shore of a lake. [CHAR LIMIT=20] -->
+    <string name="postcard_lakeside">호숫가</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. Cherry trees in bloom on the banks of a river. [CHAR LIMIT=20] -->
+    <string name="postcard_cherry_river">벚꽃 강둑</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A beach with a lighthouse in sight. [CHAR LIMIT=20] -->
+    <string name="postcard_summer_sea">여름 바다</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. Hills in autumn colours. [CHAR LIMIT=20] -->
+    <string name="postcard_maple_mountain">단풍 든 산</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A cabin among firs under snow. [CHAR LIMIT=20] -->
+    <string name="postcard_snowy_village">눈 온 산골</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: rain on a bamboo grove, with large bamboo shoots. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_bamboo_grove_spring">봄비가 오더니 죽순이 쑥 올라왔어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: fireflies over a bamboo grove at night. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_bamboo_grove_summer">밤에 나갔더니 반딧불이 가득했어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda on a wooden bench at sunset, with leaves falling. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_bamboo_grove_autumn">노을을 보는데 낙엽이 자꾸 날아왔어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a scarf on a wooden bench, in the snow. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_bamboo_grove_winter">눈이 와서 목도리를 하고 앉아 있었어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: newly planted rice fields under water, and a white heron. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_rice_fields_spring">모를 막 심은 논에서 백로를 만났어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a straw hat beside a raised hut, with watermelons. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_rice_fields_summer">원두막 옆에 커다란 수박이 있었어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: dragonflies over a scarecrow in a field of ripe rice. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_rice_fields_autumn">허수아비 위로 고추잠자리가 날아다녔어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda flying a kite over fields under snow. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_rice_fields_winter">눈 덮인 논에서 연을 날렸어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: cherry petals blowing over the platform of a small station. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_country_station_spring">승강장까지 벚꽃잎이 날아왔어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: sunflowers, taller than the panda, at a small station. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_country_station_summer">역 앞 해바라기가 저보다 훨씬 컸어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: yellow ginkgo leaves on the platform of a small station at sunset. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_country_station_autumn">은행잎이 노랗게 떨어지는 역이었어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a snowman beside the panda on the platform of a small station. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_country_station_winter">승강장에 눈사람이 먼저 와 있었어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a duck and its ducklings on a lake in the morning. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_lakeside_spring">아침에 오리 가족이 호수를 건너갔어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda by a campfire with watermelon, under the moon. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_lakeside_summer">달밤에 모닥불을 피우고 수박을 먹었어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a lake in front of a forest in autumn colours, with a red canoe. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_lakeside_autumn">알록달록한 숲 앞에 배가 떠 있었어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a fishing rod over a hole in a frozen lake, and a fish beside the panda. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_lakeside_winter">꽁꽁 언 호수에서 물고기를 잡았어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: petals blowing from cherry trees over a river. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_cherry_river">벚꽃잎이 강물 위로 흩날렸어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a straw hat on a beach, with a lighthouse far out. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_summer_sea">밀짚모자를 쓰고 멀리 있는 등대를 봤어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: maple leaves on a path of stepping stones up to a pavilion. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_maple_mountain">단풍잎이 떨어진 돌길을 따라 걸었어요.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a scarf in front of a cabin, in the snow at night. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_snowy_village">밤새 눈이 와서 목도리를 했어요.</string>
+</resources>

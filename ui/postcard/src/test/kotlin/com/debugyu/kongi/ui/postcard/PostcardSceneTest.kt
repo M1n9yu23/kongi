@@ -78,7 +78,7 @@ internal class PostcardSceneTest {
         }
     }
 
-    /** A picture is made taller by repeating its top left pixel, so that pixel has to be sky. */
+    /** [SkyAbove] goes on in the colour of the top left pixel, so that pixel has to be sky. */
     @Test
     fun draw_everyScene_hasNothingButSkyInTheTopCorners() {
         everyScene { scene ->

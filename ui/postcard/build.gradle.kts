@@ -19,13 +19,17 @@ plugins {
     alias(libs.plugins.convention.screenshot)
 }
 
-// The pictures on the front of Kongi's postcards, for the screen that brings one and for the album.
+// The front of Kongi's postcards and the words for what is on it, for the screen that brings one and
+// for the album, and the same pictures as bitmaps to keep or to send.
 dependencies {
     // PostcardPicture() takes a Modifier, and the place and season the postcard domain defines.
     api(libs.androidx.compose.ui)
     api(projects.domain.postcard)
     implementation(libs.androidx.compose.foundation.layout)
+    implementation(libs.androidx.core.ktx)
     implementation(projects.core.pixelart)
     // Kongi is in every picture, as it looked at the time.
     implementation(projects.ui.pet)
+
+    testImplementation(libs.androidx.compose.foundation)
 }

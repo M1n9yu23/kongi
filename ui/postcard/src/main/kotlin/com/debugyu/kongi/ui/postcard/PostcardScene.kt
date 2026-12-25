@@ -25,8 +25,8 @@ import com.debugyu.kongi.ui.pet.KongiPicture
  * One picture of a place in one season, painted in [PostcardColors], and Kongi in it.
  *
  * Unlike the scenes of Kongi's house, it names colours and not materials: it is one moment, and the
- * light in it never changes. The top left pixel is plain sky, so that the picture can be made taller
- * by adding rows of it on top.
+ * light in it never changes. The top left pixel is plain sky, so that [SkyAbove] can make the picture
+ * taller.
  *
  * @property column the column just right of Kongi's middle.
  * @property row the row Kongi sits on.

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- What a screen reader says for the picture on a postcard. %1$s is the place ("snowy village"), %2$s a sentence about what the picture shows, with its full stop. [CHAR LIMIT=NONE] -->
+    <string name="postcard_picture">Picture of the <xliff:g id="place" example="snowy village">%1$s</xliff:g>. <xliff:g id="scene" example="It snowed all night, so I put on my scarf.">%2$s</xliff:g></string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. The bamboo grove around the pet's house. [CHAR LIMIT=20] -->
+    <string name="postcard_bamboo_grove">bamboo grove</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. [CHAR LIMIT=20] -->
+    <string name="postcard_rice_fields">rice fields</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A small railway station in the country. [CHAR LIMIT=20] -->
+    <string name="postcard_country_station">country station</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A camp on the shore of a lake. [CHAR LIMIT=20] -->
+    <string name="postcard_lakeside">lakeside</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. Cherry trees in bloom on the banks of a river. [CHAR LIMIT=20] -->
+    <string name="postcard_cherry_river">cherry river</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A beach with a lighthouse in sight. [CHAR LIMIT=20] -->
+    <string name="postcard_summer_sea">summer sea</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. Hills in autumn colours. [CHAR LIMIT=20] -->
+    <string name="postcard_maple_mountain">autumn hills</string>
+    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A cabin among firs under snow. [CHAR LIMIT=20] -->
+    <string name="postcard_snowy_village">snowy village</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: rain on a bamboo grove, with large bamboo shoots. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_bamboo_grove_spring">It rained, and the bamboo shoots came right up.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: fireflies over a bamboo grove at night. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_bamboo_grove_summer">I went out at night, and there were fireflies everywhere.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda on a wooden bench at sunset, with leaves falling. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_bamboo_grove_autumn">I watched the sunset while leaves blew past.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a scarf on a wooden bench, in the snow. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_bamboo_grove_winter">It was snowing, so I sat outside in my scarf.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: newly planted rice fields under water, and a white heron. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_rice_fields_spring">I met a heron in the freshly planted fields.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a straw hat beside a raised hut, with watermelons. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_rice_fields_summer">There were big watermelons by the field hut.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: dragonflies over a scarecrow in a field of ripe rice. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_rice_fields_autumn">Red dragonflies flew around the scarecrow.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda flying a kite over fields under snow. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_rice_fields_winter">I flew a kite over the snowy fields.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: cherry petals blowing over the platform of a small station. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_country_station_spring">Cherry petals blew all over the platform.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: sunflowers, taller than the panda, at a small station. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_country_station_summer">The sunflowers at the station were much taller than me.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: yellow ginkgo leaves on the platform of a small station at sunset. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_country_station_autumn">Yellow ginkgo leaves were falling at the station.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a snowman beside the panda on the platform of a small station. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_country_station_winter">A snowman had got to the platform before me.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a duck and its ducklings on a lake in the morning. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_lakeside_spring">A family of ducks crossed the lake this morning.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda by a campfire with watermelon, under the moon. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_lakeside_summer">I ate watermelon by the campfire under the moon.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a lake in front of a forest in autumn colours, with a red canoe. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_lakeside_autumn">A boat floated by a forest full of colours.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a fishing rod over a hole in a frozen lake, and a fish beside the panda. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_lakeside_winter">I caught a fish on the frozen lake.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: petals blowing from cherry trees over a river. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_cherry_river">Cherry petals drifted down onto the river.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a straw hat on a beach, with a lighthouse far out. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_summer_sea">I put on my straw hat and watched the lighthouse.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: maple leaves on a path of stepping stones up to a pavilion. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_maple_mountain">I walked up a stone path covered in maple leaves.</string>
+    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a scarf in front of a cabin, in the snow at night. [CHAR LIMIT=NONE] -->
+    <string name="postcard_scene_snowy_village">It snowed all night, so I put on my scarf.</string>
+</resources>
