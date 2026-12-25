@@ -22,6 +22,8 @@
         <include domain="database" path="house.db-wal" />
         <include domain="database" path="pet.db" />
         <include domain="database" path="pet.db-wal" />
+        <include domain="database" path="postcard.db" />
+        <include domain="database" path="postcard.db-wal" />
         <include domain="file" path="datastore/settings_prefs.preferences_pb" />
     </cloud-backup>
     <device-transfer>
@@ -31,6 +33,8 @@
         <include domain="database" path="house.db-wal" />
         <include domain="database" path="pet.db" />
         <include domain="database" path="pet.db-wal" />
+        <include domain="database" path="postcard.db" />
+        <include domain="database" path="postcard.db-wal" />
         <include domain="file" path="datastore/settings_prefs.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>

@@ -1,0 +1,67 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "cb236d12c573a7761a9711a551edc34a",
+    "entities": [
+      {
+        "tableName": "postcards",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`first_day` TEXT NOT NULL, `place` TEXT NOT NULL, `stage` TEXT NOT NULL, `kept_habits` TEXT NOT NULL, `opens_backdrop` INTEGER NOT NULL, `returned_leaves` INTEGER NOT NULL, `is_read` INTEGER NOT NULL, PRIMARY KEY(`first_day`))",
+        "fields": [
+          {
+            "fieldPath": "firstDay",
+            "columnName": "first_day",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "place",
+            "columnName": "place",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stage",
+            "columnName": "stage",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "keptHabits",
+            "columnName": "kept_habits",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "opensBackdrop",
+            "columnName": "opens_backdrop",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "returnedLeaves",
+            "columnName": "returned_leaves",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isRead",
+            "columnName": "is_read",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "first_day"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cb236d12c573a7761a9711a551edc34a')"
+    ]
+  }
+}

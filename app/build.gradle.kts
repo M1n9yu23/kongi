@@ -73,6 +73,7 @@ dependencies {
     implementation(projects.data.habit)
     implementation(projects.data.house)
     implementation(projects.data.pet)
+    implementation(projects.data.postcard)
     implementation(projects.data.settings)
     implementation(projects.data.watchSync)
     // OnboardingRoute or TodayRoute is the first screen on a fresh start.
