@@ -31,7 +31,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The two buttons over the picture of Kongi's house, one with a longer name. */
+/**
+ * The two buttons over the picture of Kongi's house, one with something new behind it,
+ * and one with a longer name.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDevice.SDK], qualifiers = ScreenshotDevice.QUALIFIERS)
@@ -41,6 +44,12 @@ class PixelPictureButtonScreenshotTest {
     private fun buttons() = composeRule.captureThemed(AccessibilityScope.Gallery) {
         Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.itemGap)) {
             PixelPictureButton(icon = AppIcons.Decorate, text = "꾸미기", onClick = {})
+            PixelPictureButton(
+                icon = AppIcons.Postcard,
+                text = "엽서 3",
+                onClick = {},
+                highlighted = true,
+            )
             PixelPictureButton(icon = AppIcons.Decorate, text = "Decorate the house", onClick = {})
         }
     }

@@ -33,6 +33,7 @@ import com.google.android.apps.common.testing.accessibility.framework.Accessibil
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResultUtils.matchesChecks
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityViewCheckResult
 import com.google.android.apps.common.testing.accessibility.framework.checks.DuplicateSpeakableTextCheck
+import com.google.android.apps.common.testing.accessibility.framework.checks.ImageContrastCheck
 import com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers.anything
@@ -57,6 +58,14 @@ enum class AccessibilityScope {
      * without the box as well.
      */
     BehindTools,
+
+    /**
+     * A screen around a painted scene, such as snow in front of a pale sky. The scene has a
+     * description to be read out, and its paint is not something to tell apart by contrast, so the
+     * contrast of images is not checked. Text contrast and everything else is. Capture the screen
+     * with another scene under [Screen] as well, which checks its icons.
+     */
+    Illustrated,
 }
 
 /**
@@ -85,6 +94,10 @@ internal fun ComposeContentTestRule.assertAccessible(
 
         AccessibilityScope.BehindTools -> matchesChecks(
             equalTo(TouchTargetSizeCheck::class.java),
+        )
+
+        AccessibilityScope.Illustrated -> matchesChecks(
+            equalTo(ImageContrastCheck::class.java),
         )
     }
     root.checkRoboAccessibility(

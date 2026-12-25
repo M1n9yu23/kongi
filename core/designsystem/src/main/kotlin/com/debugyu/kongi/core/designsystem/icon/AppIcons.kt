@@ -89,9 +89,13 @@ object AppIcons {
     /** Arranges Kongi's house. An armchair. */
     val Decorate = AppIcon(R.drawable.ic_decorate)
 
+    /** The postcards Kongi sends. A card with a stamp and lines of writing. */
+    val Postcard = AppIcon(R.drawable.ic_postcard)
+
     /** Every icon in this set, in the order they are declared, for galleries and tests. */
     val all: List<AppIcon> = listOf(
         Back, Close, Add, Remove, Check, ChevronRight, ChevronLeft, Edit, Delete, Settings,
         Undo, Reminder, Calendar, BambooLeaf, Watch, Account, Backup, Archive, Checklist, Decorate,
+        Postcard,
     )
 }

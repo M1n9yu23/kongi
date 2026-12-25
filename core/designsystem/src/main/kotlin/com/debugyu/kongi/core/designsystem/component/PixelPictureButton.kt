@@ -44,7 +44,7 @@ import com.debugyu.kongi.core.pixelart.withoutSpareRows
 /**
  * A small framed button over a picture, with an [icon] above its name, that opens something of the
  * picture's, such as arranging Kongi's house. It is solid, so that it stays readable whatever the
- * picture shows.
+ * picture shows. When [highlighted] it has the primary colours, for something new behind it.
  *
  * While pressed its border looks twice as thick, and while focused a line is drawn around it. It is
  * at least 48 dp in both directions and plays no haptic.
@@ -55,10 +55,13 @@ fun PixelPictureButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
 ) {
     val scheme = AppTheme.colorScheme
     val shape = AppTheme.shapes.control
     val interactionSource = remember { MutableInteractionSource() }
+    val face = if (highlighted) scheme.primary else scheme.background
+    val content = if (highlighted) scheme.onPrimary else scheme.onBackground
     val click = rememberHapticClick(InteractionRole.IconAction, onClick)
     Column(
         modifier = modifier
@@ -72,7 +75,7 @@ fun PixelPictureButton(
                 role = Role.Button,
                 onClick = click,
             )
-            .pixelFrame(shape = shape, face = scheme.background, line = scheme.outline)
+            .pixelFrame(shape = shape, face = face, line = scheme.outline)
             .sizeIn(minWidth = PictureButtonTokens.MinWidth)
             .padding(
                 start = PictureButtonTokens.HorizontalPadding,
@@ -84,10 +87,10 @@ fun PixelPictureButton(
         // No icon fills its last row, so the text can start in it.
         verticalArrangement = Arrangement.spacedBy(-AppTheme.spacing.uiPixel),
     ) {
-        PixelIcon(icon = icon, contentDescription = null, tint = scheme.onBackground)
+        PixelIcon(icon = icon, contentDescription = null, tint = content)
         Text(
             text = text,
-            color = scheme.onBackground,
+            color = content,
             style = AppTheme.typography.labelMedium.withoutSpareRows(),
             textAlign = TextAlign.Center,
         )
@@ -110,6 +113,12 @@ private fun PixelPictureButtonPreview(darkTheme: Boolean) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PixelPictureButton(icon = AppIcons.Decorate, text = "꾸미기", onClick = {})
+                PixelPictureButton(
+                    icon = AppIcons.Postcard,
+                    text = "엽서 3",
+                    onClick = {},
+                    highlighted = true,
+                )
             }
         }
     }

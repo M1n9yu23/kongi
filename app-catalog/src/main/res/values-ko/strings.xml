@@ -186,6 +186,8 @@
     <string name="catalog_picture_controls_title">그림 위 도구</string>
     <!-- Sample button in the catalog that opens the screen where a room is furnished. [CHAR LIMIT=10] -->
     <string name="catalog_picture_button">꾸미기</string>
+    <!-- Sample label of the button over a picture in its highlighted colours, as when postcards are waiting. [CHAR LIMIT=16] -->
+    <string name="catalog_picture_button_highlighted">엽서 3</string>
     <!-- Sample tool in the catalog that mirrors a piece of furniture. [CHAR LIMIT=10] -->
     <string name="catalog_tool_flip">뒤집기</string>
     <!-- Sample tool in the catalog that changes the color of a piece of furniture. A noun. [CHAR LIMIT=10] -->

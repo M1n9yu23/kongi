@@ -398,6 +398,12 @@ private fun PictureControls() {
             text = stringResource(R.string.catalog_picture_button),
             onClick = { taps++ },
         )
+        PixelPictureButton(
+            icon = AppIcons.Postcard,
+            text = stringResource(R.string.catalog_picture_button_highlighted),
+            onClick = { taps++ },
+            highlighted = true,
+        )
         listOf(true, false).forEach { isTailDown ->
             PixelToolbox(
                 tools = tools,
