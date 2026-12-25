@@ -66,10 +66,10 @@ import com.debugyu.kongi.core.designsystem.theme.AppTheme
  *
  * Focusing the box, or tapping it again, fades the number: the first digit typed replaces it, while
  * deleting edits it from its end. [onValueChange] runs as soon as the box holds a number in
- * [range]. The box takes only digits: when one more would pass the end of
- * [range], the number starts over from that digit. Left empty or below the range, it goes back to
- * [value] once the focus moves on, so there is never a wrong number to complain about. At rest the
- * number is padded with zeros to [minDigits].
+ * [range]. The box takes only digits: when one more would pass the end of [range], the number
+ * starts over from that digit, or stays as it is if that digit alone is below the range. Left
+ * empty or below the range, it goes back to [value] once the focus moves on, so there is never a
+ * wrong number to complain about. At rest the number is padded with zeros to [minDigits].
  *
  * A [value] that changes for another reason shows once the box is not focused. Greyed out and not
  * editable when [enabled] is false.
@@ -123,7 +123,7 @@ fun PixelNumberField(
                 .semantics { contentDescription = label },
             enabled = enabled,
             inputTransformation = remember(range) {
-                DigitsUpTo(range.last, takeStartOver = { startsOver.also { startsOver = false } })
+                DigitsWithin(range, takeStartOver = { startsOver.also { startsOver = false } })
             },
             textStyle = style,
             keyboardOptions = KeyboardOptions(
@@ -164,11 +164,13 @@ fun PixelNumberField(
 }
 
 /**
- * Keeps the text a number of at most [max]. Only what was just typed stays when [takeStartOver]
- * says that the number starts over, and when the edit would pass [max].
+ * Keeps the text a number of at most the end of [range]. Only what was just typed stays when
+ * [takeStartOver] says that the number starts over, and when the edit would pass that end. In the
+ * second case the typed number must be in [range] itself: a 0 after 10 in 1..99 would otherwise
+ * leave a 0 in the box while 10 is what counts.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private class DigitsUpTo(private val max: Int, private val takeStartOver: () -> Boolean) :
+private class DigitsWithin(private val range: IntRange, private val takeStartOver: () -> Boolean) :
     InputTransformation {
 
     override fun TextFieldBuffer.transformInput() {
@@ -179,10 +181,11 @@ private class DigitsUpTo(private val max: Int, private val takeStartOver: () -> 
             ""
         }
         val isNumber = typed.isNotEmpty() && fits(typed)
+        val isInRange = isNumber && typed.toInt() in range
         when {
             typed.isNotEmpty() && !isNumber -> revertAllChanges()
 
-            (takeStartOver() || !fits(text)) && isNumber -> {
+            (takeStartOver() && isNumber) || (!fits(text) && isInRange) -> {
                 replace(0, length, typed)
                 placeCursorAtEnd()
             }
@@ -191,9 +194,9 @@ private class DigitsUpTo(private val max: Int, private val takeStartOver: () -> 
         }
     }
 
-    private fun fits(text: CharSequence): Boolean = text.length <= max.toString().length &&
+    private fun fits(text: CharSequence): Boolean = text.length <= range.last.toString().length &&
         text.all { it in '0'..'9' } &&
-        (text.isEmpty() || text.toString().toInt() <= max)
+        (text.isEmpty() || text.toString().toInt() <= range.last)
 }
 
 private fun Int.padded(digits: Int): String = toString().padStart(digits, '0')

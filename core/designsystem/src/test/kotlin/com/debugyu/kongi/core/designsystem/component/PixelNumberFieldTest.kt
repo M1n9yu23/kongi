@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -48,6 +49,7 @@ class PixelNumberFieldTest {
     @get:Rule val composeRule = createComposeRule()
 
     private var minute by mutableIntStateOf(30)
+    private var hour by mutableIntStateOf(1)
 
     private val field get() = composeRule.onNodeWithContentDescription("분")
 
@@ -63,14 +65,19 @@ class PixelNumberFieldTest {
                         label = "분",
                         minDigits = 2,
                     )
-                    PixelNumberField(value = 1, onValueChange = {}, range = 1..12, label = "시")
+                    PixelNumberField(
+                        value = hour,
+                        onValueChange = { hour = it },
+                        range = 1..12,
+                        label = "시",
+                    )
                 }
             }
         }
     }
 
-    private fun type(digits: String) = digits.forEach {
-        field.performTextInput(it.toString())
+    private fun type(digits: String, into: SemanticsNodeInteraction = field) = digits.forEach {
+        into.performTextInput(it.toString())
         composeRule.waitForIdle()
     }
 
@@ -102,6 +109,29 @@ class PixelNumberFieldTest {
     }
 
     @Test
+    fun typing_digitThatPassesTheRangeAndIsBelowIt_keepsTheNumber() {
+        val hourField = composeRule.onNodeWithContentDescription("시")
+        hourField.requestFocus()
+        composeRule.waitForIdle()
+
+        type("100", into = hourField)
+
+        assertThat(hour).isEqualTo(10)
+        hourField.assertTextEquals("10")
+    }
+
+    @Test
+    fun typing_leadingZero_isKeptUntilTheNumberIsWhole() {
+        val hourField = composeRule.onNodeWithContentDescription("시")
+        hourField.requestFocus()
+        composeRule.waitForIdle()
+
+        type("09", into = hourField)
+
+        assertThat(hour).isEqualTo(9)
+    }
+
+    @Test
     fun typing_afterTappingAgain_replacesTheNumber() {
         field.performTouchInput { click() }
         composeRule.waitForIdle()
@@ -123,6 +153,16 @@ class PixelNumberFieldTest {
         type("9")
 
         assertThat(minute).isEqualTo(39)
+    }
+
+    @Test
+    fun typing_afterALetter_stillReplacesTheNumber() {
+        field.requestFocus()
+        composeRule.waitForIdle()
+
+        type("a4")
+
+        assertThat(minute).isEqualTo(4)
     }
 
     @Test
