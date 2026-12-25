@@ -21,8 +21,8 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
 
 /**
  * Draws Kongi at [stage] ahead of time: in every mood with and without its grass, asleep in its bed
- * and out of it, and in every act, on light and dark ground. Neither the first screen with Kongi
- * nor a checked habit then has to.
+ * and out of it, and in every act, on any ground. Neither the first screen with Kongi nor a checked
+ * habit then has to.
  *
  * Runs on the calling thread; call it off the main one. Pictures already drawn are kept, so
  * calling it again costs nothing.
@@ -31,8 +31,10 @@ fun prepareKongi(stage: KongiStage) {
     KongiMood.entries.forEach { mood -> KongiSheets.offGrass(stage, mood) }
     listOf(false, true).forEach { dark ->
         KongiMood.entries.forEach { mood -> KongiSheets.of(stage, mood, onDark = dark) }
-        KongiSheets.asleep(stage, atNight = dark)
-        KongiSheets.inBed(stage, atNight = dark)
-        KongiAct.entries.forEach { act -> KongiSheets.following(stage, act, atNight = dark) }
     }
+    KongiLetters.entries.forEach { letters ->
+        KongiSheets.asleep(stage, letters)
+        KongiAct.entries.forEach { act -> KongiSheets.following(stage, act, letters) }
+    }
+    listOf(KongiLetters.Dark, KongiLetters.Light).forEach { KongiSheets.inBed(stage, it) }
 }

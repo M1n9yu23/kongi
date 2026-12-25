@@ -60,8 +60,8 @@ class KongiSheetsTest {
                 KongiSheets.of(STAGE, mood, onDark = false)
         }
         val acts = KongiAct.entries.filter { act ->
-            KongiSheets.following(STAGE, act, atNight = true) !=
-                KongiSheets.following(STAGE, act, atNight = false)
+            KongiSheets.following(STAGE, act, KongiLetters.Light) !=
+                KongiSheets.following(STAGE, act, KongiLetters.Dark)
         }
 
         assertThat(moods).containsExactly(KongiMood.Asleep)
@@ -82,12 +82,14 @@ class KongiSheetsTest {
                     assertThat(KongiSheets.of(stage, mood, onDark = dark).frameCount)
                         .isEqualTo(KongiFrames.COUNT)
                 }
-                assertThat(KongiSheets.asleep(stage, atNight = dark).frameCount)
+            }
+            KongiLetters.entries.forEach { letters ->
+                assertThat(KongiSheets.asleep(stage, letters).frameCount)
                     .isEqualTo(KongiFrames.COUNT)
-                assertThat(KongiSheets.inBed(stage, atNight = dark).frameCount)
+                assertThat(KongiSheets.inBed(stage, letters).frameCount)
                     .isEqualTo(KongiFrames.inBed(stage).size)
                 KongiAct.entries.forEach { act ->
-                    assertThat(KongiSheets.following(stage, act, atNight = dark)?.frameCount)
+                    assertThat(KongiSheets.following(stage, act, letters)?.frameCount)
                         .isEqualTo(KongiActs.of(stage, act)?.size)
                 }
             }

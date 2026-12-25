@@ -216,6 +216,23 @@ internal class TodayHouseTest {
         }
     }
 
+    /** In the yard the letters are light in every light, with an outline to show on any backdrop. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun asleepInTheYard_snoresTheSameLettersInEveryLight() {
+        mood = KongiMood.Asleep
+        setHouse()
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_YARD).performClick()
+        composeRule.mainClock.advanceTimeBy(PAGE_CHANGE_MILLIS)
+        SceneLight.entries.forEach { next ->
+            light = next
+            composeRule.waitForIdle()
+            composeRule.mainClock.advanceTimeBy(MOMENT_MILLIS)
+
+            assertThat(DARK_LETTERS in kongiColors(), next.name).isEqualTo(false)
+        }
+    }
+
     private fun kongiColors(): Set<Color> {
         val kongi = composeRule.onNodeWithTag(TodayHouseTags.BTN_KONGI).captureToImage()
         val pixels = kongi.toPixelMap()

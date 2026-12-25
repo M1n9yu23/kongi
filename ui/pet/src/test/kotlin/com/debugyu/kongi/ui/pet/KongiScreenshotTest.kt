@@ -82,27 +82,44 @@ class KongiScreenshotTest {
     @Test
     @Config(qualifiers = "+night")
     fun listening_atNight_hearsNotesThatShowInTheDark() =
-        acts(listOf(KongiAct.Listen), picture = 0, atNight = true)
+        acts(listOf(KongiAct.Listen), picture = 0, letters = KongiLetters.Light)
 
-    private fun acts(acts: List<KongiAct>, picture: Int, atNight: Boolean = false) =
-        composeRule.captureThemed {
-            Grid(rows = acts, columns = KongiStage.entries) { act, stage ->
-                Act(stage, act, picture, atNight)
-            }
+    @Test fun listening_outdoors_hearsOutlinedNotes() =
+        acts(listOf(KongiAct.Listen), picture = 0, letters = KongiLetters.Outlined)
+
+    /** The tallest Kongi leaves the least room above it for the outline. */
+    @Test fun asleep_outdoors_snoresOutlinedLetters() = composeRule.captureThemed {
+        Grid(rows = SleepFrames, columns = KongiStage.entries) { frame, stage ->
+            PixelSprite(
+                sheet = KongiSheets.asleep(stage, KongiLetters.Outlined),
+                artPixelSize = KongiScreenshotTokens.RestArtPixel,
+                contentDescription = null,
+                frameIndex = { frame },
+            )
         }
+    }
+
+    private fun acts(
+        acts: List<KongiAct>,
+        picture: Int,
+        letters: KongiLetters = KongiLetters.Dark,
+    ) = composeRule.captureThemed {
+        Grid(rows = acts, columns = KongiStage.entries) { act, stage ->
+            Act(stage, act, picture, letters)
+        }
+    }
 
     @Test
     @Config(qualifiers = "+night")
-    fun inBed_everyStage_hasItsFaceAtTheSameHeight() = inBed(atNight = true)
+    fun inBed_everyStage_hasItsFaceAtTheSameHeight() = inBed(KongiLetters.Light)
 
     /** The letters are then the darker blue. */
-    @Test fun inBed_byDay_snoresInLettersThatShowOnAPaleWall() = inBed(atNight = false)
+    @Test fun inBed_byDay_snoresInLettersThatShowOnAPaleWall() = inBed(KongiLetters.Dark)
 
-    private fun inBed(atNight: Boolean) = composeRule.captureThemed {
-        val inBed = listOf(KongiFrames.REST, KongiFrames.BREATH, KongiFrames.ACCENT)
-        Grid(rows = inBed, columns = KongiStage.entries) { frame, stage ->
+    private fun inBed(letters: KongiLetters) = composeRule.captureThemed {
+        Grid(rows = SleepFrames, columns = KongiStage.entries) { frame, stage ->
             PixelSprite(
-                sheet = KongiSheets.inBed(stage, atNight),
+                sheet = KongiSheets.inBed(stage, letters),
                 artPixelSize = KongiScreenshotTokens.RestArtPixel,
                 contentDescription = null,
                 frameIndex = { frame },
@@ -122,6 +139,7 @@ class KongiScreenshotTest {
 }
 
 private val Frames = (0 until KongiFrames.COUNT).toList()
+private val SleepFrames = listOf(KongiFrames.REST, KongiFrames.BREATH, KongiFrames.ACCENT)
 
 @Composable
 private fun <R, C> Grid(rows: List<R>, columns: List<C>, cell: @Composable (R, C) -> Unit) {
@@ -150,12 +168,13 @@ private fun Frame(
 )
 
 @Composable
-private fun Act(stage: KongiStage, act: KongiAct, picture: Int, atNight: Boolean) = PixelSprite(
-    sheet = checkNotNull(KongiSheets.following(stage, act, atNight)),
-    artPixelSize = KongiScreenshotTokens.FrameArtPixel,
-    contentDescription = null,
-    frameIndex = { picture },
-)
+private fun Act(stage: KongiStage, act: KongiAct, picture: Int, letters: KongiLetters) =
+    PixelSprite(
+        sheet = checkNotNull(KongiSheets.following(stage, act, letters)),
+        artPixelSize = KongiScreenshotTokens.FrameArtPixel,
+        contentDescription = null,
+        frameIndex = { picture },
+    )
 
 private object KongiScreenshotTokens {
     val Gap = 4.dp

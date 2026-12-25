@@ -39,7 +39,8 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
  * blanket over it, whatever it does otherwise.
  *
  * Pass [isNight] for a scene in the colours of the night: the letters Kongi snores and the notes it
- * hears are then lighter.
+ * hears are then lighter. When it [isOutdoors] they are outlined instead, at any time of day, to
+ * stand out from whatever landscape is behind them.
  *
  * Art pixels are [artPixelSize] rounded down to whole device pixels, as in [PixelSprite].
  */
@@ -48,22 +49,28 @@ fun KongiAtHome(
     state: KongiAtHomeState,
     artPixelSize: Dp,
     isNight: Boolean,
+    isOutdoors: Boolean,
     modifier: Modifier = Modifier,
     isInBed: Boolean = false,
     contentDescription: String? = kongiDescription(state),
 ) {
+    val letters = when {
+        isOutdoors -> KongiLetters.Outlined
+        isNight -> KongiLetters.Light
+        else -> KongiLetters.Dark
+    }
     val doing = state.doing
     val act = (doing as? KongiDoing.Following)?.act
     val acting = if (act == null || isInBed) {
         null
     } else {
-        KongiSheets.following(state.stage, act, isNight)
+        KongiSheets.following(state.stage, act, letters)
     }
     PixelSprite(
         sheet = when {
-            isInBed -> KongiSheets.inBed(state.stage, isNight)
+            isInBed -> KongiSheets.inBed(state.stage, letters)
             acting != null -> acting
-            state.isAsleep -> KongiSheets.asleep(state.stage, isNight)
+            state.isAsleep -> KongiSheets.asleep(state.stage, letters)
             else -> KongiSheets.offGrass(state.stage, state.mood)
         },
         artPixelSize = artPixelSize,
@@ -98,5 +105,6 @@ private fun KongiAtHomePreview() {
         ),
         artPixelSize = 4.dp,
         isNight = false,
+        isOutdoors = false,
     )
 }

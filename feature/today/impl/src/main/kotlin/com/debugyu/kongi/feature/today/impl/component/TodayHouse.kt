@@ -100,11 +100,16 @@ internal fun TodayHouse(
 ) {
     val isPowerSaving by rememberPowerSaving()
     val kongi = rememberKongiAtHomeState(stage, mood, feedings, act, isStill = isPowerSaving)
-    val kongiAt: @Composable SceneScope.(SceneSpot, Boolean) -> Unit = { spot, isInBed ->
+    val kongiAt: @Composable SceneScope.(
+        SceneSpot,
+        HousePlace,
+        Boolean,
+    ) -> Unit = { spot, place, isInBed ->
         SceneKongi(
             name = name ?: stringResource(PetR.string.pet_kongi_default_name),
             state = kongi,
             isNight = conditions.light == SceneLight.Night,
+            isOutdoors = place == HousePlace.Yard,
             isInBed = isInBed,
             onClick = onKongiClick,
             modifier = Modifier.at(spot),
@@ -122,12 +127,20 @@ internal fun TodayHouse(
                     val cabin = house.cabin
                     val bed = cabin.bedSpot.takeIf { kongi.isAsleep }
                     val spot = bed ?: if (kongi.needsFloor) cabin.floorSpot else cabin.seatSpot
-                    CabinScene(cabin, conditions, spot = spot) { kongiAt(spot, bed != null) }
+                    CabinScene(cabin, conditions, spot = spot) {
+                        kongiAt(
+                            spot,
+                            HousePlace.Cabin,
+                            bed != null,
+                        )
+                    }
                 }
 
                 HousePlace.Yard -> {
                     val spot = house.yard.floorSpot
-                    YardScene(house.yard, conditions, spot = spot) { kongiAt(spot, false) }
+                    YardScene(house.yard, conditions, spot = spot) {
+                        kongiAt(spot, HousePlace.Yard, false)
+                    }
                 }
             }
         }
@@ -166,6 +179,7 @@ private fun SceneScope.SceneKongi(
     name: String,
     state: KongiAtHomeState,
     isNight: Boolean,
+    isOutdoors: Boolean,
     isInBed: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -181,6 +195,7 @@ private fun SceneScope.SceneKongi(
             state = state,
             artPixelSize = artPixelSize,
             isNight = isNight,
+            isOutdoors = isOutdoors,
             isInBed = isInBed,
         )
     }

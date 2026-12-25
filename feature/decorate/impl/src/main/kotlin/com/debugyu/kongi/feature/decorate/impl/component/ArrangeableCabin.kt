@@ -163,6 +163,7 @@ internal fun ArrangeableCabin(
             state = kongi,
             artPixelSize = artPixelSize,
             isNight = conditions.light == SceneLight.Night,
+            isOutdoors = false,
             isInBed = spot == shown.bedSpot,
             // Part of the picture here: what can be acted on is the furniture.
             contentDescription = null,
