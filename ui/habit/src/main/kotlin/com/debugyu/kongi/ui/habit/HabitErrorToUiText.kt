@@ -14,15 +14,18 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.feature.today.impl
+package com.debugyu.kongi.ui.habit
 
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.core.presentation.toUiText
 import com.debugyu.kongi.domain.habit.error.HabitError
 
-/** The message for a check-in or undo that failed. */
-internal fun HabitError.toUiText(): UiText = when (this) {
+/**
+ * The message for a check-in, an undo or a count that could not be saved. The errors only a habit
+ * form can cause read as a failed save; the form has its own messages for them.
+ */
+fun HabitError.toUiText(): UiText = when (this) {
     HabitError.NOT_FOUND -> DataError.Local.NOT_FOUND.toUiText()
 
     HabitError.DISK_FULL -> DataError.Local.DISK_FULL.toUiText()

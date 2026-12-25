@@ -40,6 +40,7 @@ import com.debugyu.kongi.domain.postcard.usecase.ObservePostcardsUseCase
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
 import com.debugyu.kongi.feature.today.impl.model.toKongiAct
+import com.debugyu.kongi.ui.habit.toUiText
 import com.debugyu.kongi.ui.house.toSceneConditions
 import com.debugyu.kongi.ui.pet.KongiAct
 import dagger.hilt.android.lifecycle.HiltViewModel

@@ -25,6 +25,8 @@ dependencies {
     // HabitIconImage() takes a Modifier and a Dp, and the icon the habit domain defines.
     api(libs.androidx.compose.ui)
     api(projects.domain.habit)
+    // HabitError.toUiText() returns a UiText.
+    api(projects.core.presentation)
     implementation(projects.core.pixelart)
     // The screenshot tests lay the icons out in rows.
     testImplementation(libs.androidx.compose.foundation.layout)
