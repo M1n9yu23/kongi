@@ -22,6 +22,26 @@ package com.debugyu.kongi.domain.house.model
  * @property view what the window looks out on, chosen independently of the yard's own backdrop.
  */
 data class Cabin(val view: YardBackdrop, val furniture: List<PlacedFurniture>) {
+
+    /** Returns where [item] is, or null while it is not in the room. */
+    operator fun get(item: Furniture): PlacedFurniture? = furniture.find { it.item == item }
+
+    /**
+     * Returns this room with [placed] in it, moved there if the room already has that item. Of two
+     * pieces standing equally close, the one put down last covers the other.
+     */
+    fun put(placed: PlacedFurniture): Cabin = copy(furniture = without(placed.item) + placed)
+
+    /** Returns this room without [item]. */
+    fun putAway(item: Furniture): Cabin = copy(furniture = without(item))
+
+    /** Returns this room with [item] mirrored where it stands. */
+    fun flip(item: Furniture): Cabin = copy(
+        furniture = furniture.map { if (it.item == item) it.copy(flipped = !it.flipped) else it },
+    )
+
+    private fun without(item: Furniture) = furniture.filter { it.item != item }
+
     companion object {
         /** Columns of the room that every screen shows, in art pixels: as many as of the yard. */
         const val COLUMNS: Int = Yard.COLUMNS

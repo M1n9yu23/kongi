@@ -50,4 +50,8 @@ enum class Furniture(val spot: FurnitureSpot, override val price: Int = 0) : Hou
 
     /** Lights the room around it at night. */
     FloorLamp(FurnitureSpot.Floor, price = 30),
+    ;
+
+    /** Whether it can be mirrored. A clock that is would tell the wrong time. */
+    val isFlippable: Boolean get() = this != Clock
 }
