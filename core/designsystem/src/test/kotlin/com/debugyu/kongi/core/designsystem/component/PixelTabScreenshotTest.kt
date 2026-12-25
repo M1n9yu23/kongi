@@ -42,6 +42,9 @@ class PixelTabScreenshotTest {
 
     private fun tabs() = composeRule.captureThemed(AccessibilityScope.Gallery) { Tabs() }
 
+    private fun largeTabs() =
+        composeRule.captureThemed(AccessibilityScope.Gallery) { Tabs(PixelTabSize.Large) }
+
     @Test fun tabs_light_fillTheSelectedOne() = tabs()
 
     @Test
@@ -51,16 +54,26 @@ class PixelTabScreenshotTest {
     @Test
     @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
     fun tabs_largeFont_growWithTheText() = tabs()
+
+    @Test fun largeTabs_light_areAsHighAsAButton() = largeTabs()
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun largeTabs_night_areAsHighAsAButton() = largeTabs()
+
+    @Test
+    @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun largeTabs_largeFont_growWithTheText() = largeTabs()
 }
 
 @Composable
-private fun Tabs() {
+private fun Tabs(size: PixelTabSize = PixelTabSize.Small) {
     Row(
         modifier = Modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.uiPixel),
     ) {
-        PixelTab(text = "방", selected = true, onClick = {})
-        PixelTab(text = "마당", selected = false, onClick = {})
-        PixelTab(text = "담과 바닥", selected = false, onClick = {})
+        PixelTab(text = "방", selected = true, onClick = {}, size = size)
+        PixelTab(text = "마당", selected = false, onClick = {}, size = size)
+        PixelTab(text = "담과 바닥", selected = false, onClick = {}, size = size)
     }
 }

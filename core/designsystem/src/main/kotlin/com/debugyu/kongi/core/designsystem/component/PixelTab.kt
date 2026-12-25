@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.interaction.PixelIndication
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
@@ -43,18 +44,24 @@ import com.debugyu.kongi.core.designsystem.theme.AppTheme
  *
  * The [selected] tab is filled with the primary colour, the others with the background colour.
  * While pressed its border looks twice as thick, and while focused a line is drawn around it. It
- * plays no haptic. It keeps 10 dp clear above and below its frame, which makes the touch target of a
- * tab with the smallest frame 48 dp tall. Put the tabs of one group in a parent with
- * `Modifier.selectableGroup()`.
+ * plays no haptic. It keeps some room clear above and below its frame, which makes the touch target
+ * of a tab with the smallest frame of either [size] 48 dp tall. Put the tabs of one group in a parent
+ * with `Modifier.selectableGroup()`.
  */
 @Composable
-fun PixelTab(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PixelTab(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: PixelTabSize = PixelTabSize.Small,
+) {
     val scheme = AppTheme.colorScheme
     val shape = AppTheme.shapes.control
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .padding(vertical = TabTokens.TouchMargin)
+            .padding(vertical = size.touchMargin)
             .selectable(
                 selected = selected,
                 interactionSource = interactionSource,
@@ -71,7 +78,7 @@ fun PixelTab(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
                 face = if (selected) scheme.primary else scheme.background,
                 line = scheme.outline,
             )
-            .sizeIn(minWidth = TabTokens.MinWidth, minHeight = TabTokens.MinHeight)
+            .sizeIn(minWidth = TabTokens.MinWidth, minHeight = size.minHeight)
             .padding(
                 horizontal = TabTokens.HorizontalPadding,
                 vertical = TabTokens.VerticalPadding,
@@ -87,10 +94,18 @@ fun PixelTab(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
     }
 }
 
+private val PixelTabSize.minHeight: Dp
+    get() = when (this) {
+        PixelTabSize.Small -> 28.dp
+        PixelTabSize.Large -> 40.dp
+    }
+
+private val PixelTabSize.touchMargin: Dp
+    get() = (TabTokens.TouchTarget - minHeight) / 2
+
 private object TabTokens {
+    val TouchTarget = 48.dp
     val MinWidth = 48.dp
-    val MinHeight = 28.dp
-    val TouchMargin = 10.dp
     val HorizontalPadding = 8.dp
     val VerticalPadding = 4.dp
 }
@@ -105,6 +120,12 @@ private fun PixelTabPreview(darkTheme: Boolean) {
             ) {
                 PixelTab(text = "방", selected = true, onClick = {})
                 PixelTab(text = "마당", selected = false, onClick = {})
+                PixelTab(
+                    text = "마당",
+                    selected = false,
+                    onClick = {},
+                    size = PixelTabSize.Large,
+                )
             }
         }
     }
