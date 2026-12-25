@@ -215,7 +215,7 @@ internal class CabinPainterTest {
             }
 
             assertThat(changed).isNotEmpty()
-            val area = cabin.bedArea()!!
+            val area = cabin.bed!!.area
             assertThat(
                 changed.filter { (column, row) -> column !in area.columns || row !in area.rows },
             ).isEmpty()
@@ -224,7 +224,7 @@ internal class CabinPainterTest {
 
     /** In the rug's place Kongi sits at row 26: what stands farther back must not hide it. */
     @Test
-    fun drawInFrontOf_onTheRug_paintsOnlyWhatStandsCloser() {
+    fun coverAt_onTheRug_paintsOnlyWhatStandsCloser() {
         val behind = PlacedFurniture(Furniture.TeaTable, column = 60, row = 26)
         val closer = PlacedFurniture(Furniture.Cushion, column = 70, row = 27)
         val rug = PlacedFurniture(Furniture.Rug, column = 49, row = 31)
@@ -235,7 +235,7 @@ internal class CabinPainterTest {
     }
 
     @Test
-    fun drawInFrontOf_inTheBed_paintsTheBlanketAndWhatStandsInFrontOfTheBed() {
+    fun coverAt_inTheBed_paintsTheBlanketAndWhatStandsInFrontOfTheBed() {
         listOf(false, true).forEach { flipped ->
             val bed = PlacedFurniture(Furniture.Bed, column = 50, row = 20, flipped = flipped)
             val behind = PlacedFurniture(Furniture.Bookshelf, column = 52, row = 19)
@@ -259,7 +259,7 @@ internal class CabinPainterTest {
 
     /** Something between the front of the sofa and whoever sits on it is hidden by the sofa. */
     @Test
-    fun drawInFrontOf_onTheSofa_leavesOutTheSofaAndWhatItHides() {
+    fun coverAt_onTheSofa_leavesOutTheSofaAndWhatItHides() {
         val sofa = PlacedFurniture(Furniture.Sofa, column = 50, row = 20)
         val hidden = PlacedFurniture(Furniture.Cushion, column = 52, row = 18)
         val closer = PlacedFurniture(Furniture.TeaTable, column = 55, row = 24)
@@ -270,14 +270,14 @@ internal class CabinPainterTest {
     }
 
     @Test
-    fun movementsInFrontOf_stove_areItsOnlyWhileItStandsCloser() {
+    fun coverAt_stove_movesOnlyWhileItStandsCloser() {
         val rug = PlacedFurniture(Furniture.Rug, column = 49, row = 31)
         val back = PlacedFurniture(Furniture.Stove, column = 60, row = 5)
         val behind = Cabin(YardBackdrop.CherryRiver, listOf(rug, back))
         val inFront = behind.copy(furniture = listOf(rug, back.copy(row = 40)))
 
-        assertThat(behind.movementsInFrontOf(behind.floorSpot)).isEmpty()
-        assertThat(inFront.movementsInFrontOf(inFront.floorSpot).size).isEqualTo(1)
+        assertThat(behind.coverAt(behind.floorSpot).movements).isEmpty()
+        assertThat(inFront.coverAt(inFront.floorSpot).movements.size).isEqualTo(1)
     }
 
     @Test
@@ -292,9 +292,18 @@ internal class CabinPainterTest {
         assertThat(paint(Cabin.Default).symbols()).isNotEqualTo(bare.symbols())
     }
 
+    @Test
+    fun coverAt_closerPieceIsPicked_leavesItOut() {
+        val room = Cabin.Default.put(PlacedFurniture(Furniture.Sofa, column = 60, row = 43))
+
+        val cover = room.coverAt(room.floorSpot, picked = Furniture.Sofa)
+
+        assertThat(cover).isEqualTo(Cabin.Default.coverAt(Cabin.Default.floorSpot))
+    }
+
     private fun coverAt(furniture: List<PlacedFurniture>, spot: Cabin.() -> SceneSpot) =
         Cabin(YardBackdrop.BambooGrove, furniture).let { cabin ->
-            emptyCover().apply { drawInFrontOf(cabin.spot(), cabin) }
+            emptyCover().apply { draw(cabin.coverAt(cabin.spot())) }
         }
 
     /** What [placed] alone looks like, on nothing. */

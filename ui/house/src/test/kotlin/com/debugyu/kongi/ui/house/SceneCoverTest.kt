@@ -52,7 +52,7 @@ internal class SceneCoverTest {
         val cabin = Cabin.Default
         val low = SceneFrame(WIDTH, SceneFrame.CABIN_FLOOR_ROWS, SceneFrame.CABIN_FLOOR_ROWS)
         val cover = SceneCover(low, movements = emptyList()) { tick ->
-            drawInFrontOf(cabin.bedSpot!!, cabin, tick)
+            draw(cabin.coverAt(cabin.bedSpot!!), tick)
         }
 
         val areas = cover.at(0)

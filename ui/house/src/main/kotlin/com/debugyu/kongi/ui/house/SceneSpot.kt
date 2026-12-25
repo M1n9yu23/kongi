@@ -32,12 +32,24 @@ import com.debugyu.kongi.domain.house.model.YardItem
  * of the first [piecesBehind]; the others stand closer and cover them.
  */
 @Immutable
-data class SceneSpot(val column: Int, val depth: Int, internal val piecesBehind: Int)
+data class SceneSpot(val column: Int, val depth: Int, internal val piecesBehind: Int) {
+
+    /** About as much of the scene as Kongi takes up here. */
+    val area: SceneArea
+        get() = SceneArea(
+            columns = column - SpotTokens.KONGI_SIZE / 2..column + SpotTokens.KONGI_SIZE / 2,
+            rows = depth - SpotTokens.KONGI_SIZE..depth,
+        )
+
+    /** The part of [area] Kongi's face is in while it sits here. */
+    val faceArea: SceneArea
+        get() = area.let { it.copy(rows = it.rows.first..depth - SpotTokens.KONGI_CHIN) }
+}
 
 /** The middle of the rug, wherever it lies, or of the floor in a room without one. */
 val Cabin.floorSpot: SceneSpot
     get() {
-        val rug = placed(Furniture.Rug) ?: SpotTokens.Rug
+        val rug = this[Furniture.Rug] ?: SpotTokens.Rug
         val depth = rug.row - SpotTokens.RUG_EDGE
         return SceneSpot(
             column = rug.column + FurnitureArt.Rug.width / 2,
@@ -50,7 +62,7 @@ val Cabin.floorSpot: SceneSpot
 
 /** On the sofa, or [floorSpot] in a room without one. */
 val Cabin.seatSpot: SceneSpot
-    get() = placed(Furniture.Sofa)?.let { sofa ->
+    get() = this[Furniture.Sofa]?.let { sofa ->
         SceneSpot(
             column = sofa.column + FurnitureArt.Sofa.width / 2,
             depth = sofa.row - SpotTokens.SOFA_SEAT,
@@ -90,11 +102,14 @@ val Yard.floorSpot: SceneSpot
         )
     }
 
-internal val Cabin.bed: PlacedFurniture? get() = placed(Furniture.Bed)
-
-private fun Cabin.placed(item: Furniture): PlacedFurniture? = furniture.find { it.item == item }
+internal val Cabin.bed: PlacedFurniture? get() = this[Furniture.Bed]
 
 private object SpotTokens {
+    const val KONGI_SIZE = 20
+
+    /** Rows of Kongi below its face. */
+    const val KONGI_CHIN = 7
+
     /** The rug and the deck everyone starts with, for where they were in a house without them. */
     val Rug = PlacedFurniture(Furniture.Rug, column = 49, row = 31)
     val Deck = PlacedYardItem(YardItem.Deck, column = 54, depth = 22)

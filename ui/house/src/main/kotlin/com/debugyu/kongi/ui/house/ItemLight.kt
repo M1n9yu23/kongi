@@ -34,7 +34,22 @@ internal fun SceneCanvas.light(
     left: Int,
     bottom: Int,
     flipped: Boolean,
-) {
-    val column = if (flipped) grid.width - light.column else light.column
-    light(left + column, bottom - light.height, light.glow)
+) = light(light.columnIn(grid, left, flipped), bottom - light.height, light.glow)
+
+/** Returns how far this light reaches from [grid], drawn as in [SceneCanvas.light]. */
+internal fun ItemLight.areaAround(
+    grid: PixelGrid,
+    left: Int,
+    bottom: Int,
+    flipped: Boolean,
+): SceneArea {
+    val column = columnIn(grid, left, flipped)
+    val row = bottom - height
+    return SceneArea(
+        columns = column - glow.columns until column + glow.columns,
+        rows = row - glow.rows until row + glow.rows,
+    )
 }
+
+private fun ItemLight.columnIn(grid: PixelGrid, left: Int, flipped: Boolean): Int =
+    left + if (flipped) grid.width - column else column

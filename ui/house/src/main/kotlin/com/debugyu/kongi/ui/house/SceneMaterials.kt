@@ -46,9 +46,11 @@ import com.debugyu.kongi.core.pixelart.ScreenColors
  * - In the air: `F` fog and the top of a raindrop, `V` a shooting star and the middle of a firefly,
  *   `R` the green light around it.
  * - `o` is the outline, and `.` lets what is behind show through.
+ *
+ * @property colors the colour of each symbol.
  */
 @OptIn(InternalPaletteApi::class)
-internal class SceneMaterials private constructor(private val colors: Map<Char, Color>) {
+internal class SceneMaterials private constructor(val colors: Map<Char, Color>) {
 
     private val argb = IntArray(SYMBOL_LIMIT).also { table ->
         colors.forEach { (symbol, color) -> table[symbol.code] = color.toArgb() }

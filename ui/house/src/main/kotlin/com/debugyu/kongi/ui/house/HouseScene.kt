@@ -18,6 +18,7 @@ package com.debugyu.kongi.ui.house
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -45,6 +46,9 @@ import androidx.compose.ui.unit.IntSize
  * [content] is drawn on top, and then once more the parts of the picture that [cover], remembered in
  * the same way, says are closer. While [isBedInUse], the picture shows its bed that way.
  *
+ * What [highlight] returns, remembered in the same way, is drawn over all of that, or under
+ * [content] if it says so. [overlay] is on top of everything, for controls that act on the scene.
+ *
  * The picture moves only while some of it is on the screen, and stops with the rest of Compose while
  * the app is in the background. With animations turned off or the battery saver on, it rests on its
  * first picture.
@@ -57,6 +61,8 @@ internal fun HouseScene(
     cover: @Composable (SceneFrame) -> SceneCover?,
     modifier: Modifier = Modifier,
     isBedInUse: Boolean = false,
+    highlight: @Composable (SceneFrame) -> SceneHighlight? = { null },
+    overlay: @Composable SceneScope.() -> Unit = {},
     content: @Composable SceneScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -66,13 +72,17 @@ internal fun HouseScene(
         }
         val shown = picture(frame)
         val closer = cover(frame)
+        val picked = highlight(frame)
         val clock = remember { SceneClock() }
         var isVisible by remember { mutableStateOf(false) }
         val isPowerSaving by rememberPowerSaving()
-        LaunchedEffect(clock, shown, isVisible, isPowerSaving) {
+        // Not the pictures themselves: while a piece is dragged there is a new one for every place it
+        // passes, and a clock that starts over each time would never get to the next tick.
+        val rhythms = shown.rhythms + picked?.picture?.rhythms.orEmpty()
+        LaunchedEffect(clock, rhythms, isVisible, isPowerSaving) {
             when {
                 isPowerSaving -> clock.rest()
-                isVisible -> clock.run(shown::nextChangeAfter)
+                isVisible -> clock.run(rhythms::nextChangeAfter)
             }
         }
         val density = LocalDensity.current
@@ -82,28 +92,44 @@ internal fun HouseScene(
                 .fillMaxWidth()
                 .height(with(density) { frame.heightPx.toDp() })
                 .onVisibilityChanged(minFractionVisible = 0f) { isVisible = it }
-                .clipToBounds()
-                .drawWithContent {
-                    val tick = clock.tick
-                    val image = shown.at(tick, isBedInUse)
-                    drawScene(image, frame, SceneArea(frame.columns, frame.rows))
-                    drawContent()
-                    closer?.at(tick)?.forEach { drawScene(image, frame, it) }
-                },
+                .clipToBounds(),
         ) {
-            scope.content()
+            Box(
+                modifier = Modifier.fillMaxSize().drawWithContent {
+                    val tick = clock.tick
+                    val image = shown.at(tick, isBedInUse, picked?.lamp)
+                    drawPart(image, shown.area, frame, shown.area)
+                    if (picked?.isUnderContent == true) drawHighlight(picked, frame, tick)
+                    drawContent()
+                    closer?.at(tick)?.forEach { drawPart(image, shown.area, frame, it) }
+                    if (picked?.isUnderContent == false) drawHighlight(picked, frame, tick)
+                },
+            ) {
+                scope.content()
+            }
+            scope.overlay()
         }
     }
 }
 
-/** Draws the part of [image], a picture of the whole [frame], that [area] covers in its place. */
-private fun DrawScope.drawScene(image: ImageBitmap, frame: SceneFrame, area: SceneArea) {
+private fun DrawScope.drawHighlight(highlight: SceneHighlight, frame: SceneFrame, tick: Int) {
+    val picture = highlight.picture
+    drawPart(picture.at(tick), picture.area, frame, picture.area)
+}
+
+/** Draws the part of [image], a picture of [whole], that [area] covers in its place. */
+private fun DrawScope.drawPart(
+    image: ImageBitmap,
+    whole: SceneArea,
+    frame: SceneFrame,
+    area: SceneArea,
+) {
     val size = IntSize(area.width, area.height)
     drawImage(
         image = image,
         srcOffset = IntOffset(
-            x = area.columns.first - frame.columns.first,
-            y = area.rows.first - frame.rows.first,
+            x = area.columns.first - whole.columns.first,
+            y = area.rows.first - whole.rows.first,
         ),
         srcSize = size,
         dstOffset = IntOffset(

@@ -17,6 +17,7 @@
 package com.debugyu.kongi.ui.house
 
 import com.debugyu.kongi.domain.house.model.Yard
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -42,6 +43,9 @@ internal data class SceneFrame(val widthPx: Int, val rowCount: Int, val floorRow
     /** The rows, ending with the closest row of the floor: a taller scene shows more sky or wall. */
     val rows: IntRange = (floorRows - rowCount) until floorRows
 
+    /** Everything of the scene that is at least partly on the screen. */
+    val area: SceneArea get() = SceneArea(columns, rows)
+
     /**
      * Returns this frame without the rows at the top that do not fit in [maxHeightPx]. The floor
      * always stays whole.
@@ -54,6 +58,12 @@ internal data class SceneFrame(val widthPx: Int, val rowCount: Int, val floorRow
 
     /** Returns the distance from the top of the scene to [row]. */
     fun rowPx(row: Int): Int = (row - rows.first) * cellPx
+
+    /** Returns the column [px] device pixels from the left edge of the screen. */
+    fun columnAt(px: Float): Int = floor((px - leftPx) / cellPx).toInt()
+
+    /** Returns the row [px] device pixels from the top of the scene. */
+    fun rowAt(px: Float): Int = floor(px / cellPx).toInt() + rows.first
 
     companion object {
         /** Rows of the yard in front of its back edge. */

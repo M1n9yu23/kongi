@@ -22,6 +22,7 @@ import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.YardBackdrop
+import kotlin.math.abs
 
 /** Seen from the room, the world outside the window moves this many times slower. */
 internal const val TICKS_PER_STEP_OUTSIDE = 3
@@ -29,46 +30,55 @@ internal const val TICKS_PER_STEP_OUTSIDE = 3
 /**
  * Paints [cabin] as it is at [tick], back to front: wall, floor, window, and then the furniture,
  * from what hangs on the wall to what stands closest. While [isBedInUse], the bed is drawn as it is
- * over someone who lies in it, but without them.
+ * over someone who lies in it, but without them. With [guide], dots mark the part of the room a
+ * piece that belongs there can be put on.
  */
 internal fun SceneCanvas.drawCabin(
     cabin: Cabin,
     conditions: SceneConditions,
     tick: Int = 0,
     isBedInUse: Boolean = false,
+    guide: FurnitureSpot? = null,
 ) {
     drawTiled(CabinArt.Wallpaper)
     drawRepeating(CabinArt.WoodenFloor)
     drawWindow(cabin.view, conditions, tick)
     if (Sunbeam.isIn(conditions)) drawSunbeam()
+    if (guide != null) drawGuide(guide)
     cabin.backToFront().forEach { drawFurniture(it, tick, isBedInUse) }
-    if (conditions.light == SceneLight.Night) lightLamps(cabin.furniture)
+    if (conditions.light == SceneLight.Night) light(cabin.lights())
 }
 
 /**
- * Paints only what covers whoever is at [spot] in [cabin], and nothing where they can be seen: the
- * furniture that stands closer and, in the bed, its blanket.
+ * What covers someone in a room: the blanket of the [bed] they lie in, or null if they are not in
+ * it, and the [furniture] that stands closer, from back to front.
  */
-internal fun SceneCanvas.drawInFrontOf(spot: SceneSpot, cabin: Cabin, tick: Int = 0) {
-    if (spot == cabin.bedSpot) {
-        cabin.bed?.let { bed ->
-            val blanket = FurnitureArt.Blanket.let { if (bed.flipped) it.mirrored() else it }
-            draw(blanket, bed.column, bed.row + 1 - blanket.height)
-        }
-    }
-    cabin.inFrontOf(spot).forEach { drawFurniture(it, tick, isBedInUse = false) }
+internal data class CabinCover(val bed: PlacedFurniture?, val furniture: List<PlacedFurniture>) {
+    /** What of it moves by itself. */
+    val movements: List<Movement> get() = furniture.mapNotNull { it.movement() }
 }
 
-/** Returns what moves by itself of the furniture that covers whoever is at [spot]. */
-internal fun Cabin.movementsInFrontOf(spot: SceneSpot): List<Movement> =
-    inFrontOf(spot).mapNotNull { it.movement() }
+/**
+ * Returns what covers whoever is at [spot]. The piece that is [picked] does not count: it is drawn
+ * over everything anyway.
+ */
+internal fun Cabin.coverAt(spot: SceneSpot, picked: Furniture? = null) = CabinCover(
+    bed = bed.takeIf { spot == bedSpot },
+    furniture = backToFront().drop(spot.piecesBehind).filter { it.item != picked },
+)
+
+/** Paints only [cover], and nothing where whoever is behind it can be seen. */
+internal fun SceneCanvas.draw(cover: CabinCover, tick: Int = 0) {
+    cover.bed?.let { bed ->
+        val blanket = FurnitureArt.Blanket.let { if (bed.flipped) it.mirrored() else it }
+        draw(blanket, bed.column, bed.row + 1 - blanket.height)
+    }
+    cover.furniture.forEach { drawFurniture(it, tick, isBedInUse = false) }
+}
 
 /** Returns the furniture in the order it is painted. */
 internal fun Cabin.backToFront(): List<PlacedFurniture> =
     furniture.sortedWith(compareBy({ it.item.spot }, { it.row }))
-
-private fun Cabin.inFrontOf(spot: SceneSpot): List<PlacedFurniture> =
-    backToFront().drop(spot.piecesBehind)
 
 /** Returns what moves by itself in [cabin] and outside its window. */
 internal fun movementsOf(cabin: Cabin): List<Movement> {
@@ -85,7 +95,7 @@ internal fun movementsOf(cabin: Cabin): List<Movement> {
     return outside + cabin.furniture.mapNotNull { it.movement() }
 }
 
-private fun PlacedFurniture.movement(): Movement? = FurnitureLook.of(item).ticksPerFrame?.let {
+internal fun PlacedFurniture.movement(): Movement? = FurnitureLook.of(item).ticksPerFrame?.let {
     val grid = gridAt(tick = 0)
     grid.movement(column, row + 1 - grid.height, ticks = it)
 }
@@ -102,14 +112,59 @@ internal fun Cabin.steamSources(): List<SteamSource> = furniture.mapNotNull { pl
     }
 }
 
-/** Returns where the bed in this room is, or null if there is none. */
-internal fun Cabin.bedArea(): SceneArea? = bed?.let { placed ->
-    val grid = placed.gridAt(tick = 0)
-    SceneArea(
-        columns = placed.column until placed.column + grid.width,
-        rows = placed.row + 1 - grid.height..placed.row,
-    )
+/**
+ * Paints [placed] the way it looks while the user arranges it: the piece itself with a band around
+ * its outer contour, and none in the gaps inside it. The cord of one that hangs has no band.
+ */
+internal fun SceneCanvas.drawPicked(placed: PlacedFurniture, tick: Int = 0) {
+    val grid = placed.gridAt(tick)
+    val top = placed.row + 1 - grid.height
+    val spans = List(grid.height) { y -> grid.filledColumns(y) }
+    if (placed.item.spot == FurnitureSpot.Ceiling) drawCord(placed.column + grid.width / 2, top)
+    fun isInside(column: Int, row: Int) =
+        spans.getOrNull(row - top)?.contains(column - placed.column) == true
+    PickedBand.entries.forEach { band ->
+        paint { column, row ->
+            val isNear = !isInside(column, row) &&
+                band.reach.any { (x, y) -> isInside(column + x, row + y) }
+            if (isNear) band.material else PixelGrid.TRANSPARENT
+        }
+    }
+    draw(grid, placed.column, top)
 }
+
+/** Returns the columns of row [y] from the first painted pixel to the last, or null if it is empty. */
+internal fun PixelGrid.filledColumns(y: Int): IntRange? {
+    val painted = (0 until width).filter { x -> this[x, y] != PixelGrid.TRANSPARENT }
+    return if (painted.isEmpty()) null else painted.first()..painted.last()
+}
+
+/** Marks the bare part of the room [spot] is about with dots, as far apart as pieces are put. */
+private fun SceneCanvas.drawGuide(spot: FurnitureSpot) {
+    val (places, bare) = when (spot) {
+        FurnitureSpot.Wall, FurnitureSpot.Ceiling ->
+            CabinPlaces.WallRows to CabinTokens.BareWall
+
+        FurnitureSpot.FloorCovering, FurnitureSpot.Floor ->
+            CabinPlaces.FloorRows to CabinTokens.BareFloor
+    }
+    for (row in CabinPlaces.dotRows(places)) {
+        for (column in CabinPlaces.DotColumns) {
+            val isBare = column in columns && row in rows && this[column, row] in bare
+            if (isBare) set(column, row, Material.PAPER)
+        }
+    }
+}
+
+/** The pixels this piece takes up. */
+val PlacedFurniture.area: SceneArea
+    get() {
+        val grid = gridAt(tick = 0)
+        return SceneArea(
+            columns = column until column + grid.width,
+            rows = row + 1 - grid.height..row,
+        )
+    }
 
 private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditions, tick: Int) {
     val window = CabinArt.Window
@@ -137,35 +192,54 @@ private fun SceneCanvas.drawFurniture(placed: PlacedFurniture, tick: Int, isBedI
     val top = placed.row + 1 - grid.height
     draw(grid, placed.column, top)
     if (placed.item.spot == FurnitureSpot.Ceiling) {
-        // The cord it hangs from, however far up the ceiling is.
-        for (row in rows.first until top) {
-            set(placed.column + grid.width / 2, row, Material.OUTLINE)
-        }
+        drawCord(placed.column + grid.width / 2, top)
     }
+}
+
+/** Paints what a piece with its top at row [top] hangs from, however far up the ceiling is. */
+private fun SceneCanvas.drawCord(column: Int, top: Int) {
+    for (row in rows.first until top) set(column, row, Material.OUTLINE)
 }
 
 /**
- * Lights what is around every lamp in [furniture]. A rug gives no light of its own, but while any
- * lamp is on it catches enough to brighten the floor around it. The rug itself is lit all over,
- * since the sparse dots at the edge of a light would spoil its pattern.
+ * Returns the light this room only has at night with [held], which it is not part of, or null if
+ * that makes no difference. A lamp also lights the rug if it is the first one, and the rug is lit
+ * wherever it is held while there is a lamp.
  */
-private fun SceneCanvas.lightLamps(furniture: List<PlacedFurniture>) {
-    val lamps = furniture.filter { FurnitureLook.of(it.item).light != null }
-    if (lamps.isEmpty()) return
-    lamps.forEach { lamp -> FurnitureLook.of(lamp.item).light?.let { lightAround(lamp, it) } }
-    furniture.filter { it.item.spot == FurnitureSpot.FloorCovering }.forEach { rug ->
-        lightAround(rug, CabinTokens.RugLight)
-        lightAll(
-            columns = rug.column until rug.column + FurnitureArt.Rug.width,
-            rows = rug.row + 1 - FurnitureArt.Rug.height..rug.row,
-        )
-    }
+internal fun Cabin.lampFrom(held: PlacedFurniture): SceneCanvas? {
+    val lights = put(held).lights() - lights().keys
+    if (lights.isEmpty()) return null
+    val area = lights.map { (placed, light) -> light.areaAround(placed) }
+        .reduce(SceneArea::joinedWith)
+    return SceneCanvas(area.columns, area.rows).apply { light(lights) }
 }
 
-private fun SceneCanvas.lightAround(placed: PlacedFurniture, light: ItemLight) =
-    light(light, placed.gridAt(tick = 0), placed.column, placed.row, placed.flipped)
+/**
+ * Returns what shines in this room at night, and how. A rug gives no light of its own, but while any
+ * lamp is on it catches enough to brighten the floor around it.
+ */
+private fun Cabin.lights(): Map<PlacedFurniture, ItemLight> {
+    val lamps = furniture.mapNotNull { placed ->
+        FurnitureLook.of(placed.item).light?.let { placed to it }
+    }
+    val rug = this[Furniture.Rug]?.takeIf { lamps.isNotEmpty() }
+    return lamps.toMap() + listOfNotNull(rug?.let { it to CabinTokens.RugLight })
+}
 
-private fun PlacedFurniture.gridAt(tick: Int): PixelGrid {
+/**
+ * Lights what is around everything in [lights]. The rug itself is lit all over, since the sparse
+ * dots at the edge of a light would spoil its pattern.
+ */
+private fun SceneCanvas.light(lights: Map<PlacedFurniture, ItemLight>) =
+    lights.forEach { (placed, light) ->
+        light(light, placed.gridAt(tick = 0), placed.column, placed.row, placed.flipped)
+        if (placed.item == Furniture.Rug) lightAll(placed.area.columns, placed.area.rows)
+    }
+
+private fun ItemLight.areaAround(placed: PlacedFurniture): SceneArea =
+    areaAround(placed.gridAt(tick = 0), placed.column, placed.row, placed.flipped)
+
+internal fun PlacedFurniture.gridAt(tick: Int): PixelGrid {
     val look = FurnitureLook.of(item)
     val frames = if (flipped) look.mirrored else look.frames
     return if (look.ticksPerFrame == null) {
@@ -276,7 +350,24 @@ private class Outlook(val column: Int, val row: Int, val sun: SunPlace) {
     }
 }
 
+/** How far the band around a picked piece reaches out from it, in art pixels. */
+internal const val PICKED_BAND = 2
+
+/** What a picked piece is set off from the room with, from the outside in: [material] to [width]. */
+private enum class PickedBand(val material: Char, width: Int) {
+    Line(Material.OUTLINE, width = PICKED_BAND),
+    Glow(Material.FIREFLY, width = 1),
+    ;
+
+    /** Every step from a pixel of the band to one of the piece. */
+    val reach: List<Pair<Int, Int>> = (-width..width).flatMap { x ->
+        (-width..width).map { y -> x to y }
+    }.filter { (x, y) -> abs(x) + abs(y) <= width }
+}
+
 private object CabinTokens {
+    val BareWall = setOf(Material.WALL, Material.WALL_PATTERN)
+    val BareFloor = setOf(Material.FLOORBOARD, Material.FLOOR_GAP)
     val BedInUse = FurnitureArt.UncoveredBed.overlay(FurnitureArt.Blanket)
     val RugLight = ItemLight(column = 29, height = 11, glow = Glow(columns = 46, rows = 18))
 }

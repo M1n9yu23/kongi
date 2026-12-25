@@ -31,12 +31,15 @@ internal data class Movement(val area: SceneArea, val ticks: Int) {
     /** Whether the picture at [tick] differs from the one at [earlier]. */
     fun hasMoved(earlier: Int, tick: Int): Boolean = earlier / ticks != tick / ticks
 
-    /** Returns the first tick after [tick] at which the picture changes. */
-    fun nextChangeAfter(tick: Int): Int = (tick / ticks + 1) * ticks
-
     /** Returns this movement as far as it is within [columns] and [rows], or null if it is not. */
     fun within(columns: IntRange, rows: IntRange): Movement? =
         area.within(columns, rows)?.let { copy(area = it) }
 
     fun movedBy(columns: Int, rows: Int): Movement = copy(area = area.movedBy(columns, rows))
 }
+
+/**
+ * Returns the first tick after [tick] at which something that changes every so many ticks, for one
+ * of these numbers of them, does so. Returns null if there are none.
+ */
+internal fun Set<Int>.nextChangeAfter(tick: Int): Int? = minOfOrNull { (tick / it + 1) * it }

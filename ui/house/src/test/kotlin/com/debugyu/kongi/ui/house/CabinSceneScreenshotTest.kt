@@ -114,6 +114,38 @@ class CabinSceneScreenshotTest {
         ) { if (seatSpot == floorSpot) checkNotNull(bedSpot) else seatSpot }
     }
 
+    /** Whatever is being arranged is drawn whole and by daylight, with dots where it can go. */
+    @Test fun cabin_everyPiecePicked_standsOutByDayAndNight() = composeRule.captureThemed {
+        val room = Cabin(YardBackdrop.BambooGrove, EveryPiece)
+        Column(verticalArrangement = Arrangement.spacedBy(CabinSheetTokens.Gap)) {
+            Furniture.entries.chunked(CabinSheetTokens.COLUMNS).forEachIndexed { index, row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(CabinSheetTokens.Gap)) {
+                    row.forEach { item ->
+                        CabinScene(
+                            cabin = room,
+                            conditions = SceneConditions(
+                                if (index % 2 == 0) SceneLight.Day else SceneLight.Night,
+                            ),
+                            picked = item,
+                            modifier = Modifier.width(CabinSheetTokens.Width),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** The approved drawing of the decorate screen: the plant picked between rug and bookshelf. */
+    @Test fun cabin_plantPickedAtPhoneWidth_keepsWholePixels() = composeRule.captureThemed {
+        CabinScene(
+            cabin = Cabin.Default.put(
+                PlacedFurniture(Furniture.PottedBamboo, column = 82, row = 5),
+            ),
+            conditions = Day,
+            picked = Furniture.PottedBamboo,
+        )
+    }
+
     /** Each of [cabins] by day and by night with a white block for Kongi at [spot]. */
     private fun occupied(cabins: List<Cabin>, spot: Cabin.() -> SceneSpot) =
         composeRule.captureThemed {

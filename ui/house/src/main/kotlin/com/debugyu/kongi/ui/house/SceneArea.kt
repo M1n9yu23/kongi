@@ -16,20 +16,40 @@
 
 package com.debugyu.kongi.ui.house
 
+import androidx.compose.runtime.Immutable
 import com.debugyu.kongi.core.pixelart.PixelGrid
 
-/** The pixels of a scene within [columns] and [rows]. */
-internal data class SceneArea(val columns: IntRange, val rows: IntRange) {
+/** The pixels of a scene within [columns] and [rows], in the scene's art pixels. */
+@Immutable
+data class SceneArea(val columns: IntRange, val rows: IntRange) {
     val width: Int get() = columns.last - columns.first + 1
     val height: Int get() = rows.last - rows.first + 1
 
+    internal fun contains(column: Int, row: Int): Boolean = column in columns && row in rows
+
+    /** Returns how many pixels this area and [other] have in common. */
+    internal fun overlapWith(other: SceneArea): Int =
+        within(other.columns, other.rows)?.let { it.width * it.height } ?: 0
+
+    /** Returns the smallest area that holds this one and [other]. */
+    internal fun joinedWith(other: SceneArea): SceneArea = SceneArea(
+        columns = columns.joinedWith(other.columns),
+        rows = rows.joinedWith(other.rows),
+    )
+
+    /** Returns this area with [pixels] more on every side. */
+    internal fun grownBy(pixels: Int): SceneArea = SceneArea(
+        columns = columns.first - pixels..columns.last + pixels,
+        rows = rows.first - pixels..rows.last + pixels,
+    )
+
     /** Returns this area as far as it is within [columns] and [rows], or null if it is not. */
-    fun within(columns: IntRange, rows: IntRange): SceneArea? = SceneArea(
+    internal fun within(columns: IntRange, rows: IntRange): SceneArea? = SceneArea(
         columns = this.columns.intersectedWith(columns),
         rows = this.rows.intersectedWith(rows),
     ).takeUnless { it.columns.isEmpty() || it.rows.isEmpty() }
 
-    fun movedBy(columns: Int, rows: Int): SceneArea = SceneArea(
+    internal fun movedBy(columns: Int, rows: Int): SceneArea = SceneArea(
         columns = this.columns.first + columns..this.columns.last + columns,
         rows = this.rows.first + rows..this.rows.last + rows,
     )
@@ -69,3 +89,6 @@ private fun SceneCanvas.paintedColumns(row: Int): List<IntRange> = buildList {
 
 private fun IntRange.intersectedWith(other: IntRange): IntRange =
     maxOf(first, other.first)..minOf(last, other.last)
+
+private fun IntRange.joinedWith(other: IntRange): IntRange =
+    minOf(first, other.first)..maxOf(last, other.last)

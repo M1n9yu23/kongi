@@ -80,7 +80,7 @@ internal fun yardPicture(yard: Yard, conditions: SceneConditions, frame: SceneFr
         )
     }
     return ScenePicture(
-        frame = frame,
+        area = frame.area,
         tables = tables,
         movements = movementsOf(yard, frame.columns),
         effects = effects.takeIf { outdoors.effects.isNotEmpty() },

@@ -31,6 +31,13 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
 
     val width: Int = columns.count()
     val height: Int = rows.count()
+    val area: SceneArea = SceneArea(columns, rows)
+
+    /**
+     * A canvas whose light falls on this one too, wherever the two overlap. It can be swapped for
+     * another without painting what it shines on again.
+     */
+    var lamp: SceneCanvas? = null
 
     private val symbols = CharArray(width * height) { PixelGrid.TRANSPARENT }
     private val lit = BooleanArray(width * height)
@@ -177,17 +184,30 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
 
     /** Returns the picture row by row as ARGB colours. */
     fun toPixels(tables: SceneTables): IntArray =
-        IntArray(symbols.size) { index -> tableAt(index, tables).argbOf(symbols[index]) }
+        IntArray(symbols.size).also { copyPixels(area, tables, it) }
+
+    /** Writes the ARGB colours of [area] to their places in [pixels], as [toPixels] orders them. */
+    fun copyPixels(area: SceneArea, tables: SceneTables, pixels: IntArray) {
+        for (row in area.rows) {
+            for (column in area.columns) {
+                pixels[indexOf(column, row)] = argbAt(column, row, this[column, row], tables)
+            }
+        }
+    }
 
     /** Returns the ARGB colour [symbol] would have in the light that falls on a pixel. */
-    fun argbAt(column: Int, row: Int, symbol: Char, tables: SceneTables): Int =
-        tableAt(indexOf(column, row), tables).argbOf(symbol)
-
-    private fun tableAt(index: Int, tables: SceneTables): SceneMaterials = when {
-        outside[index] -> tables.behindGlass
-        lit[index] -> tables.lamplit
-        else -> tables.materials
+    fun argbAt(column: Int, row: Int, symbol: Char, tables: SceneTables): Int {
+        val index = indexOf(column, row)
+        val materials = when {
+            outside[index] -> tables.behindGlass
+            lit[index] || lamp?.isLit(column, row) == true -> tables.lamplit
+            else -> tables.materials
+        }
+        return materials.argbOf(symbol)
     }
+
+    private fun isLit(column: Int, row: Int): Boolean =
+        column in columns && row in rows && lit[indexOf(column, row)]
 
     /** Returns the position of a pixel in [toPixels]. */
     fun indexOf(column: Int, row: Int): Int = (row - rows.first) * width + column - columns.first

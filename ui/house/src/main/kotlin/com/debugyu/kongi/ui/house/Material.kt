@@ -34,6 +34,8 @@ internal object Material {
     const val WALL = 'm'
     const val WALL_PATTERN = 'M'
     const val FLOORBOARD = 'x'
+    const val FLOOR_GAP = 'X'
+    const val PAPER = 'h'
     const val SUNLIT_WALL = 'S'
     const val SUNLIT_FLOOR = 'b'
     const val OUTLINE = 'o'
@@ -41,6 +43,7 @@ internal object Material {
     const val FOAM = 'N'
     const val STARLIGHT = 'V'
     const val GOLD = 'y'
+    const val FIREFLY = 'u'
     const val RED = 'f'
 
     /** Stands for the wings of a butterfly, which come in several colours. */

@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.LayoutScopeMarker
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 
 /** Places the children of a scene by its art pixels instead of by dp. */
 @LayoutScopeMarker
@@ -32,6 +34,18 @@ interface SceneScope {
 
     /** Puts the child at [spot], the middle of its bottom edge on it. */
     fun Modifier.at(spot: SceneSpot): Modifier
+
+    /** Puts the child over [area] and makes it as large. */
+    fun Modifier.over(area: SceneArea): Modifier
+
+    /** Returns [area] in device pixels from the top left corner of the scene. */
+    fun boundsOf(area: SceneArea): IntRect
+
+    /** Returns the scene's column [x] device pixels from its left edge. */
+    fun columnAt(x: Float): Int
+
+    /** Returns the scene's row [y] device pixels from its top edge. */
+    fun rowAt(y: Float): Int
 }
 
 internal class FrameSceneScope(private val frame: SceneFrame, density: Density) : SceneScope {
@@ -47,4 +61,21 @@ internal class FrameSceneScope(private val frame: SceneFrame, density: Density) 
             )
         }
     }
+
+    override fun Modifier.over(area: SceneArea): Modifier = layout { measurable, _ ->
+        val bounds = boundsOf(area)
+        val placeable = measurable.measure(Constraints.fixed(bounds.width, bounds.height))
+        layout(placeable.width, placeable.height) { placeable.place(bounds.topLeft) }
+    }
+
+    override fun boundsOf(area: SceneArea): IntRect = IntRect(
+        left = frame.columnPx(area.columns.first),
+        top = frame.rowPx(area.rows.first),
+        right = frame.columnPx(area.columns.last + 1),
+        bottom = frame.rowPx(area.rows.last + 1),
+    )
+
+    override fun columnAt(x: Float): Int = frame.columnAt(x)
+
+    override fun rowAt(y: Float): Int = frame.rowAt(y)
 }

@@ -40,11 +40,18 @@ internal class MovementTest {
     @Test
     fun nextChangeAfter_anyTick_isTheFirstOneThatMoved() {
         for (tick in 0..12) {
-            val next = movement.nextChangeAfter(tick)
+            val next = setOf(movement.ticks).nextChangeAfter(tick)!!
 
             assertThat(movement.hasMoved(tick, next)).isTrue()
             assertThat(movement.hasMoved(tick, next - 1)).isFalse()
         }
+    }
+
+    @Test
+    fun nextChangeAfter_severalRhythms_isTheSoonest() {
+        assertThat(setOf(15, 4, 6).nextChangeAfter(5)).isEqualTo(6)
+        assertThat(setOf(15, 4, 6).nextChangeAfter(6)).isEqualTo(8)
+        assertThat(emptySet<Int>().nextChangeAfter(0)).isNull()
     }
 
     @Test
