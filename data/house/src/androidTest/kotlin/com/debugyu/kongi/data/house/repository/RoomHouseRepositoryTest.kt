@@ -31,6 +31,8 @@ import com.debugyu.kongi.data.house.HouseUserDataParticipant
 import com.debugyu.kongi.data.house.entity.OwnedItemEntity
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.House
@@ -38,6 +40,7 @@ import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardFence
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +82,8 @@ internal class RoomHouseRepositoryTest {
     @Test
     fun save_eachPartTwice_emitsTheLastOfEach() = runTest {
         val cabin = Cabin.Default.copy(
+            wallpaper = CabinWallpaper.WoodPanels,
+            floor = CabinFloor.DarkFloorboards,
             furniture = listOf(PlacedFurniture(Furniture.Bed, column = 40, row = 9, true)),
         )
         val yard = Yard.Default.copy(fence = YardFence.None)
@@ -149,6 +154,21 @@ internal class RoomHouseRepositoryTest {
     }
 
     @Test
+    fun giveSnack_afterAPurchase_spendsWhatIsLeftAndNoMore() = runTest {
+        val earned = Furniture.Sofa.price + Snack.IcePop.price * 2
+        repository.bringHome(Furniture.Sofa, earned)
+
+        val outcomes = List(3) {
+            async(Dispatchers.Default) { repository.giveSnack(Snack.IcePop, earned) }
+        }.awaitAll()
+
+        assertThat(outcomes.count { it == Outcome.Success(true) }).isEqualTo(2)
+        assertThat(repository.observeSpentLeafCount().first()).isEqualTo(earned)
+        assertThat(repository.bringHome(Furniture.FloorLamp, earned))
+            .isEqualTo(Outcome.Success(false))
+    }
+
+    @Test
     fun ownedItemFromANewerVersion_isNotShownButItsLeavesStaySpent() = runTest {
         database.houseDao().insertOwnedItem(OwnedItemEntity("furniture", "Piano", 80))
 
@@ -176,6 +196,7 @@ internal class RoomHouseRepositoryTest {
         repository.saveYard(Yard.Default)
         repository.saveAmbience(Ambience.Default)
         repository.bringHome(Furniture.Sofa, earnedLeaves = 100)
+        repository.giveSnack(Snack.IcePop, earnedLeaves = 100)
         val tables = tables()
         assertThat(tables).contains("owned_items")
 

@@ -37,8 +37,8 @@ private val layoutJson = Json { ignoreUnknownKeys = true }
 private const val EFFECT_SEPARATOR = ","
 
 /**
- * Reads a stored cabin. Furniture this version does not know is left out, and an unknown view
- * becomes the one every house starts with. A piece in a colour it does not come in has its first
+ * Reads a stored cabin. Furniture this version does not know is left out, and an unknown view,
+ * wallpaper or floor becomes the one every house starts with. A piece in a colour it does not come in has its first
  * one.
  */
 internal fun CabinEntity.toCabin(): Cabin = Cabin(
@@ -52,6 +52,8 @@ internal fun CabinEntity.toCabin(): Cabin = Cabin(
         val furniture = enumOrNull<Furniture>(item) ?: return@mapNotNull null
         enumOrNull<ItemColor>(color)?.takeIf { it in furniture.colors }?.let { furniture to it }
     }.toMap(),
+    wallpaper = enumOrNull(wallpaper) ?: Cabin.Default.wallpaper,
+    floor = enumOrNull(floor) ?: Cabin.Default.floor,
 )
 
 internal fun Cabin.toEntity(): CabinEntity = CabinEntity(
@@ -62,6 +64,8 @@ internal fun Cabin.toEntity(): CabinEntity = CabinEntity(
     colors = layoutJson.encodeToString(
         colors.entries.associate { (item, color) -> item.name to color.name },
     ),
+    wallpaper = wallpaper.name,
+    floor = floor.name,
 )
 
 /** Reads a stored yard, treating what this version does not know as [toCabin] does. */

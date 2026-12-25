@@ -32,7 +32,9 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlaceableItem
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.usecase.BringHomeItemUseCase
+import com.debugyu.kongi.domain.house.usecase.GiveSnackUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveLeafBalanceUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveOwnedItemsUseCase
@@ -99,6 +101,7 @@ internal class DecorateViewModel @AssistedInject constructor(
     observeKongiGrowth: ObserveKongiGrowthUseCase,
     observeKongiMood: ObserveKongiMoodUseCase,
     private val bringHome: BringHomeItemUseCase,
+    private val giveSnack: GiveSnackUseCase,
     private val saveCabin: SaveCabinUseCase,
     private val saveYard: SaveYardUseCase,
     private val saveAmbience: SaveAmbienceUseCase,
@@ -122,7 +125,7 @@ internal class DecorateViewModel @AssistedInject constructor(
 
     /** What is being paid for right now. */
     private val paying: MutableSet<HouseItem> = ConcurrentHashMap.newKeySet()
-    private val purchases = MutableStateFlow(0)
+    private val payments = MutableStateFlow(Payments())
     private val userMessage = MutableStateFlow<UiText?>(null)
 
     private val belongings: Flow<Belongings?> = combine(
@@ -152,7 +155,7 @@ internal class DecorateViewModel @AssistedInject constructor(
             ) { mood, stage -> Kongi(hour, mood, stage) }
         }
 
-    private val dialogue = combine(section, picked, offer, purchases, userMessage, ::Dialogue)
+    private val dialogue = combine(section, picked, offer, payments, userMessage, ::Dialogue)
 
     val state: StateFlow<DecorateState> = combine(
         belongings,
@@ -178,8 +181,11 @@ internal class DecorateViewModel @AssistedInject constructor(
                     HouseItemUi(it, belongings.statusOf(it, section), layout.colorOf(it))
                 },
                 leaves = belongings.leaves,
-                offer = dialogue.offer?.item,
-                purchases = dialogue.purchases,
+                offer = (dialogue.offer as? Offer.Item)?.item,
+                snackOffer = (dialogue.offer as? Offer.Treat)?.snack,
+                purchases = dialogue.payments.count,
+                snacksGiven = dialogue.payments.snacks,
+                lastSnack = dialogue.payments.lastSnack,
                 canUndo = belongings.arrangement.earlier.isNotEmpty(),
                 isLoading = false,
                 userMessage = dialogue.message,
@@ -200,6 +206,9 @@ internal class DecorateViewModel @AssistedInject constructor(
             is DecorateAction.OnSectionClick -> show(action.section)
 
             is DecorateAction.OnItemClick -> choose(action.item)
+
+            is DecorateAction.OnSnackClick ->
+                offerFor(action.snack.price, Offer.Treat(action.snack))
 
             is DecorateAction.OnPick -> picked.value = action.item
 
@@ -236,7 +245,11 @@ internal class DecorateViewModel @AssistedInject constructor(
 
             DecorateAction.OnUndoClick -> undo()
 
-            DecorateAction.OnOfferAccept -> pay()
+            DecorateAction.OnOfferAccept -> when (val accepted = offer.getAndUpdate { null }) {
+                is Offer.Item -> pay(accepted)
+                is Offer.Treat -> give(accepted.snack)
+                null -> Unit
+            }
 
             DecorateAction.OnOfferDismiss -> offer.value = null
 
@@ -256,37 +269,37 @@ internal class DecorateViewModel @AssistedInject constructor(
         val shown = state.value
         when (shown.items.find { it.item == item }?.status) {
             ItemStatus.InUse, ItemStatus.Owned -> use(item, shown.section)
-
-            ItemStatus.ForLeaves -> {
-                val missing = item.price - shown.leaves
-                if (missing > 0) {
-                    userMessage.value = UiText.PluralResource(
-                        R.plurals.decorate_leaves_missing,
-                        missing,
-                        listOf(missing),
-                    )
-                } else {
-                    offer.value = Offer(item, shown.section)
-                }
-            }
-
+            ItemStatus.ForLeaves -> offerFor(item.price, Offer.Item(item, shown.section))
             null -> Unit
         }
     }
 
+    /** Makes [next] the offer, or says how many leaves are missing for its [price]. */
+    private fun offerFor(price: Int, next: Offer) {
+        val missing = price - state.value.leaves
+        if (missing > 0) {
+            userMessage.value = UiText.PluralResource(
+                R.plurals.decorate_leaves_missing,
+                missing,
+                listOf(missing),
+            )
+        } else {
+            offer.value = next
+        }
+    }
+
     /**
-     * Closes the offer and pays for it. The list goes on saying that it costs leaves until the
+     * Pays for an offer that was closed. The list goes on saying that it costs leaves until the
      * payment is stored, so the same thing can be offered and accepted again. Nothing comes of that.
      */
-    private fun pay() {
-        val (item, section) = offer.value ?: return
-        offer.value = null
+    private fun pay(accepted: Offer.Item) {
+        val (item, section) = accepted
         if (!paying.add(item)) return
         appScope.launch {
             bringHome(item)
                 .onSuccess {
                     Timber.i("물건을 들였어요 (%s, 잎 %d장)", item.name, item.price)
-                    purchases.update { it + 1 }
+                    payments.update { it.copy(count = it.count + 1) }
                     use(item, section)
                 }
                 .onFailure { error ->
@@ -294,6 +307,25 @@ internal class DecorateViewModel @AssistedInject constructor(
                     userMessage.value = error.toUiText()
                 }
             paying -= item
+        }
+    }
+
+    /**
+     * Pays for [snack], which Kongi then eats: on the floor, so nothing stays picked that could be in
+     * its way. There is no taking back a snack.
+     */
+    private fun give(snack: Snack) {
+        appScope.launch {
+            giveSnack(snack)
+                .onSuccess {
+                    Timber.i("간식을 줬어요 (%s, 잎 %d장)", snack.name, snack.price)
+                    picked.value = null
+                    payments.update { it.with(snack) }
+                }
+                .onFailure { error ->
+                    Timber.w("간식을 주지 못했어요 (%s, 오류=%s)", snack.name, error)
+                    userMessage.value = error.toUiText()
+                }
         }
     }
 
@@ -424,8 +456,22 @@ internal class DecorateViewModel @AssistedInject constructor(
         }
     }
 
-    /** Something to pay for, and the [section] it is then used in. */
-    private data class Offer(val item: HouseItem, val section: DecorateSection)
+    /** Something to pay for. */
+    private sealed interface Offer {
+        /** Something for the house, and the [section] it is then used in. */
+        data class Item(val item: HouseItem, val section: DecorateSection) : Offer
+
+        data class Treat(val snack: Snack) : Offer
+    }
+
+    /** How many times something was paid for since the screen opened, and how often it was a snack. */
+    private data class Payments(
+        val count: Int = 0,
+        val snacks: Int = 0,
+        val lastSnack: Snack? = null,
+    ) {
+        fun with(snack: Snack) = Payments(count + 1, snacks + 1, snack)
+    }
 
     /** The user's house and what they have for it. */
     private data class Belongings(
@@ -447,7 +493,7 @@ internal class DecorateViewModel @AssistedInject constructor(
         val section: DecorateSection,
         val picked: PlaceableItem?,
         val offer: Offer?,
-        val purchases: Int,
+        val payments: Payments,
         val message: UiText?,
     )
 

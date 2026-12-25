@@ -17,9 +17,12 @@
 package com.debugyu.kongi.feature.decorate.impl.model
 
 import androidx.annotation.StringRes
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.ItemColor
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 import com.debugyu.kongi.domain.house.model.YardFence
 import com.debugyu.kongi.domain.house.model.YardGround
@@ -35,6 +38,18 @@ internal val HouseItem.nameRes: Int
         is YardBackdrop -> backdropNameRes
         is YardFence -> fenceNameRes
         is YardGround -> groundNameRes
+        is CabinWallpaper -> wallpaperNameRes
+        is CabinFloor -> floorNameRes
+    }
+
+@get:StringRes
+internal val Snack.nameRes: Int
+    get() = when (this) {
+        Snack.BambooShoot -> R.string.decorate_bamboo_shoot
+        Snack.Watermelon -> R.string.decorate_watermelon
+        Snack.SweetPotato -> R.string.decorate_sweet_potato
+        Snack.IcePop -> R.string.decorate_ice_pop
+        Snack.StrawberryCake -> R.string.decorate_strawberry_cake
     }
 
 @get:StringRes
@@ -103,4 +118,20 @@ private val YardGround.groundNameRes: Int
         YardGround.SteppingStones -> R.string.decorate_stepping_stones
         YardGround.Sand -> R.string.decorate_sand
         YardGround.Snow -> R.string.decorate_snow
+    }
+
+private val CabinWallpaper.wallpaperNameRes: Int
+    get() = when (this) {
+        CabinWallpaper.LeafStripes -> R.string.decorate_leaf_stripes
+        CabinWallpaper.Clouds -> R.string.decorate_clouds
+        CabinWallpaper.Flowers -> R.string.decorate_flowers
+        CabinWallpaper.WoodPanels -> R.string.decorate_wood_panels
+    }
+
+private val CabinFloor.floorNameRes: Int
+    get() = when (this) {
+        CabinFloor.Floorboards -> R.string.decorate_floorboards
+        CabinFloor.DarkFloorboards -> R.string.decorate_dark_floorboards
+        CabinFloor.CheckedTiles -> R.string.decorate_checked_tiles
+        CabinFloor.OiledPaper -> R.string.decorate_oiled_paper
     }

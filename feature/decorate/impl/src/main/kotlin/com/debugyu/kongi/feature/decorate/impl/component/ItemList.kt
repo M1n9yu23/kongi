@@ -19,7 +19,8 @@ package com.debugyu.kongi.feature.decorate.impl.component
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.PlaceableItem
 import com.debugyu.kongi.domain.house.model.YardFence
@@ -28,6 +29,7 @@ import com.debugyu.kongi.feature.decorate.impl.DecorateAction
 import com.debugyu.kongi.feature.decorate.impl.DecorateState
 import com.debugyu.kongi.feature.decorate.impl.R
 import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
+import com.debugyu.kongi.feature.decorate.impl.model.nameRes
 
 /**
  * Everything the section of [state] has, in as many columns as there is room for. [above] scrolls with
@@ -40,11 +42,15 @@ internal fun ItemList(
     above: @Composable () -> Unit = {},
 ) {
     if (state.items.all { it.item is PlaceableItem }) {
-        val minWidth = maxOf(
-            ListTokens.TileMinWidth * tileScale(),
-            minWidthOfTiles(state.items.map { it.item }),
-        )
-        ItemRows(state.items, TileLayout(minWidth), above) { item, modifier ->
+        ItemRows(
+            state.items,
+            itemLayout(
+                state.items.map {
+                    it.item.nameRes
+                },
+            ),
+            above,
+        ) { item, modifier ->
             ItemTile(
                 item = item,
                 isPicked = item.item == state.picked,
@@ -57,6 +63,7 @@ internal fun ItemList(
             ChoiceTile(
                 item = item,
                 section = state.section,
+                cabin = state.cabin,
                 yard = state.yard,
                 light = state.conditions.light,
                 onClick = { onAction(DecorateAction.OnItemClick(item.item)) },
@@ -86,13 +93,10 @@ private val HouseItem.headingRes: Int?
     get() = when (this) {
         is YardFence -> R.string.decorate_fence
         is YardGround -> R.string.decorate_ground
+        is CabinWallpaper -> R.string.decorate_wallpaper
+        is CabinFloor -> R.string.decorate_floor
         else -> null
     }
 
 /** Unlike the item itself, this can be saved with the place of the list. */
 private val HouseItem.key: String get() = "${headingRes ?: 0}_$name"
-
-private object ListTokens {
-    /** Three to a row on a phone of the usual width. */
-    val TileMinWidth = 118.dp
-}

@@ -23,12 +23,13 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import kotlinx.coroutines.flow.Flow
 
 /**
  * Owns Kongi's house: how it is arranged, what the user has for it and the bamboo leaves spent on
- * that.
+ * that and on snacks.
  *
  * The leaves the user has earned are not stored here. The habit domain counts them, and what is
  * left is the difference. Earned leaves are never taken back, so a purchase allowed once can never
@@ -48,7 +49,7 @@ interface HouseRepository {
     /** Emits everything the user has, [HouseItem.starters] included. */
     fun observeOwnedItems(): Flow<Set<HouseItem>>
 
-    /** Emits the bamboo leaves spent so far, over everything the user has. */
+    /** Emits the bamboo leaves spent so far, over everything the user has and every snack given. */
     fun observeSpentLeafCount(): Flow<Int>
 
     /** Replaces the whole cabin in one write, so a house is never saved halfway. */
@@ -68,4 +69,11 @@ interface HouseRepository {
      * taps cannot spend the same leaves twice.
      */
     suspend fun bringHome(item: HouseItem, earnedLeaves: Int): Outcome<Boolean, DataError.Local>
+
+    /**
+     * Spends the [Snack.price] of [snack], given that the user has earned [earnedLeaves] in total.
+     * Returns whether there were enough leaves left; if not, nothing is stored. Every call pays for
+     * one more snack. Counts and spends in one transaction, as [bringHome] does.
+     */
+    suspend fun giveSnack(snack: Snack, earnedLeaves: Int): Outcome<Boolean, DataError.Local>
 }

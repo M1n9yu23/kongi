@@ -23,6 +23,7 @@ import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.core.domain.Outcome
 import com.debugyu.kongi.data.house.HouseDatabase
 import com.debugyu.kongi.data.house.dao.HouseDao
+import com.debugyu.kongi.data.house.entity.GivenSnackEntity
 import com.debugyu.kongi.data.house.mapper.toAmbience
 import com.debugyu.kongi.data.house.mapper.toCabin
 import com.debugyu.kongi.data.house.mapper.toEntity
@@ -33,6 +34,7 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.repository.HouseRepository
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +42,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -110,6 +113,22 @@ internal class RoomHouseRepository @Inject constructor(
             }
         }
         Outcome.Success(isHome)
+    }
+
+    override suspend fun giveSnack(
+        snack: Snack,
+        earnedLeaves: Int,
+    ): Outcome<Boolean, DataError.Local> = storageCall(SUBJECT) {
+        val isPaid = database.writeTransaction {
+            val isEnough = earnedLeaves - dao.getSpentLeafCount() >= snack.price
+            if (isEnough) {
+                val id = UUID.randomUUID().toString()
+                dao.insertGivenSnack(GivenSnackEntity(id, snack.name, snack.price))
+                Timber.i("잎 %d장으로 간식을 줬어요 (%s)", snack.price, snack.name)
+            }
+            isEnough
+        }
+        Outcome.Success(isPaid)
     }
 
     private companion object {

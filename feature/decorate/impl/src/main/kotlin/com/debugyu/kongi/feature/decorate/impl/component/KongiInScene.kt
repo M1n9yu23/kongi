@@ -18,14 +18,21 @@ package com.debugyu.kongi.feature.decorate.impl.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.house.SceneScope
 import com.debugyu.kongi.ui.house.SceneSpot
 import com.debugyu.kongi.ui.pet.KongiAtHome
 import com.debugyu.kongi.ui.pet.KongiAtHomeState
+import com.debugyu.kongi.ui.pet.kongiDescription
 
-/** Kongi at [spot]. Part of the picture here: what can be acted on is around it. */
+/**
+ * Kongi at [spot]. Part of the picture here: what can be acted on is around it. Screen readers only
+ * hear of it when it eats what it was given, and then at once.
+ */
 @Composable
 internal fun SceneScope.KongiInScene(
     state: KongiAtHomeState,
@@ -39,6 +46,8 @@ internal fun SceneScope.KongiInScene(
     isNight = light == SceneLight.Night,
     isOutdoors = place == HousePlace.Yard,
     isInBed = isInBed,
-    contentDescription = null,
-    modifier = Modifier.at(spot),
+    contentDescription = if (state.needsFloor) kongiDescription(state) else null,
+    modifier = Modifier
+        .at(spot)
+        .semantics { if (state.needsFloor) liveRegion = LiveRegionMode.Polite },
 )

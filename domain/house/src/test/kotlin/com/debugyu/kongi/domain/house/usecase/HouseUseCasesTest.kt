@@ -35,6 +35,7 @@ import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardItem
 import com.debugyu.kongi.domain.house.repository.FakeHouseRepository
@@ -52,6 +53,7 @@ internal class HouseUseCasesTest {
     private val houses = FakeHouseRepository()
     private val observeBalance = ObserveLeafBalanceUseCase(habits, houses)
     private val bringHome = BringHomeItemUseCase(habits, houses)
+    private val giveSnack = GiveSnackUseCase(habits, houses)
 
     @Test
     fun balance_nothingSpent_isEveryLeafEarned() = runTest {
@@ -129,6 +131,37 @@ internal class HouseUseCasesTest {
 
         assertThat(outcome).isEqualTo(Outcome.Failure(HouseError.STORAGE))
         assertThat(houses.purchases.value).isEmpty()
+    }
+
+    /** A snack is eaten, so the next one of the same kind costs as much again. */
+    @Test
+    fun giveSnack_twice_spendsItsPriceEachTime() = runTest {
+        earn(leaves = 45)
+        bringHome(Furniture.Sofa)
+
+        observeBalance().test {
+            assertThat(awaitItem()).isEqualTo(5)
+
+            assertThat(giveSnack(Snack.BambooShoot)).isEqualTo(Outcome.Success(Unit))
+            assertThat(awaitItem()).isEqualTo(3)
+
+            assertThat(giveSnack(Snack.BambooShoot)).isEqualTo(Outcome.Success(Unit))
+            assertThat(awaitItem()).isEqualTo(1)
+        }
+        assertThat(houses.snacks.value).isEqualTo(List(2) { Snack.BambooShoot })
+    }
+
+    @Test
+    fun giveSnack_oneLeafShortOrStorageFull_failsAndSpendsNothing() = runTest {
+        earn(leaves = Snack.IcePop.price - 1)
+        assertThat(giveSnack(Snack.IcePop))
+            .isEqualTo(Outcome.Failure(HouseError.NOT_ENOUGH_LEAVES))
+
+        earn(leaves = 100)
+        houses.writeFailure = DataError.Local.DISK_FULL
+        assertThat(giveSnack(Snack.IcePop)).isEqualTo(Outcome.Failure(HouseError.DISK_FULL))
+
+        assertThat(houses.snacks.value).isEmpty()
     }
 
     @Test

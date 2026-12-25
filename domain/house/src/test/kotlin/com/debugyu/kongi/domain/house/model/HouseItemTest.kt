@@ -28,7 +28,7 @@ internal class HouseItemTest {
     @Test
     fun starters_areWhatTheFirstHouseIsMadeOfAndTheBareFence() {
         val inTheFirstHouse = with(House.Default) {
-            cabin.furniture.map { it.item } + cabin.view +
+            cabin.furniture.map { it.item } + cabin.view + cabin.wallpaper + cabin.floor +
                 yard.items.map { it.item } + yard.backdrop + yard.fence + yard.ground
         }.toSet<HouseItem>()
 
@@ -39,7 +39,8 @@ internal class HouseItemTest {
     @Test
     fun all_containsEveryConstantOnce() {
         val expected = Furniture.entries.size + YardItem.entries.size + YardBackdrop.entries.size +
-            YardFence.entries.size + YardGround.entries.size
+            YardFence.entries.size + YardGround.entries.size +
+            CabinWallpaper.entries.size + CabinFloor.entries.size
 
         assertThat(HouseItem.all.toSet().size).isEqualTo(expected)
         assertThat(HouseItem.all.size).isEqualTo(expected)

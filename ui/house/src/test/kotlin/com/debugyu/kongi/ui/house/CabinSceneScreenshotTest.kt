@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureThemed
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
@@ -100,6 +102,20 @@ class CabinSceneScreenshotTest {
             *rooms.take(Furniture.entries.maxOf { it.colors.size })
                 .flatMap { room -> lights.map { room to SceneConditions(it) } }
                 .toList().toTypedArray(),
+        )
+    }
+
+    /** Each row has the next wallpaper and floor: by day, in the low sun and by night. */
+    @Test fun cabin_everyWallpaperAndFloor_changesWithTheLight() {
+        val lights = listOf(
+            Day,
+            SceneConditions(SceneLight.Dusk, setOf(HouseEffect.SunDust)),
+            SceneConditions(SceneLight.Night),
+        )
+        sheet(
+            *CabinWallpaper.entries.zip(CabinFloor.entries).flatMap { (wallpaper, floor) ->
+                lights.map { Cabin.Default.copy(wallpaper = wallpaper, floor = floor) to it }
+            }.toTypedArray(),
         )
     }
 

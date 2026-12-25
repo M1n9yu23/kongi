@@ -26,6 +26,8 @@ import com.debugyu.kongi.core.designsystem.testing.captureScreen
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseEffect
@@ -176,6 +178,34 @@ class DecorateScreenScreenshotTest {
         ),
     )
 
+    @Test
+    @Config(qualifiers = "+w411dp-h1100dp")
+    fun wallsAndFloors_light() = capture(CLOUDS)
+
+    @Test
+    @Config(qualifiers = "+w411dp-h1100dp-night")
+    fun wallsAndFloors_night() =
+        capture(CLOUDS.copy(conditions = SceneConditions(SceneLight.Night)))
+
+    @Test
+    @Config(qualifiers = "+en-w411dp-h1100dp", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun wallsAndFloors_english_largeFont() = capture(CLOUDS)
+
+    @Test fun snacks_light() = capture(SNACKS)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun snacks_yard_night() = capture(
+        SNACKS.copy(
+            section = DecorateSection.YardSnacks,
+            conditions = SceneConditions(SceneLight.Night),
+        ),
+    )
+
+    @Test
+    @Config(qualifiers = "+en", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun snacks_english_largeFont() = capture(SNACKS)
+
     @Test fun effects_yard_rainAndPetals() = capture(RAIN)
 
     @Test
@@ -299,6 +329,32 @@ class DecorateScreenScreenshotTest {
                     },
                 )
             },
+        )
+
+        val CLOUDS = PLANT_PICKED.copy(
+            section = DecorateSection.WallsAndFloor,
+            cabin = PLANT_PICKED.cabin
+                .copy(wallpaper = CabinWallpaper.Clouds, floor = CabinFloor.CheckedTiles),
+            picked = null,
+            items = DecorateSection.WallsAndFloor.items.map { item ->
+                HouseItemUi(
+                    item = item,
+                    status = when {
+                        item == CabinWallpaper.Clouds || item == CabinFloor.CheckedTiles ->
+                            ItemStatus.InUse
+
+                        item.price == 0 -> ItemStatus.Owned
+
+                        else -> ItemStatus.ForLeaves
+                    },
+                )
+            },
+        )
+
+        val SNACKS = PLANT_PICKED.copy(
+            section = DecorateSection.CabinSnacks,
+            picked = null,
+            items = emptyList(),
         )
 
         val RAIN = SWING_PICKED.copy(

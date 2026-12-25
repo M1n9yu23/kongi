@@ -17,6 +17,8 @@
 package com.debugyu.kongi.data.house.mapper
 
 import com.debugyu.kongi.data.house.entity.OwnedItemEntity
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -32,6 +34,8 @@ internal fun HouseItem.toOwnedEntity(): OwnedItemEntity {
         is YardBackdrop -> "backdrop"
         is YardFence -> "fence"
         is YardGround -> "ground"
+        is CabinWallpaper -> "wallpaper"
+        is CabinFloor -> "cabin_floor"
     }
     return OwnedItemEntity(kind = kind, item = name, leavesSpent = price)
 }

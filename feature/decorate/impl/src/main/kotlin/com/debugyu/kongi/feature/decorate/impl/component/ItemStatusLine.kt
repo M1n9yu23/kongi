@@ -51,19 +51,7 @@ internal fun ItemStatusLine(
 ) {
     val scheme = AppTheme.colorScheme
     when (item.status) {
-        ItemStatus.ForLeaves -> {
-            val price = item.item.price
-            LeafCount(
-                leaves = price,
-                style = AppTheme.typography.labelMedium
-                    .copy(color = scheme.onBackground, fontWeight = FontWeight.Bold)
-                    .withoutSpareRows(),
-                artPixelSize = AppTheme.spacing.uiPixel,
-                onDark = onDark,
-                description = pluralStringResource(R.plurals.decorate_price, price, price),
-                modifier = modifier,
-            )
-        }
+        ItemStatus.ForLeaves -> Price(item.item.price, onDark, modifier)
 
         ItemStatus.InUse -> CheckedText(inUseText, modifier)
 
@@ -74,6 +62,19 @@ internal fun ItemStatusLine(
         )
     }
 }
+
+/** How many leaves something costs. */
+@Composable
+internal fun Price(leaves: Int, onDark: Boolean, modifier: Modifier = Modifier) = LeafCount(
+    leaves = leaves,
+    style = AppTheme.typography.labelMedium
+        .copy(color = AppTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
+        .withoutSpareRows(),
+    artPixelSize = AppTheme.spacing.uiPixel,
+    onDark = onDark,
+    description = pluralStringResource(R.plurals.decorate_price, leaves, leaves),
+    modifier = modifier,
+)
 
 /** [text] after a check mark, for what is in use. */
 @Composable

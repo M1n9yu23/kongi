@@ -23,6 +23,8 @@
     <string name="decorate_place_yard">마당</string>
     <!-- Tab over the list on the decorate screen: furniture for the pet's room. [CHAR LIMIT=16] -->
     <string name="decorate_section_furniture">가구</string>
+    <!-- Tab over the list on the decorate screen: what the walls of the pet's room are papered with and what its floor is made of. [CHAR LIMIT=20] -->
+    <string name="decorate_section_walls_and_floor">벽과 바닥</string>
     <!-- Tab over the list on the decorate screen: what the window of the pet's room looks out on. [CHAR LIMIT=16] -->
     <string name="decorate_section_view">창밖</string>
     <!-- Tab over the list on the decorate screen: things that stand in the yard, such as a swing or a pond. [CHAR LIMIT=16] -->
@@ -33,10 +35,16 @@
     <string name="decorate_section_fence_and_ground">담과 바닥</string>
     <!-- Tab over the list on the decorate screen: what is in the air of the pet's house, such as rain or fireflies, and what time of day it is there. [CHAR LIMIT=16] -->
     <string name="decorate_section_effects">효과</string>
+    <!-- Tab over the list on the decorate screen: things to eat for the pet. [CHAR LIMIT=16] -->
+    <string name="decorate_section_snacks">간식</string>
     <!-- Heading in the list of the decorate screen over the fences for the yard. [CHAR LIMIT=20] -->
     <string name="decorate_fence">담</string>
     <!-- Heading in the list of the decorate screen over what the ground of the yard can be covered with. [CHAR LIMIT=20] -->
     <string name="decorate_ground">바닥</string>
+    <!-- Heading in the list of the decorate screen over the wallpapers for the pet's room. [CHAR LIMIT=20] -->
+    <string name="decorate_wallpaper">벽지</string>
+    <!-- Heading in the list of the decorate screen over what the floor of the pet's room can be made of. [CHAR LIMIT=20] -->
+    <string name="decorate_floor">바닥</string>
     <!-- What a screen reader says for the arrow button on the decorate screen that takes back the last change to the house. [CHAR LIMIT=NONE] -->
     <string name="decorate_undo">되돌리기</string>
     <!-- Button on the decorate screen that closes it. Everything is saved already. [CHAR LIMIT=12] -->
@@ -57,6 +65,10 @@
     <string name="decorate_status_fence">고른 담</string>
     <!-- Under the picture of the ground the yard has now in the list of the decorate screen, beside a check mark. [CHAR LIMIT=20] -->
     <string name="decorate_status_ground">고른 바닥</string>
+    <!-- Under the picture of the wallpaper the room has now in the list of the decorate screen, beside a check mark. [CHAR LIMIT=20] -->
+    <string name="decorate_status_wallpaper">고른 벽지</string>
+    <!-- Under the picture of the floor the room has now in the list of the decorate screen, beside a check mark. [CHAR LIMIT=20] -->
+    <string name="decorate_status_floor">고른 바닥</string>
     <!-- Under the picture of the landscape that is outside the window now in the list of the decorate screen, beside a check mark. [CHAR LIMIT=20] -->
     <string name="decorate_status_view">고른 풍경</string>
     <!-- Under something for the pet's house in the list of the decorate screen: the user has it but does not use it now. [CHAR LIMIT=16] -->
@@ -67,6 +79,8 @@
     <string name="decorate_offer_title"><xliff:g id="name" example="두 칸 소파">%1$s</xliff:g>, 들일까요?</string>
     <!-- Button in the decorate_offer_title dialog that closes it without paying. [CHAR LIMIT=16] -->
     <string name="decorate_offer_dismiss">취소</string>
+    <!-- Title of a dialog that asks whether to pay for a snack for the pet. %1$s is its name (for example "Watermelon"). [CHAR LIMIT=40] -->
+    <string name="decorate_snack_offer_title"><xliff:g id="name" example="수박">%1$s</xliff:g>, 줄까요?</string>
     <!-- Heading on the decorate screen when the house could not be read from storage. [CHAR LIMIT=40] -->
     <string name="decorate_unavailable_title">집을 불러오지 못했어요</string>
     <!-- Text under decorate_unavailable_title. [CHAR LIMIT=NONE] -->
@@ -93,6 +107,8 @@
     <string name="decorate_action_choose">고르기</string>
     <!-- Pays for something for the pet's house with bamboo leaves and uses it there at once. The button of the decorate_offer_title dialog, and read by screen readers for tapping it in the list. [CHAR LIMIT=24] -->
     <string name="decorate_action_bring_home">들이기</string>
+    <!-- Pays for a snack with bamboo leaves, which the pet then eats at once. The button of the decorate_snack_offer_title dialog, and read by screen readers for tapping it in the list. [CHAR LIMIT=24] -->
+    <string name="decorate_action_give">주기</string>
     <!-- Read by screen readers as something to do with something in the room or the yard: moves it one step. [CHAR LIMIT=24] -->
     <string name="decorate_action_left">왼쪽으로 옮기기</string>
     <!-- Read by screen readers as something to do with something in the room or the yard: moves it one step. [CHAR LIMIT=24] -->
@@ -132,6 +148,10 @@
     <!-- Text of the decorate_offer_title dialog. The pet grows with the leaves earned, so spending them does not make it smaller. [CHAR LIMIT=NONE] -->
     <plurals name="decorate_offer_message">
         <item quantity="other">대나무 잎 <xliff:g id="count" example="40">%1$d</xliff:g>장을 써요. 쓴 잎은 돌려받을 수 없지만, 판다가 작아지지는 않아요.</item>
+    </plurals>
+    <!-- Text of the decorate_snack_offer_title dialog. The pet neither needs a snack nor grows from it. [CHAR LIMIT=NONE] -->
+    <plurals name="decorate_snack_offer_message">
+        <item quantity="other">대나무 잎 <xliff:g id="count" example="3">%1$d</xliff:g>장을 써요. 쓴 잎은 돌려받을 수 없어요. 안 줘도 판다는 잘 지내요.</item>
     </plurals>
     <!-- A piece of furniture for the pet's room. A bed with a blue blanket. [CHAR LIMIT=20] -->
     <string name="decorate_bed">침대</string>
@@ -205,6 +225,32 @@
     <string name="decorate_sand">모래</string>
     <!-- What the ground of the yard can be covered with. [CHAR LIMIT=20] -->
     <string name="decorate_snow">눈밭</string>
+    <!-- A wallpaper for the pet's room. Green stripes with small bamboo leaves. [CHAR LIMIT=20] -->
+    <string name="decorate_leaf_stripes">잎 줄무늬</string>
+    <!-- A wallpaper for the pet's room. White clouds in a pale sky. [CHAR LIMIT=20] -->
+    <string name="decorate_clouds">구름</string>
+    <!-- A wallpaper for the pet's room. White flowers on pink. [CHAR LIMIT=20] -->
+    <string name="decorate_flowers">꽃무늬</string>
+    <!-- A wallpaper for the pet's room. Korean paper above, wooden panels below. [CHAR LIMIT=20] -->
+    <string name="decorate_wood_panels">한지와 나무 판</string>
+    <!-- What the floor of the pet's room can be made of. [CHAR LIMIT=20] -->
+    <string name="decorate_floorboards">마룻바닥</string>
+    <!-- What the floor of the pet's room can be made of. [CHAR LIMIT=20] -->
+    <string name="decorate_dark_floorboards">짙은 마루</string>
+    <!-- What the floor of the pet's room can be made of. Green and white tiles. [CHAR LIMIT=20] -->
+    <string name="decorate_checked_tiles">바둑 타일</string>
+    <!-- What the floor of the pet's room can be made of. The yellow oiled paper of a heated Korean floor. [CHAR LIMIT=20] -->
+    <string name="decorate_oiled_paper">장판</string>
+    <!-- A snack for the pet, a panda. [CHAR LIMIT=20] -->
+    <string name="decorate_bamboo_shoot">죽순</string>
+    <!-- A snack for the pet. A slice of watermelon. [CHAR LIMIT=20] -->
+    <string name="decorate_watermelon">수박</string>
+    <!-- A snack for the pet. A hot roasted sweet potato, eaten in winter. [CHAR LIMIT=20] -->
+    <string name="decorate_sweet_potato">군고구마</string>
+    <!-- A snack for the pet. Ice cream on a stick. [CHAR LIMIT=20] -->
+    <string name="decorate_ice_pop">아이스바</string>
+    <!-- A snack for the pet. A piece of cake. [CHAR LIMIT=20] -->
+    <string name="decorate_strawberry_cake">딸기 케이크</string>
     <!-- Something in the air of the pet's yard that can be turned on. [CHAR LIMIT=20] -->
     <string name="decorate_effect_butterflies">나비</string>
     <!-- Something in the air of the pet's yard that can be turned on. [CHAR LIMIT=20] -->

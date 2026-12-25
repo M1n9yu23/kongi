@@ -23,9 +23,11 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.house.model.HouseItem
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -33,7 +35,7 @@ import kotlinx.coroutines.flow.update
 /**
  * An in-memory [HouseRepository] that follows the real contract, for tests.
  *
- * [house] and [purchases] can be read and replaced directly to arrange a scene. Set
+ * [house], [purchases] and [snacks] can be read and replaced directly to arrange a scene. Set
  * [writeFailure] to make every write fail with that error without changing anything, the way a
  * full disk would.
  */
@@ -47,6 +49,9 @@ class FakeHouseRepository(
     /** The leaves spent on each item brought home, without the starters. */
     val purchases = MutableStateFlow(initialPurchases)
 
+    /** Every snack given, in order. */
+    val snacks = MutableStateFlow(emptyList<Snack>())
+
     /** When not null, every write fails with this error and stores nothing. */
     var writeFailure: DataError.Local? = null
 
@@ -56,7 +61,7 @@ class FakeHouseRepository(
         purchases.map { HouseItem.starters + it.keys }.distinctUntilChanged()
 
     override fun observeSpentLeafCount(): Flow<Int> =
-        purchases.map { it.values.sum() }.distinctUntilChanged()
+        combine(purchases, snacks) { _, _ -> spentLeaves }.distinctUntilChanged()
 
     override suspend fun saveCabin(cabin: Cabin): EmptyOutcome<DataError.Local> = write {
         house.update { it.copy(cabin = cabin) }
@@ -74,11 +79,10 @@ class FakeHouseRepository(
         item: HouseItem,
         earnedLeaves: Int,
     ): Outcome<Boolean, DataError.Local> = write {
-        val spent = purchases.value.values.sum()
         when {
             item in HouseItem.starters || item in purchases.value -> true
 
-            earnedLeaves - spent < item.price -> false
+            earnedLeaves - spentLeaves < item.price -> false
 
             else -> {
                 purchases.update { it + (item to item.price) }
@@ -86,6 +90,18 @@ class FakeHouseRepository(
             }
         }
     }
+
+    override suspend fun giveSnack(
+        snack: Snack,
+        earnedLeaves: Int,
+    ): Outcome<Boolean, DataError.Local> = write {
+        val isPaid = earnedLeaves - spentLeaves >= snack.price
+        if (isPaid) snacks.update { it + snack }
+        isPaid
+    }
+
+    private val spentLeaves: Int
+        get() = purchases.value.values.sum() + snacks.value.sumOf { it.price }
 
     private inline fun <T> write(block: () -> T): Outcome<T, DataError.Local> =
         writeFailure?.let { Outcome.Failure(it) } ?: Outcome.Success(block())

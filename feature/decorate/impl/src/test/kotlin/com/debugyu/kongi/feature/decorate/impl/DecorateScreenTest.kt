@@ -52,6 +52,7 @@ import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.house.model.HouseTime
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.YardItem
 import com.debugyu.kongi.feature.decorate.impl.component.AmbienceControlsTags
 import com.debugyu.kongi.feature.decorate.impl.component.ArrangeableHouseTags
@@ -61,6 +62,7 @@ import com.debugyu.kongi.feature.decorate.impl.component.EffectTileTags
 import com.debugyu.kongi.feature.decorate.impl.component.ItemListTags
 import com.debugyu.kongi.feature.decorate.impl.component.ItemTileTags
 import com.debugyu.kongi.feature.decorate.impl.component.SectionTabsTags
+import com.debugyu.kongi.feature.decorate.impl.component.SnackListTags
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
@@ -173,7 +175,12 @@ internal class DecorateScreenTest {
 
     @Test
     fun choices_everySection_canAllBeReachedAndTapped() {
-        listOf(DecorateSection.View, DecorateSection.Backdrop, DecorateSection.FenceAndGround)
+        listOf(
+            DecorateSection.View,
+            DecorateSection.WallsAndFloor,
+            DecorateSection.Backdrop,
+            DecorateSection.FenceAndGround,
+        )
             .forEach { section ->
                 actions.clear()
                 state = stateOf(section)
@@ -187,6 +194,26 @@ internal class DecorateScreenTest {
                 assertThat(actions, section.name)
                     .containsExactly(*section.items.map(DecorateAction::OnItemClick).toTypedArray())
             }
+    }
+
+    @Test
+    fun snacks_tappedInEitherPlace_reportEachOne() {
+        state = stateOf(DecorateSection.CabinSnacks)
+        setScreen()
+
+        listOf(DecorateSection.CabinSnacks, DecorateSection.YardSnacks).forEach { section ->
+            actions.clear()
+            state = stateOf(section)
+            frames()
+
+            Snack.entries.forEach { snack ->
+                scrollTo(SnackListTags.tileOf(snack))
+                composeRule.onNodeWithTag(SnackListTags.tileOf(snack)).performClick()
+            }
+
+            assertThat(actions, section.name)
+                .containsExactly(*Snack.entries.map(DecorateAction::OnSnackClick).toTypedArray())
+        }
     }
 
     @Test

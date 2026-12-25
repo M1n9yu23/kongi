@@ -16,16 +16,22 @@
 
 package com.debugyu.kongi.ui.house
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
+import assertk.assertions.isLessThan
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.isTrue
 import com.debugyu.kongi.core.pixelart.PixelGrid
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.FurnitureSpot
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -53,6 +59,79 @@ internal class CabinPainterTest {
 
                 assertThat(pixels.count { it == 0 }).isEqualTo(0)
             }
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(CabinWallpaper::class)
+    fun drawCabin_anyWallpaperAndFloor_reachesEveryEdge(wallpaper: CabinWallpaper) {
+        CabinFloor.entries.forEach { floor ->
+            val canvas = SceneCanvas(columns = -40..194, rows = -132..43)
+
+            canvas.drawCabin(
+                Cabin.Default.copy(wallpaper = wallpaper, floor = floor),
+                SceneConditions(SceneLight.Day, setOf(HouseEffect.SunDust)),
+            )
+
+            assertThat(canvas.symbols().count { it == PixelGrid.TRANSPARENT }).isEqualTo(0)
+        }
+    }
+
+    /**
+     * The dots that show where a piece can go would be lost on a floor or a wall of their colour. The
+     * odd one may be: on a seam, or on a leaf of the pattern.
+     */
+    @Test
+    fun drawCabin_withAGuide_marksPlacesOnEveryWallAndFloorInAnotherColour() {
+        val rooms = CabinWallpaper.entries.map { Cabin.Default.copy(wallpaper = it) } +
+            CabinFloor.entries.map { Cabin.Default.copy(floor = it) }
+
+        rooms.map { it.copy(furniture = emptyList()) }.forEach { room ->
+            listOf(FurnitureSpot.Wall, FurnitureSpot.Floor).forEach { spot ->
+                val plain = paint(room)
+                val guided = SceneCanvas(plain.columns, plain.rows)
+                    .apply { drawCabin(room, SceneConditions(SceneLight.Day), guide = spot) }
+                val dots = plain.positions().filter { (column, row) ->
+                    plain[column, row] != guided[column, row]
+                }
+
+                assertThat(dots.size).isGreaterThan(FEWEST_DOTS)
+                SceneLight.entries.map(SceneMaterials::indoors).forEach { materials ->
+                    val lost = dots.count { (column, row) ->
+                        materials.argbOf(plain[column, row]) ==
+                            materials.argbOf(guided[column, row])
+                    }
+                    assertThat(lost).isLessThan(dots.size / 10)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun drawCabin_sunOnAnyWallOrFloor_brightensIt() {
+        val sunny = SceneConditions(SceneLight.Day, setOf(HouseEffect.SunDust))
+        val materials = SceneMaterials.of(SceneLight.Day)
+
+        CabinWallpaper.entries.zip(CabinFloor.entries).forEach { (wallpaper, floor) ->
+            val room = Cabin.Default.copy(
+                furniture = emptyList(),
+                wallpaper = wallpaper,
+                floor = floor,
+            )
+            val dull = paint(room)
+            val lit = paint(room, sunny)
+
+            val changed = dull.positions().filter { (column, row) ->
+                dull[column, row] != lit[column, row]
+            }
+            assertThat(changed.filter { (_, row) -> row < 0 }).isNotEmpty()
+            assertThat(changed.filter { (_, row) -> row > 0 }).isNotEmpty()
+            assertThat(
+                changed.count { (column, row) ->
+                    val before = Color(materials.argbOf(dull[column, row])).luminance()
+                    Color(materials.argbOf(lit[column, row])).luminance() < before
+                },
+            ).isEqualTo(0)
         }
     }
 
@@ -366,6 +445,7 @@ internal class CabinPainterTest {
     private companion object {
         const val RED = 'f'
         const val MOON = 'v'
+        const val FEWEST_DOTS = 80
         const val MOON_PIXELS_TO_RECOGNISE_IT = 30
         val EveryPiece = Furniture.entries.mapIndexed { index, item ->
             PlacedFurniture(item, column = 2 + index % 4 * 38, row = index * 3 - 10)

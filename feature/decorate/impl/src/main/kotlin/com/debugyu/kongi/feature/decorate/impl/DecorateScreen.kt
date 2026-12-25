@@ -70,6 +70,7 @@ import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.HousePlace
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.decorate.impl.component.ArrangeableHouse
@@ -77,17 +78,19 @@ import com.debugyu.kongi.feature.decorate.impl.component.DecorateHeader
 import com.debugyu.kongi.feature.decorate.impl.component.EffectList
 import com.debugyu.kongi.feature.decorate.impl.component.ItemList
 import com.debugyu.kongi.feature.decorate.impl.component.SectionTabs
+import com.debugyu.kongi.feature.decorate.impl.component.SnackList
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
 import com.debugyu.kongi.feature.decorate.impl.model.effects
+import com.debugyu.kongi.feature.decorate.impl.model.hasSnacks
 import com.debugyu.kongi.feature.decorate.impl.model.items
 import com.debugyu.kongi.feature.decorate.impl.model.nameRes
 import com.debugyu.kongi.ui.house.houseSceneHeight
 
 /**
  * The screen that arranges Kongi's house, at first the yard with [startsInYard]. Shows failures in a snackbar, plays the confirm haptic
- * each time something is brought home, and calls [onDone] to close. There is nothing left to save by
+ * each time something is brought home or given to Kongi, and calls [onDone] to close. There is nothing left to save by
  * then, so going back does the same.
  */
 @Composable
@@ -185,6 +188,7 @@ internal fun DecorateScreen(
         }
     }
     state.offer?.let { Offer(it, onAction) }
+    state.snackOffer?.let { SnackOffer(it, onAction) }
 }
 
 /**
@@ -306,10 +310,10 @@ private fun SectionList(
     onAction: (DecorateAction) -> Unit,
     above: @Composable () -> Unit = {},
 ) = key(state.section) {
-    if (state.section.effects.isEmpty()) {
-        ItemList(state, onAction, above)
-    } else {
-        EffectList(state, onAction, above)
+    when {
+        state.section.hasSnacks -> SnackList(onAction, above)
+        state.section.effects.isNotEmpty() -> EffectList(state, onAction, above)
+        else -> ItemList(state, onAction, above)
     }
 }
 
@@ -318,6 +322,17 @@ private fun Offer(item: HouseItem, onAction: (DecorateAction) -> Unit) = Confirm
     title = stringResource(R.string.decorate_offer_title, stringResource(item.nameRes)),
     message = pluralStringResource(R.plurals.decorate_offer_message, item.price, item.price),
     confirmText = stringResource(R.string.decorate_action_bring_home),
+    dismissText = stringResource(R.string.decorate_offer_dismiss),
+    onConfirm = { onAction(DecorateAction.OnOfferAccept) },
+    onDismiss = { onAction(DecorateAction.OnOfferDismiss) },
+)
+
+@Composable
+private fun SnackOffer(snack: Snack, onAction: (DecorateAction) -> Unit) = ConfirmDialog(
+    title = stringResource(R.string.decorate_snack_offer_title, stringResource(snack.nameRes)),
+    message =
+        pluralStringResource(R.plurals.decorate_snack_offer_message, snack.price, snack.price),
+    confirmText = stringResource(R.string.decorate_action_give),
     dismissText = stringResource(R.string.decorate_offer_dismiss),
     onConfirm = { onAction(DecorateAction.OnOfferAccept) },
     onDismiss = { onAction(DecorateAction.OnOfferDismiss) },
@@ -340,7 +355,8 @@ private fun Unavailable(onAction: (DecorateAction) -> Unit) = PixelEmptyState(
 )
 
 private object DecorateTokens {
-    val SectionGap = 9.dp
+    /** Leaves the tabs, down to the last one under the buttons, all of their height to touch. */
+    val SectionGap = 18.2.dp
 
     /** The least under the house of what does not scroll: about two rows of the list. */
     val LeastUnderHouse = 300.dp

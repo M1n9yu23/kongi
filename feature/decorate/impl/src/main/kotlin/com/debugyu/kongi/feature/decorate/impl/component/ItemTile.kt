@@ -110,20 +110,28 @@ internal fun ItemTile(
     }
 }
 
-/** The least width of an [ItemTile] at which no word in the names of [items] is broken in two. */
+/**
+ * Three tiles to a row on a phone of the usual width, each a small picture over one of the names in
+ * [nameRes], and fewer where a word of these would be broken in two.
+ */
 @Composable
-internal fun minWidthOfTiles(items: List<HouseItem>): Dp {
-    val words = items.flatMap { stringResource(it.nameRes).split(' ') }
+internal fun itemLayout(nameRes: List<Int>): TileLayout =
+    TileLayout(minWidth = maxOf(TileTokens.MinWidth * tileScale(), minWidthFor(nameRes)))
+
+@Composable
+private fun minWidthFor(nameRes: List<Int>): Dp {
+    val words = nameRes.flatMap { stringResource(it).split(' ') }
     val style = nameStyle()
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val widest = remember(words, style, measurer) {
         words.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
     }
-    return with(LocalDensity.current) { widest.toDp() } + TileTokens.NameSideGap * 2
+    // In whole pixels, as the gaps are laid out: half a pixel less would break the widest word.
+    return with(LocalDensity.current) { (widest + TileTokens.NameSideGap.roundToPx() * 2).toDp() }
 }
 
 @Composable
-private fun nameStyle(): TextStyle =
+internal fun nameStyle(): TextStyle =
     AppTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal).withoutSpareRows()
 
 private fun clickLabelRes(status: ItemStatus, place: HousePlace): Int = when (status) {
@@ -147,7 +155,8 @@ internal object ItemTileTags {
     fun tileOf(item: HouseItem): String = "item_decorate_list_${item.name}"
 }
 
-private object TileTokens {
+internal object TileTokens {
+    val MinWidth = 118.dp
     val TopPadding = 7.8.dp
     val BottomPadding = 8.8.dp
     val NameGap = 2.dp

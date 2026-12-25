@@ -30,6 +30,8 @@ import androidx.room.PrimaryKey
  *   a whole, so the list needs no table of its own.
  * @property colors the colours the user picked as a JSON object, from the furniture's constant name
  *   to the colour's.
+ * @property wallpaper the constant's name.
+ * @property floor the constant's name.
  */
 @Entity(tableName = "cabin")
 internal data class CabinEntity(
@@ -37,6 +39,8 @@ internal data class CabinEntity(
     val view: String,
     val furniture: String,
     @ColumnInfo(defaultValue = "{}") val colors: String = "{}",
+    @ColumnInfo(defaultValue = "LeafStripes") val wallpaper: String = "LeafStripes",
+    @ColumnInfo(defaultValue = "Floorboards") val floor: String = "Floorboards",
 ) {
     companion object {
         /** The id of the one row the table ever holds. */

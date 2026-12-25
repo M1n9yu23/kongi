@@ -32,7 +32,7 @@ sealed interface HouseItem {
         /** Everything there is, whether the user has it or not. */
         val all: List<HouseItem> =
             Furniture.entries + YardItem.entries + YardBackdrop.entries + YardFence.entries +
-                YardGround.entries
+                YardGround.entries + CabinWallpaper.entries + CabinFloor.entries
 
         /** What every house has from the start. */
         val starters: Set<HouseItem> = all.filterTo(mutableSetOf()) { it.price == 0 }

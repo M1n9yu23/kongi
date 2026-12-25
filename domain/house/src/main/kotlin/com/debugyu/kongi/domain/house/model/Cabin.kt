@@ -27,6 +27,8 @@ data class Cabin(
     val view: YardBackdrop,
     val furniture: List<PlacedFurniture>,
     val colors: Map<Furniture, ItemColor> = emptyMap(),
+    val wallpaper: CabinWallpaper = CabinWallpaper.LeafStripes,
+    val floor: CabinFloor = CabinFloor.Floorboards,
 ) {
 
     /** Returns where [item] is, or null while it is not in the room. */

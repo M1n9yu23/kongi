@@ -36,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.component.PressableSurface
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.pixelart.withoutSpareRows
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.Yard
@@ -49,6 +52,7 @@ import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
 import com.debugyu.kongi.feature.decorate.impl.model.nameRes
 import com.debugyu.kongi.ui.house.BackdropPicture
+import com.debugyu.kongi.ui.house.CabinPicture
 import com.debugyu.kongi.ui.house.PictureFrame
 import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.house.WindowPicture
@@ -57,12 +61,14 @@ import com.debugyu.kongi.ui.house.YardPicture
 /**
  * Something the house has one of at a time, in the list of [section]: a framed picture of it in
  * [light], its name, and what it costs or whether the user has it. The one in use has a frame that
- * glows and a check mark. A fence or a ground is shown as it would look in [yard].
+ * glows and a check mark. A wallpaper or a floor is shown as it would look in [cabin], and a fence or
+ * a ground as it would in [yard].
  */
 @Composable
 internal fun ChoiceTile(
     item: HouseItemUi,
     section: DecorateSection,
+    cabin: Cabin,
     yard: Yard,
     light: SceneLight,
     onClick: () -> Unit,
@@ -85,7 +91,7 @@ internal fun ChoiceTile(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             PictureFrame(isChosen = isChosen, lineColor = scheme.outline) {
-                Picture(item.item, section, yard, light)
+                Picture(item.item, section, cabin, yard, light)
             }
             Text(
                 text = stringResource(item.item.nameRes),
@@ -108,7 +114,13 @@ internal fun ChoiceTile(
 }
 
 @Composable
-private fun Picture(item: HouseItem, section: DecorateSection, yard: Yard, light: SceneLight) {
+private fun Picture(
+    item: HouseItem,
+    section: DecorateSection,
+    cabin: Cabin,
+    yard: Yard,
+    light: SceneLight,
+) {
     when (item) {
         is YardBackdrop -> if (section == DecorateSection.View) {
             WindowPicture(item, light)
@@ -120,12 +132,19 @@ private fun Picture(item: HouseItem, section: DecorateSection, yard: Yard, light
 
         is YardGround -> YardPicture(yard.bare().copy(ground = item), light)
 
+        is CabinWallpaper -> CabinPicture(cabin.bare().copy(wallpaper = item), light)
+
+        is CabinFloor -> CabinPicture(cabin.bare().copy(floor = item), light)
+
         // These have a place in the house, and an ItemTile in the list.
         is Furniture, is YardItem -> Unit
     }
 }
 
-/** The same whatever stands in the yard, so that moving something does not paint it again. */
+/** The same whatever stands in the room, so that moving something does not paint it again. */
+private fun Cabin.bare(): Cabin = copy(furniture = emptyList(), colors = emptyMap())
+
+/** The same whatever stands in the yard. */
 private fun Yard.bare(): Yard = copy(items = emptyList())
 
 @StringRes
@@ -133,6 +152,10 @@ private fun chosenRes(item: HouseItem, section: DecorateSection): Int = when (it
     is YardFence -> R.string.decorate_status_fence
 
     is YardGround -> R.string.decorate_status_ground
+
+    is CabinWallpaper -> R.string.decorate_status_wallpaper
+
+    is CabinFloor -> R.string.decorate_status_floor
 
     else -> if (section == DecorateSection.View) {
         R.string.decorate_status_view
@@ -157,6 +180,7 @@ private fun ChoiceTilePreview() {
                 ChoiceTile(
                     item = HouseItemUi(YardBackdrop.SummerSea, status),
                     section = DecorateSection.Backdrop,
+                    cabin = Cabin.Default,
                     yard = Yard.Default,
                     light = SceneLight.Day,
                     onClick = {},

@@ -17,17 +17,10 @@
 package com.debugyu.kongi.domain.house.usecase
 
 import com.debugyu.kongi.core.domain.EmptyOutcome
-import com.debugyu.kongi.core.domain.Outcome
-import com.debugyu.kongi.core.domain.flatMap
-import com.debugyu.kongi.core.domain.mapError
 import com.debugyu.kongi.domain.habit.repository.HabitRepository
 import com.debugyu.kongi.domain.house.error.HouseError
-import com.debugyu.kongi.domain.house.error.toHouseError
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.repository.HouseRepository
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /**
@@ -42,21 +35,8 @@ class BringHomeItemUseCase @Inject constructor(
     private val houseRepository: HouseRepository,
 ) {
 
-    suspend operator fun invoke(item: HouseItem): EmptyOutcome<HouseError> {
-        val earned = earnedLeaves() ?: return Outcome.Failure(HouseError.STORAGE)
-        return houseRepository.bringHome(item, earned)
-            .mapError { it.toHouseError() }
-            .flatMap { isHome ->
-                if (isHome) {
-                    Outcome.Success(Unit)
-                } else {
-                    Outcome.Failure(HouseError.NOT_ENOUGH_LEAVES)
-                }
-            }
-    }
-
-    private suspend fun earnedLeaves(): Int? = habitRepository.observeEarnedLeafCount()
-        .map<Int, Int?> { it }
-        .catch { emit(null) }
-        .first()
+    suspend operator fun invoke(item: HouseItem): EmptyOutcome<HouseError> =
+        habitRepository.payingWithEarnedLeaves { earned ->
+            houseRepository.bringHome(item, earned)
+        }
 }

@@ -17,6 +17,8 @@
 package com.debugyu.kongi.ui.house
 
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
 import com.debugyu.kongi.domain.house.model.ItemColor
@@ -40,13 +42,44 @@ internal fun SceneCanvas.drawCabin(
     isBedInUse: Boolean = false,
     guide: FurnitureSpot? = null,
 ) {
-    drawTiled(CabinArt.Wallpaper)
-    drawRepeating(CabinArt.WoodenFloor)
+    drawWall(cabin.wallpaper)
+    drawFloor(cabin.floor)
     drawWindow(cabin.view, conditions, tick)
     if (Sunbeam.isIn(conditions)) drawSunbeam()
     if (guide != null) drawGuide(guide)
     cabin.backToFront().forEach { drawFurniture(it, cabin.dyeOf(it.item), tick, isBedInUse) }
     if (conditions.light == SceneLight.Night) light(cabin.lights())
+}
+
+private fun SceneCanvas.drawWall(wallpaper: CabinWallpaper) {
+    when (wallpaper) {
+        CabinWallpaper.LeafStripes -> drawTiled(CabinArt.Wallpaper)
+
+        CabinWallpaper.Clouds -> drawTiled(CabinSurfaceArt.Clouds)
+
+        CabinWallpaper.Flowers -> drawTiled(CabinSurfaceArt.Flowers)
+
+        CabinWallpaper.WoodPanels -> {
+            drawTiled(CabinSurfaceArt.LeafPaper)
+            drawRepeating(CabinSurfaceArt.WoodPanels)
+        }
+    }
+}
+
+private fun SceneCanvas.drawFloor(floor: CabinFloor) {
+    when (floor) {
+        CabinFloor.Floorboards -> drawRepeating(CabinArt.WoodenFloor)
+
+        CabinFloor.DarkFloorboards -> {
+            drawRepeating(CabinArt.WoodenFloor)
+            replace(Material.FLOORBOARD, Material.DARK_FLOORBOARD)
+            replace(Material.FLOOR_GAP, Material.DARK_FLOOR_GAP)
+        }
+
+        CabinFloor.CheckedTiles -> drawRepeating(CabinSurfaceArt.CheckedTiles)
+
+        CabinFloor.OiledPaper -> drawRepeating(CabinSurfaceArt.OiledPaper)
+    }
 }
 
 /**
@@ -109,14 +142,12 @@ internal fun Cabin.steamSources(): List<SteamSource> = furniture.mapNotNull { it
 
 /** Marks the bare part of the room [spot] is about with dots, as far apart as pieces are put. */
 private fun SceneCanvas.drawGuide(spot: FurnitureSpot) {
-    val (places, bare) = when (spot) {
-        FurnitureSpot.Wall, FurnitureSpot.Ceiling ->
-            ItemPlaces.WallRows to CabinTokens.BareWall
-
-        FurnitureSpot.FloorCovering, FurnitureSpot.Floor ->
-            ItemPlaces.CabinFloorRows to CabinTokens.BareFloor
+    val rows = when (spot) {
+        FurnitureSpot.Wall, FurnitureSpot.Ceiling -> ItemPlaces.WallRows
+        FurnitureSpot.FloorCovering, FurnitureSpot.Floor -> ItemPlaces.CabinFloorRows
     }
-    drawDots(places, bare, Material.PAPER)
+    drawDots(rows, CabinTokens.Bare, Material.PAPER)
+    drawDots(rows, CabinTokens.PaleBare, Material.PLANK)
 }
 
 private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditions, tick: Int) {
@@ -201,8 +232,30 @@ private class Outlook(val column: Int, val row: Int, val sun: SunPlace) {
 }
 
 private object CabinTokens {
-    val BareWall = setOf(Material.WALL, Material.WALL_PATTERN)
-    val BareFloor = setOf(Material.FLOORBOARD, Material.FLOOR_GAP)
+    val Bare = setOf(
+        Material.WALL,
+        Material.WALL_PATTERN,
+        Material.PANEL,
+        Material.PANEL_GAP,
+        Material.FLOORBOARD,
+        Material.FLOOR_GAP,
+        Material.DARK_FLOORBOARD,
+        Material.DARK_FLOOR_GAP,
+    )
+
+    /** Walls and floors on which dots of [Material.PAPER] would be lost. */
+    val PaleBare = setOf(
+        Material.SKY_PAPER,
+        Material.PAPER_CLOUD,
+        Material.FLOWER_PAPER,
+        Material.PAPER_FLOWER,
+        Material.MULBERRY_PAPER,
+        Material.PRESSED_LEAF,
+        Material.TILE,
+        Material.GREEN_TILE,
+        Material.OILED_PAPER,
+        Material.OILED_PAPER_SEAM,
+    )
     val BedInUse = FurnitureArt.UncoveredBed.overlay(FurnitureArt.Blanket)
     val RugLight = ItemLight(column = 29, height = 11, glow = Glow(columns = 46, rows = 18))
 }

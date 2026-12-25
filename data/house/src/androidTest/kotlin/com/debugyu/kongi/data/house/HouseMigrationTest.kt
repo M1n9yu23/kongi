@@ -74,6 +74,33 @@ internal class HouseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate3To4_keepsTheLeavesSpentAndTheFirstWallsAndFloor() {
+        val colors = """{"Sofa":"Blue"}"""
+        helper.createDatabase(NAME, 3).use { db ->
+            db.execSQL("INSERT INTO cabin VALUES (0, 'SummerSea', '[]', '$colors')")
+            db.execSQL("INSERT INTO owned_items VALUES ('furniture', 'Sofa', 40)")
+        }
+
+        val db = helper.runMigrationsAndValidate(NAME, 4, true)
+
+        db.query("SELECT view, colors, wallpaper, floor FROM cabin").use { cursor ->
+            cursor.moveToFirst()
+            assertThat(cursor.getString(0)).isEqualTo("SummerSea")
+            assertThat(cursor.getString(1)).isEqualTo(colors)
+            assertThat(cursor.getString(2)).isEqualTo("LeafStripes")
+            assertThat(cursor.getString(3)).isEqualTo("Floorboards")
+        }
+        db.query("SELECT leaves_spent FROM owned_items").use { cursor ->
+            cursor.moveToFirst()
+            assertThat(cursor.getInt(0)).isEqualTo(40)
+        }
+        db.query("SELECT COUNT(*) FROM given_snacks").use { cursor ->
+            cursor.moveToFirst()
+            assertThat(cursor.getInt(0)).isEqualTo(0)
+        }
+    }
+
     private companion object {
         const val NAME = "house-migration-test.db"
     }

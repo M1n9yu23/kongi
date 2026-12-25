@@ -56,6 +56,7 @@ import com.debugyu.kongi.domain.house.model.YardItem
 import com.debugyu.kongi.feature.decorate.impl.DecorateAction
 import com.debugyu.kongi.feature.decorate.impl.DecorateState
 import com.debugyu.kongi.feature.decorate.impl.R
+import com.debugyu.kongi.feature.decorate.impl.model.act
 import com.debugyu.kongi.ui.house.rememberPowerSaving
 import com.debugyu.kongi.ui.pet.rememberKongiAtHomeState
 
@@ -76,8 +77,8 @@ internal fun ArrangeableHouse(
     val kongi = rememberKongiAtHomeState(
         stage = state.stage,
         mood = state.mood,
-        feedings = 0,
-        act = null,
+        feedings = state.snacksGiven,
+        act = state.lastSnack?.act,
         isStill = isPowerSaving,
     )
     val motion = AppTheme.motion

@@ -23,6 +23,7 @@ import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.PlaceableItem
 import com.debugyu.kongi.domain.house.model.PlacedItem
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 
 internal sealed interface DecorateAction {
@@ -64,7 +65,10 @@ internal sealed interface DecorateAction {
     /** Takes back the last change to the house. */
     data object OnUndoClick : DecorateAction
 
-    /** Pays for what [DecorateState.offer] offers. */
+    /** Offers Kongi a snack for leaves. */
+    data class OnSnackClick(val snack: Snack) : DecorateAction
+
+    /** Pays for what [DecorateState.offer] or [DecorateState.snackOffer] offers. */
     data object OnOfferAccept : DecorateAction
 
     data object OnOfferDismiss : DecorateAction

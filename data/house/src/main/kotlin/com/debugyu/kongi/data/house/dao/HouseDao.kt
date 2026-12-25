@@ -23,6 +23,7 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import com.debugyu.kongi.data.house.entity.AmbienceEntity
 import com.debugyu.kongi.data.house.entity.CabinEntity
+import com.debugyu.kongi.data.house.entity.GivenSnackEntity
 import com.debugyu.kongi.data.house.entity.OwnedItemEntity
 import com.debugyu.kongi.data.house.entity.YardEntity
 import kotlinx.coroutines.flow.Flow
@@ -52,11 +53,11 @@ internal interface HouseDao {
     @Query("SELECT * FROM owned_items")
     fun observeOwnedItems(): Flow<List<OwnedItemEntity>>
 
-    /** Emits the leaves spent on every row, those of things this version does not know too. */
-    @Query("SELECT COALESCE(SUM(leaves_spent), 0) FROM owned_items")
+    /** Emits the leaves spent on every thing and every snack, those of things this version does not know too. */
+    @Query(SPENT_LEAVES)
     fun observeSpentLeafCount(): Flow<Int>
 
-    @Query("SELECT COALESCE(SUM(leaves_spent), 0) FROM owned_items")
+    @Query(SPENT_LEAVES)
     suspend fun getSpentLeafCount(): Int
 
     @Query("SELECT EXISTS(SELECT 1 FROM owned_items WHERE kind = :kind AND item = :item)")
@@ -64,6 +65,9 @@ internal interface HouseDao {
 
     @Insert
     suspend fun insertOwnedItem(item: OwnedItemEntity)
+
+    @Insert
+    suspend fun insertGivenSnack(snack: GivenSnackEntity)
 
     @Upsert
     suspend fun upsertCabin(cabin: CabinEntity)
@@ -81,6 +85,7 @@ internal interface HouseDao {
     @Transaction
     suspend fun deleteAll() {
         deleteAllOwnedItems()
+        deleteAllGivenSnacks()
         deleteCabin()
         deleteYard()
         deleteAmbience()
@@ -88,6 +93,9 @@ internal interface HouseDao {
 
     @Query("DELETE FROM owned_items")
     suspend fun deleteAllOwnedItems()
+
+    @Query("DELETE FROM given_snacks")
+    suspend fun deleteAllGivenSnacks()
 
     @Query("DELETE FROM cabin")
     suspend fun deleteCabin()
@@ -97,4 +105,10 @@ internal interface HouseDao {
 
     @Query("DELETE FROM ambience")
     suspend fun deleteAmbience()
+
+    private companion object {
+        const val SPENT_LEAVES =
+            "SELECT (SELECT COALESCE(SUM(leaves_spent), 0) FROM owned_items) + " +
+                "(SELECT COALESCE(SUM(leaves_spent), 0) FROM given_snacks)"
+    }
 }

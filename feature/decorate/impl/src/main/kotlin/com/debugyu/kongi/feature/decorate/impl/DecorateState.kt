@@ -22,6 +22,7 @@ import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.PlaceableItem
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
@@ -32,8 +33,9 @@ import com.debugyu.kongi.ui.house.SceneLight
 
 /**
  * What the decorate screen shows: the place [section] belongs to, over the [items] the section has for
- * it. [ambience] is what the user chose about the air, and [conditions] what comes of it at this hour. [picked] is what the user is arranging there, and [offer] what they are asked whether to pay for
- * out of their [leaves]. [purchases] goes up by one each time something was paid for. With
+ * it. [ambience] is what the user chose about the air, and [conditions] what comes of it at this hour. [picked] is what the user is arranging there, and [offer] or [snackOffer] what they are asked whether to
+ * pay for out of their [leaves]. [purchases] goes up by one each time something was paid for, and
+ * [snacksGiven] when that was a snack, the [lastSnack], for Kongi to eat. With
  * [isUnavailable], the house could not be read, and nothing can be changed: saving a change would
  * replace what is stored.
  */
@@ -50,7 +52,10 @@ internal data class DecorateState(
     val items: List<HouseItemUi> = emptyList(),
     val leaves: Int = 0,
     val offer: HouseItem? = null,
+    val snackOffer: Snack? = null,
     val purchases: Int = 0,
+    val snacksGiven: Int = 0,
+    val lastSnack: Snack? = null,
     val canUndo: Boolean = false,
     val isLoading: Boolean = true,
     val isUnavailable: Boolean = false,

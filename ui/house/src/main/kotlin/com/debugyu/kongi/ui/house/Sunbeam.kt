@@ -56,10 +56,26 @@ internal fun SceneCanvas.drawSunbeam() {
     for (row in maxOf(rows.first, Sunbeam.rows.first)..minOf(rows.last, Sunbeam.rows.last)) {
         for (column in Sunbeam.columnsAt(row)) {
             if (column !in columns || !Sunbeam.isInside(column, row)) continue
-            when (this[column, row]) {
-                Material.WALL, Material.WALL_PATTERN -> set(column, row, Material.SUNLIT_WALL)
-                Material.FLOORBOARD -> set(column, row, Material.SUNLIT_FLOOR)
-            }
+            inTheSun(this[column, row])?.let { set(column, row, it) }
         }
     }
+}
+
+/** Returns what a wall or a floor of [material] is painted with where the sun falls on it. */
+private fun inTheSun(material: Char): Char? = when (material) {
+    Material.WALL, Material.WALL_PATTERN -> Material.SUNLIT_WALL
+
+    Material.SKY_PAPER, Material.FLOWER_PAPER, Material.PRESSED_LEAF, Material.OILED_PAPER ->
+        Material.PAPER
+
+    Material.PAPER_CLOUD, Material.PAPER_FLOWER, Material.MULBERRY_PAPER, Material.TILE ->
+        Material.FOAM
+
+    Material.FLOORBOARD, Material.OILED_PAPER_SEAM -> Material.SUNLIT_FLOOR
+
+    Material.PANEL, Material.DARK_FLOORBOARD -> Material.PLANK
+
+    Material.GREEN_TILE -> Material.SKY_BOTTOM
+
+    else -> null
 }

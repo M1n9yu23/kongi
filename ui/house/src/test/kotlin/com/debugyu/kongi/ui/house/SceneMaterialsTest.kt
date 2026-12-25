@@ -96,8 +96,15 @@ internal class SceneMaterialsTest {
         )
 
         tables.forEach { materials ->
-            assertThat(contrast(statusBar, Color(materials.argbOf('m'))))
-                .isGreaterThanOrEqualTo(BODY_TEXT_CONTRAST)
+            listOf(
+                Material.WALL,
+                Material.SKY_PAPER,
+                Material.FLOWER_PAPER,
+                Material.MULBERRY_PAPER,
+            ).forEach { wall ->
+                assertThat(contrast(statusBar, Color(materials.argbOf(wall))))
+                    .isGreaterThanOrEqualTo(BODY_TEXT_CONTRAST)
+            }
         }
     }
 
@@ -108,7 +115,7 @@ internal class SceneMaterialsTest {
     }
 
     private companion object {
-        const val MAX_COLORS = 50
+        const val MAX_COLORS = 52
         const val BODY_TEXT_CONTRAST = 4.5f
         const val FLARE = 0.05f
     }

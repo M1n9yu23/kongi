@@ -43,6 +43,8 @@ import com.debugyu.kongi.domain.habit.repository.HabitRepository
 import com.debugyu.kongi.domain.house.error.HouseError
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.House
@@ -52,6 +54,7 @@ import com.debugyu.kongi.domain.house.model.HousePlace
 import com.debugyu.kongi.domain.house.model.HouseTime
 import com.debugyu.kongi.domain.house.model.ItemColor
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 import com.debugyu.kongi.domain.house.model.YardFence
@@ -60,6 +63,7 @@ import com.debugyu.kongi.domain.house.model.YardItem
 import com.debugyu.kongi.domain.house.repository.FakeHouseRepository
 import com.debugyu.kongi.domain.house.repository.HouseRepository
 import com.debugyu.kongi.domain.house.usecase.BringHomeItemUseCase
+import com.debugyu.kongi.domain.house.usecase.GiveSnackUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveLeafBalanceUseCase
 import com.debugyu.kongi.domain.house.usecase.ObserveOwnedItemsUseCase
@@ -138,6 +142,7 @@ internal class DecorateViewModelTest {
             observeKongiGrowth = ObserveKongiGrowthUseCase(habits, pets),
             observeKongiMood = ObserveKongiMoodUseCase(habits),
             bringHome = BringHomeItemUseCase(habits, repository),
+            giveSnack = GiveSnackUseCase(habits, repository),
             saveCabin = SaveCabinUseCase(repository),
             saveYard = SaveYardUseCase(repository),
             saveAmbience = SaveAmbienceUseCase(repository),
@@ -434,6 +439,88 @@ internal class DecorateViewModelTest {
         assertThat(viewModel.now.userMessage).isEqualTo(HouseError.STORAGE.toUiText())
         assertThat(houses.purchases.value).isEmpty()
         assertThat(viewModel.now.cabin).isEqualTo(Cabin.Default)
+    }
+
+    @Test
+    fun snack_accepted_spendsLeavesAndIsNothingToUndo() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnPick(Furniture.Bed))
+        viewModel.onAction(DecorateAction.OnSnackClick(Snack.Watermelon))
+        assertThat(viewModel.now.snackOffer).isEqualTo(Snack.Watermelon)
+        assertThat(viewModel.now.offer).isNull()
+        assertThat(houses.snacks.value).isEmpty()
+
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        val state = viewModel.now
+        assertThat(state.snackOffer).isNull()
+        assertThat(state.leaves).isEqualTo(45 - Snack.Watermelon.price)
+        assertThat(state.purchases).isEqualTo(1)
+        assertThat(state.snacksGiven).isEqualTo(1)
+        assertThat(state.lastSnack).isEqualTo(Snack.Watermelon)
+        assertThat(state.picked).isNull()
+        assertThat(state.canUndo).isFalse()
+        assertThat(state.cabin).isEqualTo(Cabin.Default)
+    }
+
+    /** The second tap on the button of the dialog comes before it is gone. */
+    @Test
+    fun snack_acceptedTwiceInARow_isGivenOnce() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnSnackClick(Snack.IcePop))
+
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+
+        assertThat(houses.snacks.value).isEqualTo(listOf(Snack.IcePop))
+    }
+
+    @Test
+    fun snack_dismissedTooExpensiveOrNotStored_isNotGiven() = runTest {
+        earnLeaves(Snack.StrawberryCake.price - 1)
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnSnackClick(Snack.StrawberryCake))
+        assertThat(viewModel.now.snackOffer).isNull()
+        assertThat(viewModel.now.userMessage)
+            .isEqualTo(UiText.PluralResource(R.plurals.decorate_leaves_missing, 1, listOf(1)))
+
+        viewModel.onAction(DecorateAction.OnSnackClick(Snack.BambooShoot))
+        viewModel.onAction(DecorateAction.OnOfferDismiss)
+        assertThat(viewModel.now.snackOffer).isNull()
+
+        houses.writeFailure = DataError.Local.DISK_FULL
+        viewModel.onAction(DecorateAction.OnSnackClick(Snack.BambooShoot))
+        viewModel.onAction(DecorateAction.OnOfferAccept)
+        assertThat(viewModel.now.userMessage).isEqualTo(DataError.Local.DISK_FULL.toUiText())
+        assertThat(viewModel.now.snacksGiven).isEqualTo(0)
+        assertThat(houses.snacks.value).isEmpty()
+    }
+
+    @Test
+    fun wallpaperAndFloor_broughtHome_areUsedAndUndoneFromTheYard() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(DecorateAction.OnSectionClick(DecorateSection.WallsAndFloor))
+        listOf(CabinWallpaper.Clouds, CabinFloor.CheckedTiles).forEach {
+            viewModel.onAction(DecorateAction.OnItemClick(it))
+            viewModel.onAction(DecorateAction.OnOfferAccept)
+        }
+        assertThat(savedCabin).isEqualTo(
+            Cabin.Default.copy(
+                wallpaper = CabinWallpaper.Clouds,
+                floor = CabinFloor.CheckedTiles,
+            ),
+        )
+        assertThat(viewModel.now.statusOf(CabinWallpaper.Clouds)).isEqualTo(ItemStatus.InUse)
+        assertThat(viewModel.now.statusOf(CabinWallpaper.LeafStripes)).isEqualTo(ItemStatus.Owned)
+
+        viewModel.onAction(DecorateAction.OnPlaceClick(HousePlace.Yard))
+        viewModel.onAction(DecorateAction.OnUndoClick)
+
+        assertThat(viewModel.now.section).isEqualTo(DecorateSection.WallsAndFloor)
+        assertThat(savedCabin.wallpaper).isEqualTo(CabinWallpaper.Clouds)
+        assertThat(savedCabin.floor).isEqualTo(CabinFloor.Floorboards)
+        assertThat(viewModel.now.statusOf(CabinFloor.CheckedTiles)).isEqualTo(ItemStatus.Owned)
     }
 
     @Test

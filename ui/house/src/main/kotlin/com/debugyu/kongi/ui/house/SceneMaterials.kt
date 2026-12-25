@@ -37,6 +37,11 @@ import com.debugyu.kongi.core.pixelart.ScreenColors
  * - Wood: `d` wood, `D` dark wood, `s` planks and sand grains, `b` pale wood, sand and dirt.
  * - Rooms: `m` wall, `M` its pattern, `x` floorboards, `X` the gaps between them, `h` cloth and
  *   paper, `e` straw, `i` the dark inside of a shelf.
+ * - Wallpaper: `4` sky and `5` its clouds, `6` behind flowers, `7` their petals and `8` their
+ *   middle, `9` mulberry paper and `j` the leaves in it, `k` wooden panels and `U` the gaps between
+ *   them.
+ * - Floors: `I` dark floorboards and `O` the gaps between them, `Y` and `Z` tiles, `z` oiled paper
+ *   and `~` its seams.
  * - Stone: `t` stone, `T` dark stone, `A` stepping stone.
  * - Water: `w` water, `W` deep water, `c` ripples, `F` ice, `N` foam, glints, raindrops and
  *   steam.
@@ -126,6 +131,21 @@ internal class SceneMaterials private constructor(val colors: Map<Char, Color>) 
                 'S' to SceneColors.SunWall,
                 'V' to Art.cream,
                 'R' to Art.leaf,
+                '4' to SceneColors.SkyPale,
+                '5' to Art.fur,
+                '6' to SceneColors.Petal,
+                '7' to Art.fur,
+                '8' to Art.blush,
+                '9' to ScreenColors.Parchment,
+                'j' to ScreenColors.Straw,
+                'k' to SceneColors.Wood,
+                'U' to SceneColors.WoodDark,
+                'I' to SceneColors.Wood,
+                'O' to SceneColors.WoodDark,
+                'Y' to Art.cream,
+                'Z' to SceneColors.Mist,
+                'z' to Art.tan,
+                '~' to Art.tanShade,
                 'o' to Art.ink,
             ),
         )
@@ -152,6 +172,14 @@ internal class SceneMaterials private constructor(val colors: Map<Char, Color>) 
             'E' to SceneColors.Petal,
             'C' to Art.blush,
             'L' to ScreenColors.Firefly,
+            '4' to SceneColors.Petal,
+            '5' to Art.cream,
+            '6' to SceneColors.Peach,
+            '7' to Art.cream,
+            '9' to Art.tan,
+            'j' to Art.tanShade,
+            'Y' to Art.tan,
+            'Z' to SceneColors.MossShade,
         )
 
         private val Night = Day.with(
@@ -192,6 +220,21 @@ internal class SceneMaterials private constructor(val colors: Map<Char, Color>) 
             'y' to Art.tanShade,
             'p' to SceneColors.Plum,
             'L' to ScreenColors.Firefly,
+            '4' to ScreenColors.NightDivider,
+            '5' to SceneColors.NightMoss,
+            '6' to SceneColors.NightWoodDark,
+            '7' to SceneColors.NightWood,
+            '8' to SceneColors.Plum,
+            '9' to SceneColors.NightMoss,
+            'j' to SceneColors.NightMossShade,
+            'k' to SceneColors.NightWood,
+            'U' to SceneColors.NightWoodDark,
+            'I' to SceneColors.NightWoodDark,
+            'O' to Art.ink,
+            'Y' to SceneColors.NightMoss,
+            'Z' to SceneColors.NightMossShade,
+            'z' to ScreenColors.Bark,
+            '~' to SceneColors.NightWoodDark,
         )
 
         private val Cloudy = Day.with(
@@ -244,6 +287,20 @@ internal class SceneMaterials private constructor(val colors: Map<Char, Color>) 
             'C' to Art.tanShade,
             'n' to Art.cream,
             'L' to ScreenColors.Firefly,
+            '4' to SceneColors.LampGlow,
+            '5' to SceneColors.StoneDark,
+            '6' to SceneColors.LampRose,
+            '7' to Art.tanShade,
+            '9' to SceneColors.LampGlow,
+            'j' to ScreenColors.Bark,
+            'k' to SceneColors.WoodDark,
+            'U' to Art.furSheen,
+            'I' to SceneColors.WoodDark,
+            'O' to Art.furSheen,
+            'Y' to SceneColors.StoneDark,
+            'Z' to SceneColors.LampGlow,
+            'z' to SceneColors.Wood,
+            '~' to SceneColors.WoodDark,
         )
 
         /**

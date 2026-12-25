@@ -38,6 +38,7 @@ object SceneColors {
     val Rain = Color(0xFF8FA6B5)
     val RainPale = Color(0xFFB7C8CE)
     val LampGlow = Color(0xFF7A7450)
+    val LampRose = Color(0xFF8A5F55)
     val SunWall = Color(0xFFE4E3BE)
     val Petal = Color(0xFFF6C9C4)
     val Haze = Color(0xFFDDEAE6)

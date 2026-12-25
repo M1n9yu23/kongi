@@ -106,6 +106,16 @@ internal object FurniturePictureArt {
         )
     }
 
+    /** Returns a table top in the frame, with [snack] on it, both twice as large as the furniture. */
+    fun sheetOf(snack: PixelGrid, onDark: Boolean): SpriteSheet {
+        val table = TableTop.twiceAsLarge()
+        val close = snack.twiceAsLarge()
+        val frame = room(EDGE_ROW)
+            .overlay(table, 1, HEIGHT - 1 - table.height)
+            .overlay(close, (WIDTH - close.width) / 2, HEIGHT + 1 - table.height - close.height)
+        return SpriteSheet.of(listOf(frame), PixelPalette(if (onDark) OnDark else OnLight))
+    }
+
     /** Returns a frame like that of the furniture, with sky and grass in it instead of a room. */
     fun yardFrame(onDark: Boolean): SpriteSheet = SpriteSheet.of(
         frames = listOf(room(EDGE_ROW)),
@@ -163,6 +173,17 @@ internal object FurniturePictureArt {
     }
 
     private val Cord = PixelGrid.parse(List(HANGING_ROW) { Material.OUTLINE }.joinToString("\n"))
+
+    /** The edge of a table, as wide as the inside of the frame once it is twice as large. */
+    private val TableTop = PixelGrid.parse(
+        "oddDD".toList().joinToString("\n") { it.toString().repeat(WIDTH / 2 - 1) },
+    )
+
+    private fun PixelGrid.twiceAsLarge(): PixelGrid = PixelGrid.parse(
+        (0 until height * 2).joinToString("\n") { y ->
+            (0 until width * 2).map { x -> this[x / 2, y / 2] }.joinToString("")
+        },
+    )
 
     private fun colors(wall: Color, floor: Color): Map<Char, Color> =
         SceneMaterials.of(SceneLight.Day).colors + mapOf(WALL to wall, FLOOR to floor)

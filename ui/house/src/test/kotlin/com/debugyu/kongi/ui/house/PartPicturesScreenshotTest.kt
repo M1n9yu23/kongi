@@ -27,7 +27,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureThemed
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.HouseEffect
+import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 import com.debugyu.kongi.domain.house.model.YardFence
@@ -90,6 +94,28 @@ class PartPicturesScreenshotTest {
 
     @Test fun fences_standAroundTheYard() = everyOne(YardFence.entries) { option, light, modifier ->
         YardPicture(Yard.Default.copy(fence = option), light, modifier)
+    }
+
+    @Test fun wallpapers_coverTheWall() = everyOne(
+        CabinWallpaper.entries,
+    ) { option, light, modifier ->
+        CabinPicture(Cabin.Default.copy(wallpaper = option), light, modifier)
+    }
+
+    @Test fun cabinFloors_lieInFrontOfTheWall() = everyOne(
+        CabinFloor.entries,
+    ) { option, light, modifier ->
+        CabinPicture(Cabin.Default.copy(floor = option), light, modifier)
+    }
+
+    @Test fun snacks_areOnTheTable() = composeRule.captureThemed {
+        Row {
+            listOf(false, true).forEach { onDark ->
+                Column {
+                    Snack.entries.forEach { SnackPicture(it, artPixelSize = 2.dp, onDark = onDark) }
+                }
+            }
+        }
     }
 
     @Test fun grounds_lieInFrontOfTheFence() = everyOne(

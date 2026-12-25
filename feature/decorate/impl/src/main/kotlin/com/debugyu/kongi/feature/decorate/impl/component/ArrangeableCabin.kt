@@ -38,7 +38,8 @@ import com.debugyu.kongi.ui.pet.KongiAtHomeState
 /**
  * The room as a picture the user rearranges; see [ArrangedItems] for how. What is [picked] stands out.
  *
- * [kongi] sits where it does at home. It gets up from the bed or the sofa while that is picked.
+ * [kongi] sits where it does at home. It gets up from the bed or the sofa while that is picked, and to
+ * eat a snack.
  */
 @Composable
 internal fun ArrangeableCabin(
@@ -55,7 +56,7 @@ internal fun ArrangeableCabin(
     val heldPiece = held?.placed as? PlacedFurniture
     val shown = heldPiece?.let(cabin::put) ?: cabin
     val shownPicked = heldPiece?.item ?: picked
-    val spot = shown.kongiSpot(kongi.isAsleep, shownPicked)
+    val spot = shown.kongiSpot(kongi, shownPicked)
     CabinScene(
         cabin = shown,
         conditions = conditions,
@@ -87,8 +88,9 @@ internal fun ArrangeableCabin(
     }
 }
 
-private fun Cabin.kongiSpot(isAsleep: Boolean, picked: Furniture?): SceneSpot = when {
-    isAsleep && picked != Furniture.Bed -> bedSpot ?: seatSpotUnless(picked)
+private fun Cabin.kongiSpot(kongi: KongiAtHomeState, picked: Furniture?): SceneSpot = when {
+    kongi.needsFloor -> floorSpot
+    kongi.isAsleep && picked != Furniture.Bed -> bedSpot ?: seatSpotUnless(picked)
     else -> seatSpotUnless(picked)
 }
 

@@ -20,7 +20,7 @@ import com.debugyu.kongi.core.domain.RootError
 
 /** Why a change to Kongi's house failed, as the screens that show it need to know. */
 enum class HouseError : RootError {
-    /** The item costs more bamboo leaves than the user has left. */
+    /** The item or the snack costs more bamboo leaves than the user has left. */
     NOT_ENOUGH_LEAVES,
 
     /** The device has no space left to save the change. */

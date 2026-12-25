@@ -18,6 +18,8 @@ package com.debugyu.kongi.feature.decorate.impl.model
 
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.HouseItem
@@ -77,6 +79,10 @@ internal data class HouseLayout(val cabin: Cabin, val yard: Yard, val ambience: 
         is YardFence -> item == yard.fence
 
         is YardGround -> item == yard.ground
+
+        is CabinWallpaper -> item == cabin.wallpaper
+
+        is CabinFloor -> item == cabin.floor
     }
 
     /**
@@ -100,6 +106,10 @@ internal data class HouseLayout(val cabin: Cabin, val yard: Yard, val ambience: 
             is YardFence -> copy(yard = yard.copy(fence = item))
 
             is YardGround -> copy(yard = yard.copy(ground = item))
+
+            is CabinWallpaper -> copy(cabin = cabin.copy(wallpaper = item))
+
+            is CabinFloor -> copy(cabin = cabin.copy(floor = item))
         }
     }
 
@@ -109,6 +119,9 @@ internal data class HouseLayout(val cabin: Cabin, val yard: Yard, val ambience: 
      */
     fun sectionOfChangeTo(other: HouseLayout): DecorateSection? = when {
         cabin.view != other.cabin.view -> DecorateSection.View
+
+        cabin.wallpaper != other.cabin.wallpaper || cabin.floor != other.cabin.floor ->
+            DecorateSection.WallsAndFloor
 
         cabin != other.cabin -> DecorateSection.Furniture
 

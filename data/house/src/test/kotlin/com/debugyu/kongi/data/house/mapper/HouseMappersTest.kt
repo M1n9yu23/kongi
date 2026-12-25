@@ -27,6 +27,8 @@ import com.debugyu.kongi.data.house.entity.OwnedItemEntity
 import com.debugyu.kongi.data.house.entity.YardEntity
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
 import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.HouseEffect
@@ -68,6 +70,8 @@ internal class HouseMappersTest {
                 // Put away, but not forgotten.
                 Furniture.Desk to ItemColor.DarkWood,
             ),
+            wallpaper = CabinWallpaper.Clouds,
+            floor = CabinFloor.OiledPaper,
         )
 
         assertThat(cabin.toEntity().toCabin()).isEqualTo(cabin)
@@ -86,11 +90,15 @@ internal class HouseMappersTest {
             view = "Desert",
             furniture = """[{"item":"Piano","column":1,"row":2},""" +
                 """{"item":"Bed","column":3,"row":8,"color":"red"}]""",
+            wallpaper = "Stars",
+            floor = "Marble",
         )
 
         val cabin = stored.toCabin()
 
         assertThat(cabin.view).isEqualTo(YardBackdrop.BambooGrove)
+        assertThat(cabin.wallpaper).isEqualTo(CabinWallpaper.LeafStripes)
+        assertThat(cabin.floor).isEqualTo(CabinFloor.Floorboards)
         assertThat(cabin.furniture).containsExactly(PlacedFurniture(Furniture.Bed, 3, 8))
     }
 
