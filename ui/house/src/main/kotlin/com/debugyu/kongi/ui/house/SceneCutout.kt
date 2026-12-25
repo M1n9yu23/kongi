@@ -27,12 +27,13 @@ import androidx.compose.ui.unit.Constraints
 
 /**
  * A part of a scene that stands still, for a small picture of it: the columns [across] and the [rows]
- * of what [paint] paints, in the colours of [tables].
+ * of what [paint] paints, in the colours of [tables], with [effects] over it.
  */
 internal class SceneCutout(
     private val across: IntRange,
     private val rows: IntRange,
     val tables: SceneTables,
+    val effects: ((SceneCanvas) -> EffectPainter)? = null,
     val paint: SceneCanvas.() -> Unit,
 ) {
     fun frameFor(widthPx: Int) =
@@ -60,7 +61,7 @@ internal fun SceneCutoutPicture(cutout: SceneCutout, modifier: Modifier = Modifi
                 area = frame.area,
                 tables = cutout.tables,
                 movements = emptyList(),
-                effects = null,
+                effects = cutout.effects,
                 paint = { _, _ -> cutout.paint(this) },
             ).at(tick = 0)
             onDrawBehind { drawPart(image, frame.area, frame, frame.area) }

@@ -17,6 +17,7 @@
 package com.debugyu.kongi.ui.house
 
 import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.PlacedItem
 import com.debugyu.kongi.domain.house.model.YardItem
 
@@ -34,26 +35,33 @@ internal class SceneHighlight(
 
 /**
  * Returns [placed] as it looks while the user arranges it, by daylight whatever the time and [snowy]
- * if the scene is, or null if none of it is in [frame]. The rug and the deck are under Kongi, who
- * stays on them.
+ * if the scene is, or null if none of it is in [frame]. What [steams] goes on doing so. The rug and the
+ * deck are under Kongi, who stays on them.
  */
 internal fun highlightOf(
     placed: PlacedItem,
     frame: SceneFrame,
     lamp: SceneCanvas?,
     snowy: Boolean = false,
+    steams: Boolean = false,
 ): SceneHighlight? {
-    val outline = placed.area.grownBy(PICKED_BAND)
+    val steam = if (steams) placed.steamSource() else null
+    val band = placed.area.grownBy(PICKED_BAND)
+    val outline = steam?.let { band.joinedWith(it.area) } ?: band
     // One that hangs brings the cord it hangs from.
     val top = if (placed.item.hasCord) frame.rows.first else outline.rows.first
     val area = outline.copy(rows = top..outline.rows.last).within(frame.columns, frame.rows)
         ?: return null
+    val tables = SceneTables(SceneMaterials.of(SceneLight.Day))
     return SceneHighlight(
         picture = ScenePicture(
             area = area,
-            tables = SceneTables(SceneMaterials.of(SceneLight.Day)),
+            tables = tables,
             movements = listOfNotNull(placed.movement()),
-            effects = null,
+            effects = steam?.let {
+                val steamOnly = SceneConditions(SceneLight.Day, setOf(HouseEffect.Steam))
+                cabinEffects(steamOnly, tables, listOf(it))
+            },
             paint = { tick, _ -> drawPicked(placed, tick, snowy) },
         ),
         isUnderContent = placed.item == Furniture.Rug || placed.item == YardItem.Deck,

@@ -95,16 +95,7 @@ internal fun movementsOf(cabin: Cabin): List<Movement> {
 }
 
 /** Returns where steam rises from the furniture in this room. */
-internal fun Cabin.steamSources(): List<SteamSource> = furniture.mapNotNull { placed ->
-    placed.item.look.steam?.let { steam ->
-        val width = placed.gridAt(tick = 0).width
-        SteamSource(
-            column = placed.column +
-                if (placed.flipped) width - steam.column - SteamSource.WIDTH else steam.column,
-            row = placed.row - steam.row,
-        )
-    }
-}
+internal fun Cabin.steamSources(): List<SteamSource> = furniture.mapNotNull { it.steamSource() }
 
 /** Marks the bare part of the room [spot] is about with dots, as far apart as pieces are put. */
 private fun SceneCanvas.drawGuide(spot: FurnitureSpot) {

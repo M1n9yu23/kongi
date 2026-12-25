@@ -21,6 +21,7 @@ import assertk.assertions.isEqualTo
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.EffectStrength
 import com.debugyu.kongi.domain.house.model.HouseEffect
+import com.debugyu.kongi.domain.house.model.HouseTime
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -86,6 +87,38 @@ internal class AmbienceToSceneConditionsTest {
 
         assertThat(conditions.effects).isEqualTo(air.effects)
         assertThat(conditions.strength).isEqualTo(air.strength)
+    }
+
+    @ParameterizedTest(name = "kept at {0} is {1} at noon and at midnight")
+    @CsvSource("Morning, Morning", "Day, Day", "Dusk, Dusk", "Night, Night")
+    fun light_timeChosen_isTheSameAtAnyHour(time: HouseTime, light: SceneLight) {
+        val air = Ambience.Default.copy(time = time)
+
+        assertThat(air.toSceneConditions(Winter).light).isEqualTo(light)
+        assertThat(air.toSceneConditions(Winter.withHour(0)).light).isEqualTo(light)
+    }
+
+    @Test
+    fun light_rainAtAChosenTime_stillCloudsTheDayOver() {
+        val rain = Ambience(setOf(HouseEffect.Rain), EffectStrength.Normal, time = HouseTime.Day)
+
+        assertThat(rain.toSceneConditions(Winter.withHour(23)).light).isEqualTo(SceneLight.Cloudy)
+    }
+
+    @Test
+    fun effects_changingDaily_areThoseOfTheDayAndSetTheLight() {
+        val air = Ambience.Default.copy(changesDaily = true)
+        val days = List(HouseEffect.outdoors.size) { Winter.plusDays(it.toLong()) }
+
+        days.forEach { noon ->
+            val conditions = air.toSceneConditions(noon)
+            val todays = HouseEffect.ofTheDay(noon.toLocalDate())
+            assertThat(conditions.effects).isEqualTo(setOf(todays))
+            assertThat(conditions.light)
+                .isEqualTo(
+                    Ambience.Default.copy(effects = setOf(todays)).toSceneConditions(noon).light,
+                )
+        }
     }
 
     private companion object {

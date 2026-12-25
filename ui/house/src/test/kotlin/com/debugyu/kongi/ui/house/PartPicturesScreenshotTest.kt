@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureThemed
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardBackdrop
 import com.debugyu.kongi.domain.house.model.YardFence
@@ -75,6 +76,16 @@ class PartPicturesScreenshotTest {
         YardBackdrop.entries,
     ) { option, light, modifier ->
         WindowPicture(option, light, modifier)
+    }
+
+    @Test fun effects_showInTheirOwnLight() = composeRule.captureThemed {
+        Row(horizontalArrangement = Arrangement.spacedBy(PartTokens.Gap)) {
+            HouseEffect.entries.chunked(HouseEffect.entries.size / 2).forEach { effects ->
+                Column(verticalArrangement = Arrangement.spacedBy(PartTokens.Gap)) {
+                    effects.forEach { EffectPicture(it, Modifier.width(PartTokens.Width)) }
+                }
+            }
+        }
     }
 
     @Test fun fences_standAroundTheYard() = everyOne(YardFence.entries) { option, light, modifier ->

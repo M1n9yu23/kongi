@@ -346,9 +346,9 @@ internal class EffectPainter(
         val wave = EffectTokens.SteamWave
         steamSources.forEach { source ->
             for (strand in intArrayOf(0, SteamSource.STRANDS_APART)) {
-                for (y in 0 until EffectTokens.STEAM) {
+                for (y in 0 until SteamSource.HEIGHT) {
                     // It breaks up near the top.
-                    if (y >= EffectTokens.STEAM * EffectTokens.STEAM_SOLID && y % 2 != 0) continue
+                    if (y >= SteamSource.HEIGHT * EffectTokens.STEAM_SOLID && y % 2 != 0) continue
                     val column =
                         source.column + strand + wave[((y + step) / 2 + strand) % wave.size]
                     if (isOnCanvas(column, source.row - y)) paintFoam(column, source.row - y)
@@ -583,7 +583,6 @@ private object EffectTokens {
     const val DUST_SWAY = 3
     const val SUNLIT = "Sb"
 
-    const val STEAM = 8
     const val STEAM_TICKS = 3
     const val STEAM_SOLID = 0.7
     val SteamWave = intArrayOf(0, 1, 1, 0, -1, -1)

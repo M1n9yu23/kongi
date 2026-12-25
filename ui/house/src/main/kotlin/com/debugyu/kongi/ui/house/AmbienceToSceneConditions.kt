@@ -18,28 +18,40 @@ package com.debugyu.kongi.ui.house
 
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.HouseEffect
+import com.debugyu.kongi.domain.house.model.HouseTime
 import java.time.LocalDateTime
 import java.time.Month
 
 /**
  * Returns what this air looks like at [dateTime] on the user's clock.
  *
- * The light follows the hour and changes only on the hour. Rain and snow cloud a daytime sky over,
- * and fog hides the sun; dusk and night keep their own light in any weather.
+ * Unless the user keeps the house in one time of day, the light follows the hour and changes only on
+ * the hour. Rain and snow cloud a daytime sky over, and fog hides the sun; dusk and night keep their
+ * own light in any weather. The effects change at midnight, if they do.
  */
-fun Ambience.toSceneConditions(dateTime: LocalDateTime): SceneConditions = SceneConditions(
-    light = lightAt(dateTime.hour),
-    effects = effects,
-    strength = strength,
-    spring = dateTime.month in Month.MARCH..Month.MAY,
-)
+fun Ambience.toSceneConditions(dateTime: LocalDateTime): SceneConditions {
+    val effects = effectsOn(dateTime.toLocalDate())
+    return SceneConditions(
+        light = (time ?: timeAt(dateTime.hour)).lightWith(effects),
+        effects = effects,
+        strength = strength,
+        spring = dateTime.month in Month.MARCH..Month.MAY,
+    )
+}
 
-private fun Ambience.lightAt(hour: Int): SceneLight {
-    val clear = when (hour) {
-        in Hours.MORNING until Hours.DAY -> SceneLight.Morning
-        in Hours.DAY until Hours.DUSK -> SceneLight.Day
-        in Hours.DUSK until Hours.NIGHT -> SceneLight.Dusk
-        else -> SceneLight.Night
+private fun timeAt(hour: Int): HouseTime = when (hour) {
+    in Hours.MORNING until Hours.DAY -> HouseTime.Morning
+    in Hours.DAY until Hours.DUSK -> HouseTime.Day
+    in Hours.DUSK until Hours.NIGHT -> HouseTime.Dusk
+    else -> HouseTime.Night
+}
+
+private fun HouseTime.lightWith(effects: Set<HouseEffect>): SceneLight {
+    val clear = when (this) {
+        HouseTime.Morning -> SceneLight.Morning
+        HouseTime.Day -> SceneLight.Day
+        HouseTime.Dusk -> SceneLight.Dusk
+        HouseTime.Night -> SceneLight.Night
     }
     return when {
         clear == SceneLight.Dusk || clear == SceneLight.Night -> clear

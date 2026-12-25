@@ -17,18 +17,8 @@
 package com.debugyu.kongi.ui.house
 
 import androidx.compose.ui.MotionDurationScale
-import com.debugyu.kongi.domain.house.model.HouseEffect
 
 /** A device with animations turned off in the system settings. */
 internal object AnimationsOff : MotionDurationScale {
     override val scaleFactor: Float = 0f
-}
-
-/** The light each effect looks best in. */
-internal fun lightFor(effect: HouseEffect): SceneLight = when (effect) {
-    HouseEffect.Butterflies, HouseEffect.Petals, HouseEffect.SunDust -> SceneLight.Day
-    HouseEffect.Rain, HouseEffect.Snow -> SceneLight.Cloudy
-    HouseEffect.Fog -> SceneLight.Misty
-    HouseEffect.FallingLeaves -> SceneLight.Dusk
-    HouseEffect.Fireflies, HouseEffect.ShootingStars, HouseEffect.Steam -> SceneLight.Night
 }

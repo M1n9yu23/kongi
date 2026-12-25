@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
+import com.debugyu.kongi.domain.house.model.HouseEffect
 
 /**
  * The room inside Kongi's house, laid out as [cabin] and seen in [conditions]. Weather and season
@@ -75,8 +76,12 @@ fun CabinScene(
         val piece = picked?.let { cabin[it] }
         val room = remember(cabin, picked) { cabin.without(picked) }
         val isNight = conditions.light == SceneLight.Night
-        remember(piece, room, isNight, frame) {
-            piece?.let { highlightOf(it, frame, lamp = if (isNight) room.lampFrom(it) else null) }
+        val steams = HouseEffect.Steam in conditions.effects
+        remember(piece, room, isNight, steams, frame) {
+            piece?.let {
+                val lamp = if (isNight) room.lampFrom(it) else null
+                highlightOf(it, frame, lamp, steams = steams)
+            }
         }
     },
     overlay = overlay,
@@ -106,26 +111,36 @@ internal fun cabinPicture(
     guide: FurnitureSpot? = null,
 ): ScenePicture {
     val tables = SceneTables.indoors(conditions.light)
-    val effects = { canvas: SceneCanvas ->
+    return ScenePicture(
+        area = frame.area,
+        tables = tables,
+        movements = movementsOf(cabin),
+        effects = cabinEffects(conditions, tables, cabin.steamSources()),
+        bed = cabin.bed?.area,
+        paint = { tick, isBedInUse ->
+            drawCabin(cabin, conditions, tick, isBedInUse, guide)
+        },
+    )
+}
+
+/** Returns what paints the effects of a room in [conditions], or null if there are none. */
+internal fun cabinEffects(
+    conditions: SceneConditions,
+    tables: SceneTables,
+    steamSources: List<SteamSource>,
+): ((SceneCanvas) -> EffectPainter)? = if (conditions.effects.isEmpty()) {
+    null
+} else {
+    { canvas ->
         EffectPainter(
             canvas = canvas,
             tables = tables,
             fog = SceneMaterials.inFog(conditions.light),
             area = EffectArea.window(),
             conditions = conditions,
-            steamSources = cabin.steamSources(),
+            steamSources = steamSources,
         )
     }
-    return ScenePicture(
-        area = frame.area,
-        tables = tables,
-        movements = movementsOf(cabin),
-        effects = effects.takeIf { conditions.effects.isNotEmpty() },
-        bed = cabin.bed?.area,
-        paint = { tick, isBedInUse ->
-            drawCabin(cabin, conditions, tick, isBedInUse, guide)
-        },
-    )
 }
 
 @Preview

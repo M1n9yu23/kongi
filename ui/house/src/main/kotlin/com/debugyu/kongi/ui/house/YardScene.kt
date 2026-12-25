@@ -96,25 +96,37 @@ internal fun yardPicture(
     hasGuide: Boolean = false,
 ): ScenePicture {
     val tables = SceneTables.outdoors(conditions.light)
-    // Dust and steam are only ever indoors.
-    val outdoors = conditions.copy(effects = conditions.effects.filterNot { it.isIndoors }.toSet())
-    val effects = { canvas: SceneCanvas ->
-        EffectPainter(
-            canvas = canvas,
-            tables = tables,
-            fog = SceneMaterials.inFog(conditions.light),
-            area = EffectArea.yard(canvas),
-            conditions = outdoors,
-            clearings = yard.clearings(),
-        )
-    }
     return ScenePicture(
         area = frame.area,
         tables = tables,
         movements = movementsOf(yard, frame.columns),
-        effects = effects.takeIf { outdoors.effects.isNotEmpty() },
+        effects = yardEffects(yard, conditions, tables),
         paint = { tick, _ -> drawYard(yard, conditions, tick, hasGuide) },
     )
+}
+
+/** Returns what paints the effects of [yard] in [conditions], or null if it has none. */
+internal fun yardEffects(
+    yard: Yard,
+    conditions: SceneConditions,
+    tables: SceneTables,
+): ((SceneCanvas) -> EffectPainter)? {
+    // Dust and steam are only ever indoors.
+    val outdoors = conditions.copy(effects = conditions.effects.filterNot { it.isIndoors }.toSet())
+    return if (outdoors.effects.isEmpty()) {
+        null
+    } else {
+        { canvas ->
+            EffectPainter(
+                canvas = canvas,
+                tables = tables,
+                fog = SceneMaterials.inFog(conditions.light),
+                area = EffectArea.yard(canvas),
+                conditions = outdoors,
+                clearings = yard.clearings(),
+            )
+        }
+    }
 }
 
 @Preview
