@@ -78,6 +78,18 @@ object PixelFont {
 }
 
 /**
+ * Returns this style of [PixelFont] without the spare rows above its first line and below its last,
+ * for text whose distance to what is around it matters to the pixel. Lines in between stay as far
+ * apart as they are.
+ */
+fun TextStyle.withoutSpareRows(): TextStyle = copy(
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.Both,
+    ),
+)
+
+/**
  * Returns this style with its font size moved to a whole multiple of [PixelFont.GRID_PX] device
  * pixels on a screen of [density], and never below one multiple.
  *

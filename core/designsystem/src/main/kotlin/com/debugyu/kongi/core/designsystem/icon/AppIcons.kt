@@ -86,9 +86,12 @@ object AppIcons {
     /** Every item of a kind in one list, such as all habits. Three boxes, each with a line. */
     val Checklist = AppIcon(R.drawable.ic_checklist)
 
+    /** Arranges Kongi's house. An armchair. */
+    val Decorate = AppIcon(R.drawable.ic_decorate)
+
     /** Every icon in this set, in the order they are declared, for galleries and tests. */
     val all: List<AppIcon> = listOf(
         Back, Close, Add, Remove, Check, ChevronRight, ChevronLeft, Edit, Delete, Settings,
-        Undo, Reminder, Calendar, BambooLeaf, Watch, Account, Backup, Archive, Checklist,
+        Undo, Reminder, Calendar, BambooLeaf, Watch, Account, Backup, Archive, Checklist, Decorate,
     )
 }

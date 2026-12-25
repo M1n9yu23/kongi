@@ -120,6 +120,9 @@
     <!-- Sample label on the catalog's destructive button, and the confirm button of its sample dialog. [CHAR LIMIT=16] -->
     <string name="catalog_button_destructive">Delete</string>
 
+    <!-- Sample label on the catalog's flat button for the line of a title. [CHAR LIMIT=16] -->
+    <string name="catalog_button_header">Done</string>
+
     <!-- Sample label long enough to wrap, on a catalog button as wide as the screen. "Kongi" is the pet's name. [CHAR LIMIT=NONE] -->
     <string name="catalog_button_long">Finish today\'s habits and feed Kongi</string>
 
@@ -175,6 +178,14 @@
     <string name="catalog_tab_room">Room</string>
     <!-- Sample tab in the catalog, for the yard of a house. [CHAR LIMIT=8] -->
     <string name="catalog_tab_yard">Yard</string>
+    <!-- Heading of the catalog section that shows a button and a toolbox that go over a picture. [CHAR LIMIT=40] -->
+    <string name="catalog_picture_controls_title">Over a picture</string>
+    <!-- Sample button in the catalog that opens the screen where a room is furnished. [CHAR LIMIT=10] -->
+    <string name="catalog_picture_button">Decorate</string>
+    <!-- Sample tool in the catalog that mirrors a piece of furniture. [CHAR LIMIT=10] -->
+    <string name="catalog_tool_flip">Flip</string>
+    <!-- Sample tool in the catalog that takes a piece of furniture out of a room. [CHAR LIMIT=10] -->
+    <string name="catalog_tool_put_away">Put away</string>
     <!-- Heading of the catalog section that shows a month calendar of a habit's days. [CHAR LIMIT=40] -->
     <string name="catalog_calendar_title">Month calendar</string>
     <!-- Heading of the catalog section that shows text fields, such as the one for Kongi's name. [CHAR LIMIT=40] -->
@@ -220,6 +231,18 @@
 
     <!-- Caption after the catalog's sample dialog was dismissed. [CHAR LIMIT=40] -->
     <string name="catalog_dialog_answer_keep">Last answer: keep</string>
+
+    <!-- Heading of the catalog section that shows the dialog for spending leaves. [CHAR LIMIT=40] -->
+    <string name="catalog_confirm_title">Confirmation</string>
+
+    <!-- Button in the catalog that opens the sample dialog for spending leaves, and that agrees in it. [CHAR LIMIT=20] -->
+    <string name="catalog_confirm_open">Bring home</string>
+
+    <!-- Title of the catalog's sample dialog, asking whether to buy a sofa for leaves. [CHAR LIMIT=40] -->
+    <string name="catalog_confirm_heading">Bring home the sofa?</string>
+
+    <!-- Message of the catalog's sample dialog, saying what the sofa costs. [CHAR LIMIT=NONE] -->
+    <string name="catalog_confirm_message">It takes 40 bamboo leaves, which you can\'t get back.</string>
 
     <!-- Heading of the catalog section that shows every pixel icon and the icon button. [CHAR LIMIT=40] -->
     <string name="catalog_icons_title">Icons</string>

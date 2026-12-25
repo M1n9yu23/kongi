@@ -41,11 +41,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.debugyu.kongi.core.designsystem.component.ConfirmDialog
 import com.debugyu.kongi.core.designsystem.component.DestructiveActionButton
 import com.debugyu.kongi.core.designsystem.component.DestructiveConfirmDialog
 import com.debugyu.kongi.core.designsystem.component.PixelCalendarMark
@@ -58,15 +60,20 @@ import com.debugyu.kongi.core.designsystem.component.PixelMonthCalendar
 import com.debugyu.kongi.core.designsystem.component.PixelNumberField
 import com.debugyu.kongi.core.designsystem.component.PixelOptionTile
 import com.debugyu.kongi.core.designsystem.component.PixelPanel
+import com.debugyu.kongi.core.designsystem.component.PixelPictureButton
 import com.debugyu.kongi.core.designsystem.component.PixelProgressBar
 import com.debugyu.kongi.core.designsystem.component.PixelSnackbarHost
 import com.debugyu.kongi.core.designsystem.component.PixelSwitch
 import com.debugyu.kongi.core.designsystem.component.PixelSwitchRow
 import com.debugyu.kongi.core.designsystem.component.PixelTab
 import com.debugyu.kongi.core.designsystem.component.PixelTextField
+import com.debugyu.kongi.core.designsystem.component.PixelTool
+import com.debugyu.kongi.core.designsystem.component.PixelToolbox
+import com.debugyu.kongi.core.designsystem.component.PixelToolboxDefaults
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
 import com.debugyu.kongi.core.designsystem.component.PressableSurface
 import com.debugyu.kongi.core.designsystem.component.PrimaryActionButton
+import com.debugyu.kongi.core.designsystem.component.PrimaryHeaderButton
 import com.debugyu.kongi.core.designsystem.component.SecondaryActionButton
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
@@ -97,11 +104,13 @@ internal fun ComponentsSection(modifier: Modifier = Modifier) {
         Chips()
         OptionTiles()
         Tabs()
+        PictureControls()
         MonthCalendar()
         TextFields()
         NumberFields()
         Snackbar()
         Dialog()
+        Confirmation()
         Icons()
         TopBars()
         EmptyState()
@@ -144,6 +153,10 @@ private fun Buttons() {
             )
             DestructiveActionButton(
                 text = stringResource(R.string.catalog_button_destructive),
+                onClick = onClick,
+            )
+            PrimaryHeaderButton(
+                text = stringResource(R.string.catalog_button_header),
                 onClick = onClick,
             )
         }
@@ -365,6 +378,33 @@ private fun Tabs() {
     }
 }
 
+/** What else goes over a picture: a button with its name, and the tools for one thing in it. */
+@Composable
+private fun PictureControls() {
+    var taps by rememberSaveable { mutableIntStateOf(0) }
+    val tools = listOf(R.string.catalog_tool_flip, R.string.catalog_tool_put_away)
+        .map { PixelTool(text = stringResource(it), testTag = "", onClick = { taps++ }) }
+    val tailX = with(LocalDensity.current) { ToolboxTailX.roundToPx() }
+    Group(stringResource(R.string.catalog_picture_controls_title)) {
+        PixelPictureButton(
+            icon = AppIcons.Decorate,
+            text = stringResource(R.string.catalog_picture_button),
+            onClick = { taps++ },
+        )
+        listOf(true, false).forEach { isTailDown ->
+            PixelToolbox(
+                tools = tools,
+                isTailDown = { isTailDown },
+                tailX = { tailX },
+                modifier = Modifier.padding(vertical = PixelToolboxDefaults.TailReach),
+            )
+        }
+        Caption(pluralStringResource(R.plurals.catalog_tap_count, taps, taps))
+    }
+}
+
+private val ToolboxTailX = 40.dp
+
 /**
  * A habit's month calendar with every mark, from a start in October 2026 to December 2026, whose
  * 13th stands for today. The buttons move between those months and grey out at either end.
@@ -520,6 +560,28 @@ private fun Dialog() {
                 showing = false
                 lastAnswer = R.string.catalog_dialog_answer_keep
             },
+        )
+    }
+}
+
+/** The dialog for something that can't be undone but loses nothing the user made. */
+@Composable
+private fun Confirmation() {
+    var showing by rememberSaveable { mutableStateOf(false) }
+    Group(stringResource(R.string.catalog_confirm_title)) {
+        SecondaryActionButton(
+            text = stringResource(R.string.catalog_confirm_open),
+            onClick = { showing = true },
+        )
+    }
+    if (showing) {
+        ConfirmDialog(
+            title = stringResource(R.string.catalog_confirm_heading),
+            message = stringResource(R.string.catalog_confirm_message),
+            confirmText = stringResource(R.string.catalog_confirm_open),
+            dismissText = stringResource(R.string.catalog_dialog_cancel),
+            onConfirm = { showing = false },
+            onDismiss = { showing = false },
         )
     }
 }
