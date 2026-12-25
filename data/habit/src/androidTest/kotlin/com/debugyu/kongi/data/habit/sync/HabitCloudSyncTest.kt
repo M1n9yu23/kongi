@@ -172,6 +172,21 @@ internal class HabitCloudSyncTest {
     }
 
     @Test
+    fun changesInQuickSuccession_areAllSent() = runBlocking<Unit> {
+        val first = sendOneHabit()
+        repository.addHabit(draft(name = "Tea"), TODAY)
+
+        // Each change comes as soon as the one before is stored, so the sync may see the number of
+        // waiting rows go from one to one without the zero in between.
+        repeat(QUICK_CHANGES) { i ->
+            await(database.habitSyncDao().observePendingCount()) { it == 0 }
+            repository.setArchived(first.id, archived = i % 2 == 0)
+        }
+
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+    }
+
+    @Test
     fun newerEditInTheBackup_replacesTheDevicesHabit() = runBlocking<Unit> {
         val habit = sendOneHabit()
 
@@ -564,6 +579,8 @@ internal class HabitCloudSyncTest {
 
         /** The first retry waits five seconds. */
         const val RETRY_TIMEOUT_MILLIS = 10_000L
+
+        const val QUICK_CHANGES = 200
 
         /** Long enough for the sync to have acted, had it been going to. */
         const val SETTLE_MILLIS = 500L

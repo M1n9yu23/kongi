@@ -152,12 +152,17 @@ internal class HabitCloudSync @Inject constructor(
         }
     }
 
-    /** Sends pending rows whenever the backup is caught up and some are waiting. */
+    /**
+     * Sends pending rows whenever the backup is caught up and some are waiting.
+     *
+     * An unchanged count still means something new to send: a row changed right after the last one
+     * was sent can make the count go from one to one, as the zero in between is never seen.
+     */
     private suspend fun send(user: UserId, caughtUp: MutableStateFlow<Boolean>) {
         combine(caughtUp, dao.observePendingCount()) { isCaughtUp, pending ->
             if (isCaughtUp) pending else null
         }
-            .distinctUntilChanged()
+            .distinctUntilChanged { old, new -> old == new && (new == null || new == 0) }
             .conflate()
             .collect { pending ->
                 when (pending) {

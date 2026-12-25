@@ -61,8 +61,10 @@ internal class FakeHabitBackup : HabitBackup {
 
     override suspend fun upload(userId: UserId, uploads: List<HabitUpload>): Set<String> {
         uploadFailure?.let { throw it }
+        // Decided before the upload shows, or a test that waits for it could change the answer.
+        val answer = uploads.map { it.syncId }.filter { it in refused }.toSet()
         this.uploads.update { it + uploads }
-        return uploads.map { it.syncId }.filter { it in refused }.toSet()
+        return answer
     }
 
     override suspend fun deleteAll(userId: UserId): EmptyOutcome<AccountError> {
