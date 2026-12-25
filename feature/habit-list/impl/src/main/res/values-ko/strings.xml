@@ -14,7 +14,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Title of the screen that lists every habit, archived ones included. [CHAR LIMIT=24] -->
     <string name="habit_list_title">모든 습관</string>
     <!-- Screen reader label of the button in the top bar of the habit list that goes back to the previous screen. [CHAR LIMIT=NONE] -->
@@ -23,6 +23,12 @@
     <string name="habit_list_add_habit">습관 추가</string>
     <!-- Screen reader name of what tapping a habit in the habit list does: it opens the habit's detail screen with its streaks. [CHAR LIMIT=NONE] -->
     <string name="habit_list_open_habit">기록 보기</string>
+    <!-- Screen reader text saying where a habit is in the list, read after its name. %1$d is its place counted from 1, %2$d how many habits the list has. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_place"><xliff:g id="count" example="5">%2$d</xliff:g>개 중 <xliff:g id="place" example="2">%1$d</xliff:g>번째</string>
+    <!-- Screen reader action that moves a habit one place up in the list. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_move_up">위로 옮기기</string>
+    <!-- Screen reader action that moves a habit one place down in the list. [CHAR LIMIT=NONE] -->
+    <string name="habit_list_move_down">아래로 옮기기</string>
     <!-- Heading on the habit list when the user has no habit at all. [CHAR LIMIT=40] -->
     <string name="habit_list_empty_title">아직 습관이 없어요</string>
     <!-- Text under habit_list_empty_title. [CHAR LIMIT=NONE] -->

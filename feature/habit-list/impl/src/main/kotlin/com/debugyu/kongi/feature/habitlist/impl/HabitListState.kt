@@ -17,17 +17,21 @@
 package com.debugyu.kongi.feature.habitlist.impl
 
 import androidx.compose.runtime.Immutable
+import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.feature.habitlist.impl.model.HabitListItemUi
 
 /**
  * What the habit list shows.
  *
- * @property habits the habits the user keeps now, in the order they were made.
- * @property archived the habits put away, in the order they were made, shown below [habits].
+ * @property habits the habits the user keeps now, in the user's order. While one is dragged it is
+ *   already where it would land.
+ * @property archived the habits put away, ordered the same way, shown below [habits].
+ * @property userMessage a failure to show once, or null.
  */
 @Immutable
 internal data class HabitListState(
     val content: HabitListContent = HabitListContent.LOADING,
     val habits: List<HabitListItemUi> = emptyList(),
     val archived: List<HabitListItemUi> = emptyList(),
+    val userMessage: UiText? = null,
 )

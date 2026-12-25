@@ -27,23 +27,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.debugyu.kongi.core.designsystem.component.PixelEmptyState
 import com.debugyu.kongi.core.designsystem.component.PixelIconButton
+import com.debugyu.kongi.core.designsystem.component.PixelSnackbarHost
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
 import com.debugyu.kongi.core.designsystem.component.PrimaryActionButton
 import com.debugyu.kongi.core.designsystem.component.ScreenLoading
@@ -51,13 +63,18 @@ import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.Schedule
+import com.debugyu.kongi.feature.habitlist.impl.component.HabitDragHandle
+import com.debugyu.kongi.feature.habitlist.impl.component.HabitDragState
 import com.debugyu.kongi.feature.habitlist.impl.component.HabitListRow
+import com.debugyu.kongi.feature.habitlist.impl.component.rememberHabitDragState
 import com.debugyu.kongi.feature.habitlist.impl.model.HabitListItemUi
 import java.time.DayOfWeek
+import kotlin.math.roundToInt
 
 /**
  * The list of every habit. Calls [onHabitClick] with the habit's id to open its detail screen,
- * [onAddHabit] to open the form for a new habit and [onBack] to leave.
+ * [onAddHabit] to open the form for a new habit and [onBack] to leave. A failure shows in a
+ * snackbar.
  */
 @Composable
 internal fun HabitListRoot(
@@ -67,7 +84,30 @@ internal fun HabitListRoot(
     viewModel: HabitListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Surface(modifier = Modifier.fillMaxSize(), color = AppTheme.colorScheme.background) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    state.userMessage?.let { message ->
+        LaunchedEffect(message) {
+            snackbarHostState.showSnackbar(message.resolve(context))
+            viewModel.onAction(HabitListAction.OnMessageShown)
+        }
+    }
+
+    Scaffold(
+        snackbarHost = {
+            PixelSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                    ),
+                ),
+            )
+        },
+        // The top bar pads for the status bar and the habits scroll behind the navigation bar.
+        contentWindowInsets = WindowInsets(),
+    ) { innerPadding ->
         HabitListScreen(
             state = state,
             onAction = { action ->
@@ -75,8 +115,10 @@ internal fun HabitListRoot(
                     is HabitListAction.OnHabitClick -> onHabitClick(action.habitId)
                     HabitListAction.OnAddHabitClick -> onAddHabit()
                     HabitListAction.OnBackClick -> onBack()
+                    else -> viewModel.onAction(action)
                 }
             },
+            modifier = Modifier.padding(innerPadding),
         )
     }
 }
@@ -86,6 +128,9 @@ internal fun HabitListRoot(
  * under a heading of their own, the archived ones. With no habit kept it says so and offers to
  * make one; while the habits load the list stays empty, and if they cannot be read it says what
  * to do instead.
+ *
+ * Two or more habits under one heading can be put in another order: by dragging the dots at the
+ * start of a row, or with the row's actions for screen readers.
  */
 @Composable
 internal fun HabitListScreen(
@@ -95,6 +140,14 @@ internal fun HabitListScreen(
 ) {
     val spacing = AppTheme.spacing
     val title = stringResource(R.string.habit_list_title)
+    val listState = rememberLazyListState()
+    val dragState = rememberHabitDragState(
+        listState = listState,
+        onDragPast = { habitId, otherId, isBelow ->
+            onAction(HabitListAction.OnHabitDragPast(habitId, otherId, isBelow))
+        },
+        onDrop = { habitId -> onAction(HabitListAction.OnHabitDrop(habitId)) },
+    )
     Column(modifier = modifier.fillMaxSize().semantics { paneTitle = title }) {
         PixelTopBar(
             title = title,
@@ -115,6 +168,7 @@ internal fun HabitListScreen(
         )
         LazyColumn(
             modifier = Modifier.weight(1f),
+            state = listState,
             contentPadding = WindowInsets.safeDrawing
                 .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                 .add(
@@ -139,32 +193,103 @@ internal fun HabitListScreen(
                     )
                 }
 
-                HabitListContent.READY -> habitItems(state, onAction)
+                HabitListContent.READY -> habitItems(state, dragState, onAction)
             }
         }
     }
 }
 
-private fun LazyListScope.habitItems(state: HabitListState, onAction: (HabitListAction) -> Unit) {
+private fun LazyListScope.habitItems(
+    state: HabitListState,
+    dragState: HabitDragState,
+    onAction: (HabitListAction) -> Unit,
+) {
     if (state.habits.isEmpty()) {
         item(key = KEY_MESSAGE) { NoHabits(hasArchived = state.archived.isNotEmpty(), onAction) }
     }
-    items(state.habits, key = { it.id }) { habit ->
-        HabitListRow(
-            habit = habit,
-            onClick = { onAction(HabitListAction.OnHabitClick(habit.id)) },
-            modifier = Modifier.animateItem(),
-        )
-    }
+    habitGroup(state.habits, HabitGroup.KEPT, dragState, onAction)
     if (state.archived.isNotEmpty()) {
         item(key = KEY_ARCHIVED_HEADER) { ArchivedHeader(Modifier.animateItem()) }
     }
-    items(state.archived, key = { it.id }) { habit ->
+    habitGroup(state.archived, HabitGroup.ARCHIVED, dragState, onAction)
+}
+
+/** The rows of [habits], which can be dragged among themselves when there are at least two. */
+private fun LazyListScope.habitGroup(
+    habits: List<HabitListItemUi>,
+    group: HabitGroup,
+    dragState: HabitDragState,
+    onAction: (HabitListAction) -> Unit,
+) {
+    val canMove = habits.size > 1
+    itemsIndexed(habits, key = { _, habit -> habit.id }, contentType = { _, _ -> group }) {
+            index,
+            habit,
+        ->
+        // A row away from its place follows the finger, so the list must not animate it as well.
+        val placement = if (dragState.isMoving(habit.id)) {
+            Modifier
+                .zIndex(1f)
+                .graphicsLayer {
+                    translationY = dragState.offsetOf(habit.id).roundToInt().toFloat()
+                }
+        } else {
+            Modifier.animateItem()
+        }
         HabitListRow(
             habit = habit,
             onClick = { onAction(HabitListAction.OnHabitClick(habit.id)) },
-            modifier = Modifier.animateItem(),
+            modifier = placement.then(
+                if (canMove) {
+                    Modifier.moveActions(habit.id, index, count = habits.size, onAction)
+                } else {
+                    Modifier
+                },
+            ),
+            raised = habit.id == dragState.heldId,
+            dragHandle = if (canMove) {
+                { HabitDragHandle(habit.id, dragState) }
+            } else {
+                null
+            },
         )
+    }
+}
+
+/**
+ * Tells screen readers that the row is at [index] of [count] and lets them move it one place up or
+ * down.
+ */
+@Composable
+private fun Modifier.moveActions(
+    habitId: Long,
+    index: Int,
+    count: Int,
+    onAction: (HabitListAction) -> Unit,
+): Modifier {
+    val place = stringResource(R.string.habit_list_place, index + 1, count)
+    val moveUp = stringResource(R.string.habit_list_move_up)
+    val moveDown = stringResource(R.string.habit_list_move_down)
+    return semantics {
+        stateDescription = place
+        customActions = buildList {
+            if (index > 0) {
+                add(
+                    CustomAccessibilityAction(moveUp) {
+                        onAction(HabitListAction.OnMoveUpClick(habitId))
+                        true
+                    },
+                )
+            }
+            if (index < count - 1) {
+                add(
+                    CustomAccessibilityAction(moveDown) {
+                        onAction(HabitListAction.OnMoveDownClick(habitId))
+                        true
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -219,6 +344,9 @@ private fun ArchivedHeader(modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Which heading a habit is listed under. A habit is dragged only among its own group. */
+private enum class HabitGroup { KEPT, ARCHIVED }
 
 private const val KEY_MESSAGE = "message"
 private const val KEY_ARCHIVED_HEADER = "archived_header"

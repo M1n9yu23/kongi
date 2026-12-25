@@ -43,12 +43,17 @@ import com.debugyu.kongi.ui.habit.habitScheduleText
  * One habit in the list: its pixel icon, its name and how often it repeats, and an arrow saying
  * the row opens more. A tap opens the habit's detail screen, which screen readers hear as what
  * the tap does.
+ *
+ * [dragHandle], when set, stands before the icon, against the row's edge. A [raised] row is one
+ * being dragged.
  */
 @Composable
 internal fun HabitListRow(
     habit: HabitListItemUi,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    raised: Boolean = false,
+    dragHandle: (@Composable () -> Unit)? = null,
 ) {
     val scheme = AppTheme.colorScheme
     PressableSurface(
@@ -58,34 +63,50 @@ internal fun HabitListRow(
             .fillMaxWidth()
             .testTag(HabitListRowTags.ITEM_HABIT),
     ) {
-        PixelPanel(contentPadding = HabitListRowTokens.ContentPadding) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.itemGap),
-            ) {
-                // Decorative: the name says what the habit is.
-                HabitIconImage(icon = habit.icon, artPixelSize = AppTheme.spacing.uiPixel)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = habit.name,
-                        color = scheme.onSurface,
-                        style = AppTheme.typography.bodyLarge,
-                        maxLines = HabitListRowTokens.NAME_MAX_LINES,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = habitScheduleText(habit.schedule, habit.dailyTarget),
-                        color = scheme.onSurfaceVariant,
-                        style = AppTheme.typography.bodySmall,
+        PixelPanel(
+            contentPadding = if (dragHandle == null) {
+                HabitListRowTokens.ContentPadding
+            } else {
+                HabitListRowTokens.ContentPaddingBesideHandle
+            },
+            raised = raised,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                dragHandle?.invoke()
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.itemGap),
+                ) {
+                    // Decorative: the name says what the habit is.
+                    HabitIconImage(icon = habit.icon, artPixelSize = AppTheme.spacing.uiPixel)
+                    HabitNameAndSchedule(habit, modifier = Modifier.weight(1f))
+                    PixelIcon(
+                        icon = AppIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
                     )
                 }
-                PixelIcon(
-                    icon = AppIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = scheme.onSurfaceVariant,
-                )
             }
         }
+    }
+}
+
+@Composable
+private fun HabitNameAndSchedule(habit: HabitListItemUi, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = habit.name,
+            color = AppTheme.colorScheme.onSurface,
+            style = AppTheme.typography.bodyLarge,
+            maxLines = HabitListRowTokens.NAME_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = habitScheduleText(habit.schedule, habit.dailyTarget),
+            color = AppTheme.colorScheme.onSurfaceVariant,
+            style = AppTheme.typography.bodySmall,
+        )
     }
 }
 
@@ -96,6 +117,7 @@ internal object HabitListRowTags {
 
 private object HabitListRowTokens {
     val ContentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+    val ContentPaddingBesideHandle = PaddingValues(end = 16.dp, top = 12.dp, bottom = 12.dp)
 
     /** A long name wraps once and is cut after that, so rows stay about the same height. */
     const val NAME_MAX_LINES = 2

@@ -20,12 +20,16 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
+import com.debugyu.kongi.core.domain.DataError
+import com.debugyu.kongi.core.presentation.toUiText
 import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.model.Schedule
 import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import com.debugyu.kongi.domain.habit.repository.HabitRepository
+import com.debugyu.kongi.domain.habit.usecase.MoveHabitUseCase
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -68,7 +72,8 @@ internal class HabitListViewModelTest {
     }
 
     private fun TestScope.viewModel(repository: HabitRepository = habits): HabitListViewModel {
-        val viewModel = HabitListViewModel(ObserveHabitsUseCase(repository))
+        val viewModel =
+            HabitListViewModel(ObserveHabitsUseCase(repository), MoveHabitUseCase(repository))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect()
         }
@@ -77,13 +82,13 @@ internal class HabitListViewModelTest {
 
     @Test
     fun state_beforeCollecting_isLoading() {
-        val viewModel = HabitListViewModel(ObserveHabitsUseCase(habits))
+        val viewModel = HabitListViewModel(ObserveHabitsUseCase(habits), MoveHabitUseCase(habits))
 
         assertThat(viewModel.state.value.content).isEqualTo(HabitListContent.LOADING)
     }
 
     @Test
-    fun state_mixedHabits_splitsKeptFromArchivedInCreationOrder() = runTest {
+    fun state_mixedHabits_splitsKeptFromArchivedInTheUsersOrder() = runTest {
         val state = viewModel().state.value
 
         assertThat(state.content).isEqualTo(HabitListContent.READY)
@@ -121,6 +126,93 @@ internal class HabitListViewModelTest {
         val state = viewModel(failing).state.value
 
         assertThat(state.content).isEqualTo(HabitListContent.LOAD_FAILED)
+    }
+
+    @Test
+    fun drag_beforeTheDrop_showsTheHabitThereWithoutStoringIt() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(HabitListAction.OnHabitDragPast(water.id.value, run.id.value, true))
+
+        assertThat(viewModel.state.value.habits.map { it.id }).containsExactly(3L, 1L)
+        assertThat(habits.habits.value).containsExactly(water, book, run)
+    }
+
+    @Test
+    fun drop_storesWhereTheHabitWasDraggedTo() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(HabitListAction.OnHabitDragPast(water.id.value, run.id.value, true))
+        viewModel.onAction(HabitListAction.OnHabitDrop(water.id.value))
+
+        assertThat(habits.habits.value).containsExactly(book, run, water)
+        assertThat(viewModel.state.value.habits.map { it.id }).containsExactly(3L, 1L)
+    }
+
+    @Test
+    fun drop_draggedBackToItsPlace_storesNothing() = runTest {
+        val viewModel = viewModel()
+        habits.writeFailure = DataError.Local.UNKNOWN
+
+        viewModel.onAction(HabitListAction.OnHabitDragPast(water.id.value, run.id.value, true))
+        viewModel.onAction(HabitListAction.OnHabitDragPast(water.id.value, run.id.value, false))
+        viewModel.onAction(HabitListAction.OnHabitDrop(water.id.value))
+
+        assertThat(viewModel.state.value.userMessage).isNull()
+    }
+
+    @Test
+    fun drop_storageFails_showsTheHabitWhereItWasAndSaysSo() = runTest {
+        val viewModel = viewModel()
+        habits.writeFailure = DataError.Local.DISK_FULL
+
+        viewModel.onAction(HabitListAction.OnHabitDragPast(water.id.value, run.id.value, true))
+        viewModel.onAction(HabitListAction.OnHabitDrop(water.id.value))
+
+        assertThat(viewModel.state.value.habits.map { it.id }).containsExactly(1L, 3L)
+        assertThat(viewModel.state.value.userMessage)
+            .isEqualTo(DataError.Local.DISK_FULL.toUiText())
+
+        viewModel.onAction(HabitListAction.OnMessageShown)
+        assertThat(viewModel.state.value.userMessage).isNull()
+    }
+
+    @Test
+    fun state_orderChangedElsewhereAfterAMove_followsTheStore() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(HabitListAction.OnMoveDownClick(water.id.value))
+        assertThat(viewModel.state.value.habits.map { it.id }).containsExactly(3L, 1L)
+
+        habits.habits.value = listOf(water, book, run)
+
+        assertThat(viewModel.state.value.habits.map { it.id }).containsExactly(1L, 3L)
+    }
+
+    @Test
+    fun moveUpAndDown_stepOnePlaceAndStopAtTheEnds() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(HabitListAction.OnMoveUpClick(water.id.value))
+        assertThat(habits.habits.value).containsExactly(water, book, run)
+
+        viewModel.onAction(HabitListAction.OnMoveUpClick(run.id.value))
+        assertThat(habits.habits.value).containsExactly(run, water, book)
+
+        viewModel.onAction(HabitListAction.OnMoveDownClick(run.id.value))
+        assertThat(habits.habits.value).containsExactly(water, run, book)
+    }
+
+    @Test
+    fun drop_archivedHabit_reordersTheArchivedOnesOnly() = runTest {
+        val tea = habit(id = 4, name = "차 마시기", archived = true)
+        habits.habits.value = listOf(book, water, run, tea)
+        val viewModel = viewModel()
+
+        viewModel.onAction(HabitListAction.OnHabitDragPast(tea.id.value, book.id.value, false))
+        viewModel.onAction(HabitListAction.OnHabitDrop(tea.id.value))
+
+        assertThat(viewModel.state.value.archived.map { it.id }).containsExactly(4L, 2L)
+        assertThat(viewModel.state.value.habits.map { it.id }).containsExactly(1L, 3L)
     }
 
     private fun habit(
