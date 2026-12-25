@@ -25,9 +25,10 @@ dependencies {
     // Kongi() takes a Modifier and a Dp, and the stage and mood the pet domain defines.
     api(libs.androidx.compose.ui)
     api(projects.domain.pet)
+    // KongiPicture gives Kongi as a PixelGrid.
+    api(projects.core.pixelart)
     // LeafCount() is text beside a picture.
     implementation(libs.androidx.compose.foundation)
-    implementation(projects.core.pixelart)
     // The screenshot tests lay frames out in rows.
     testImplementation(libs.androidx.compose.foundation.layout)
 }
