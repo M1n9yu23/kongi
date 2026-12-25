@@ -18,6 +18,7 @@ package com.debugyu.kongi.core.designsystem.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.debugyu.kongi.core.designsystem.icon.AppIcon
 import com.debugyu.kongi.core.designsystem.interaction.InteractionRole
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 
@@ -26,7 +27,7 @@ import com.debugyu.kongi.core.designsystem.theme.AppTheme
  * the main thing to do, such as cancelling, skipping, or adding another habit.
  *
  * Behaves like [PrimaryActionButton] in a quieter colour: pushes down while pressed, plays no
- * haptic, and sits pushed in and greyed out when [enabled] is false.
+ * haptic, and sits pushed in and greyed out when [enabled] is false. An [icon] stands before the text.
  */
 @Composable
 fun SecondaryActionButton(
@@ -34,6 +35,7 @@ fun SecondaryActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: AppIcon? = null,
 ) {
     val scheme = AppTheme.colorScheme
     ActionButton(
@@ -43,5 +45,6 @@ fun SecondaryActionButton(
         role = InteractionRole.SecondaryAction,
         modifier = modifier,
         enabled = enabled,
+        icon = icon,
     )
 }

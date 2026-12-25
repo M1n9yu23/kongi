@@ -21,6 +21,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -36,6 +37,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.debugyu.kongi.core.designsystem.icon.AppIcon
+import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.interaction.InteractionRole
 import com.debugyu.kongi.core.designsystem.interaction.PixelIndication
 import com.debugyu.kongi.core.designsystem.interaction.pressOffset
@@ -50,7 +53,7 @@ internal data class ActionButtonColors(val face: Color, val content: Color)
 /**
  * The shared body of the button roles: a key with stepped corners and a one UI pixel border that
  * stands on a ledge and pushes down onto it while pressed. Only the roles are public, so a
- * screen picks what the button does, never how it looks.
+ * screen picks what the button does, never how it looks. An [icon] stands before the text.
  *
  * When [enabled] is false it sits pushed in as a faint outline on the background colour with a
  * muted label, quieter than any enabled role, keeps its place in the semantics tree marked as
@@ -64,6 +67,7 @@ internal fun ActionButton(
     role: InteractionRole,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: AppIcon? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val depth = rememberPressDepth(interactionSource)
@@ -92,12 +96,18 @@ internal fun ActionButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = text,
-            color = content,
-            style = AppTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(ActionButtonTokens.IconGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) PixelIcon(icon = icon, contentDescription = null, tint = content)
+            Text(
+                text = text,
+                color = content,
+                style = AppTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -107,6 +117,7 @@ private object ActionButtonTokens {
     val MinSize = 48.dp
     val HorizontalPadding = 16.dp
     val VerticalPadding = 8.dp
+    val IconGap = 6.dp
 }
 
 @Composable
@@ -119,6 +130,7 @@ private fun ActionButtonsPreview(darkTheme: Boolean) {
             ) {
                 PrimaryActionButton(text = "잎 주기", onClick = {})
                 SecondaryActionButton(text = "나중에", onClick = {})
+                SecondaryActionButton(text = "보내기", onClick = {}, icon = AppIcons.Share)
                 DestructiveActionButton(text = "삭제", onClick = {})
                 PrimaryActionButton(text = "잎 주기", onClick = {}, enabled = false)
                 PrimaryActionButton(

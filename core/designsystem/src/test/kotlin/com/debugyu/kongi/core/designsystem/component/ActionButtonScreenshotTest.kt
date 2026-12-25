@@ -19,10 +19,12 @@ package com.debugyu.kongi.core.designsystem.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.testing.AccessibilityScope
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureThemed
@@ -73,6 +75,20 @@ private fun ActionButtons() {
                 SecondaryActionButton(text = "나중에", onClick = {}, enabled = enabled)
                 DestructiveActionButton(text = "삭제", onClick = {}, enabled = enabled)
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            SecondaryActionButton(
+                text = "배경화면",
+                onClick = {},
+                modifier = Modifier.weight(1f),
+                icon = AppIcons.Picture,
+            )
+            SecondaryActionButton(
+                text = "보내기",
+                onClick = {},
+                modifier = Modifier.weight(1f),
+                icon = AppIcons.Share,
+            )
         }
         PrimaryActionButton(
             text = "오늘 할 일을 모두 마치고 콩이에게 잎 주기",

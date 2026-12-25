@@ -92,10 +92,16 @@ object AppIcons {
     /** The postcards Kongi sends. A card with a stamp and lines of writing. */
     val Postcard = AppIcon(R.drawable.ic_postcard)
 
+    /** Keeps something as a picture, such as a wallpaper. A framed landscape. */
+    val Picture = AppIcon(R.drawable.ic_picture)
+
+    /** Sends something to another app. An arrow leaving a box. */
+    val Share = AppIcon(R.drawable.ic_share)
+
     /** Every icon in this set, in the order they are declared, for galleries and tests. */
     val all: List<AppIcon> = listOf(
         Back, Close, Add, Remove, Check, ChevronRight, ChevronLeft, Edit, Delete, Settings,
         Undo, Reminder, Calendar, BambooLeaf, Watch, Account, Backup, Archive, Checklist, Decorate,
-        Postcard,
+        Postcard, Picture, Share,
     )
 }
