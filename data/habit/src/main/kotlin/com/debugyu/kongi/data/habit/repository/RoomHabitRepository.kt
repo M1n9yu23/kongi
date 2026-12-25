@@ -33,6 +33,8 @@ import com.debugyu.kongi.data.habit.mapper.toEntity
 import com.debugyu.kongi.data.habit.mapper.toHabit
 import com.debugyu.kongi.data.habit.mapper.toNewEntity
 import com.debugyu.kongi.data.habit.nowInMillis
+import com.debugyu.kongi.data.habit.positionAtEnd
+import com.debugyu.kongi.data.habit.withPositionAt
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitDraft
@@ -84,9 +86,13 @@ internal class RoomHabitRepository @Inject constructor(
         draft: HabitDraft,
         createdOn: LocalDate,
     ): Outcome<Habit, DataError.Local> = storageCall(SUBJECT) {
-        val entity = draft.toNewEntity(createdOn, createdAt = clock.nowInMillis())
-        val id = dao.insertHabit(entity)
-        Outcome.Success(entity.copy(id = id).toHabit())
+        database.writeTransaction {
+            val createdAt = clock.nowInMillis()
+            val position = positionAtEnd(createdAt.toEpochMilli(), last = dao.getLastPosition())
+            val entity = draft.toNewEntity(createdOn, createdAt, position)
+            val id = dao.insertHabit(entity)
+            Outcome.Success(entity.copy(id = id).toHabit())
+        }
     }
 
     override suspend fun updateHabit(
@@ -110,6 +116,42 @@ internal class RoomHabitRepository @Inject constructor(
         id: HabitId,
         archived: Boolean,
     ): Outcome<Habit, DataError.Local> = replace(id) { it.copy(archived = archived) }
+
+    override suspend fun moveHabit(id: HabitId, after: HabitId?): EmptyOutcome<DataError.Local> =
+        storageCall(SUBJECT) {
+            database.writeTransaction {
+                val habits = dao.getHabits()
+                val (moved, others) = habits.partition { it.id == id.value }
+                val isAfterKnown = after == null || habits.any { it.id == after.value }
+                if (moved.isEmpty() || !isAfterKnown) {
+                    return@writeTransaction Outcome.Failure(DataError.Local.NOT_FOUND)
+                }
+                val index = others.indexOfFirst { it.id == after?.value } + 1
+                val order = others.take(index) + moved + others.drop(index)
+                if (after != id && order != habits) storePositions(order, others, index)
+                Outcome.Success(Unit)
+            }
+        }
+
+    /**
+     * Gives the habit now at [index] of [order] a position between its neighbours, and writes it
+     * and any of the [others] that had to make way for it.
+     */
+    private suspend fun storePositions(
+        order: List<HabitEntity>,
+        others: List<HabitEntity>,
+        index: Int,
+    ) {
+        val positions = others.map { it.position }.withPositionAt(index)
+        order.zip(positions)
+            .filter { (habit, position) -> habit.position != position }
+            .forEach { (habit, position) ->
+                val updatedAt = clock.changeTimeAfter(habit.updatedAt)
+                dao.updateHabit(
+                    habit.copy(position = position, updatedAt = updatedAt, pending = true),
+                )
+            }
+    }
 
     override suspend fun deleteHabit(id: HabitId): EmptyOutcome<DataError.Local> =
         storageCall(SUBJECT) {

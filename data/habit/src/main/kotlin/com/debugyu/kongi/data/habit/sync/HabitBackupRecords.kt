@@ -40,6 +40,7 @@ internal data class HabitDocument(
  * A habit's fields as the backup keeps them, in the same form as its `habit.db` row.
  *
  * @property createdAt when the habit was made; never changes once the habit exists.
+ * @property position the habit's place in the user's order; lower comes first.
  */
 internal data class HabitRecord(
     val name: String,
@@ -50,6 +51,7 @@ internal data class HabitRecord(
     val archived: Boolean,
     val createdOn: LocalDate,
     val createdAt: Instant,
+    val position: Long,
 )
 
 /** One day of one habit; a [count] of 0 marks a day undone. */

@@ -22,8 +22,8 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 /**
- * Emits every habit, archived ones included, in the order they were created, and re-emits
- * whenever one is added, changed, archived or deleted.
+ * Emits every habit, archived ones included, in the user's order, and re-emits whenever one is
+ * added, changed, moved, archived or deleted.
  */
 class ObserveHabitsUseCase @Inject constructor(private val repository: HabitRepository) {
 

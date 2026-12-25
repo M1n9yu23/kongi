@@ -172,6 +172,39 @@ internal class HabitCloudSyncTest {
     }
 
     @Test
+    fun habitMovedOnAnotherDevice_movesHereToo() = runBlocking<Unit> {
+        val first = sendOneHabit()
+        clock.instant = LATER
+        repository.addHabit(draft(name = "Tea"), TODAY)
+        awaitUploads(2)
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+
+        val moved = record().copy(position = LATER.toEpochMilli() + 1)
+        backup.emit(snapshot(document(moved, syncId = syncIdOf(first), at = LATER)))
+
+        val habits = await(repository.observeHabits()) { it.first().id != first.id }
+        assertThat(habits.map { it.name }).containsExactly("Tea", "Read")
+    }
+
+    @Test
+    fun habitMovedOnTheDevice_isSentWithItsPosition() = runBlocking<Unit> {
+        val first = sendOneHabit()
+        clock.instant = LATER
+        val second = repository.addHabit(draft(name = "Tea"), TODAY).requireValue()
+        awaitUploads(2)
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+
+        repository.moveHabit(second.id, after = null)
+
+        val sent = (awaitUploads(3).last().change as HabitChange.Saved).habit
+        val stored = checkNotNull(database.habitDao().getHabit(second.id.value))
+        assertThat(sent.name).isEqualTo("Tea")
+        assertThat(sent.position).isEqualTo(stored.position)
+        assertThat(repository.observeHabits().first().map { it.id })
+            .containsExactly(second.id, first.id)
+    }
+
+    @Test
     fun changesInQuickSuccession_areAllSent() = runBlocking<Unit> {
         val first = sendOneHabit()
         repository.addHabit(draft(name = "Tea"), TODAY)
@@ -551,6 +584,7 @@ internal class HabitCloudSyncTest {
         archived = false,
         createdOn = TODAY,
         createdAt = createdAt,
+        position = createdAt.toEpochMilli(),
     )
 
     private fun document(

@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
  *
  * @property date the phone's local date the habits and counts belong to, as `2026-12-13`.
  * @property kongi null until the user adopts Kongi on the phone.
- * @property habits the habits due on [date], in the order they were created.
+ * @property habits the habits due on [date], in the user's order.
  * @property handledRequestIds the [CheckRequestDto.id]s the phone has applied and the watch still
  *   lists. A watch drops a request from its list once the id appears here.
  */

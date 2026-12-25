@@ -24,7 +24,7 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 /**
- * Emits the habits due on a date, in the order they were created, each with that day's count.
+ * Emits the habits due on a date, in the user's order, each with that day's count.
  *
  * It re-emits whenever a habit or one of that day's check-ins changes. The caller passes the date
  * and asks again with the next one after midnight; the flow itself never moves to a new day.

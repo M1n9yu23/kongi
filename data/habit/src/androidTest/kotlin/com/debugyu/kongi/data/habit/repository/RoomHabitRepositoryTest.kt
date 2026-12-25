@@ -119,6 +119,91 @@ internal class RoomHabitRepositoryTest {
     }
 
     @Test
+    fun moveHabit_betweenTwo_changesOnlyTheMovedHabitAndMarksItPending() = runTest {
+        val habits = addHabitsAnHourApart("A", "B", "C", "D")
+        markEverythingSent()
+        clock.instant = clock.instant.plusSeconds(60)
+
+        val result = repository.moveHabit(habits[3].id, after = habits[0].id)
+
+        assertThat(result).isEqualTo(Outcome.Success(Unit))
+        assertThat(namesInOrder()).containsExactly("A", "D", "B", "C")
+        val pending = database.habitSyncDao().getPendingHabits().single()
+        assertThat(pending.name).isEqualTo("D")
+        assertThat(pending.updatedAt).isEqualTo(clock.instant)
+    }
+
+    @Test
+    fun moveHabit_toEitherEnd_leavesTheOthersInOrder() = runTest {
+        val habits = addHabitsAnHourApart("A", "B", "C")
+
+        repository.moveHabit(habits[2].id, after = null)
+        assertThat(namesInOrder()).containsExactly("C", "A", "B")
+
+        repository.moveHabit(habits[0].id, after = habits[1].id)
+        assertThat(namesInOrder()).containsExactly("C", "B", "A")
+    }
+
+    @Test
+    fun moveHabit_habitsMadeAtTheSameTime_takesThePlaceAskedFor() = runTest {
+        val habits = listOf("A", "B", "C", "D").map {
+            repository.addHabit(draft(name = it), TODAY).requireValue()
+        }
+        database.openHelper.writableDatabase.execSQL("UPDATE habits SET position = 500")
+
+        repository.moveHabit(habits[3].id, after = habits[0].id)
+
+        assertThat(namesInOrder()).containsExactly("A", "D", "B", "C")
+    }
+
+    @Test
+    fun moveHabit_whereItAlreadyIs_changesNothing() = runTest {
+        val habits = addHabitsAnHourApart("A", "B")
+        markEverythingSent()
+
+        repository.moveHabit(habits[1].id, after = habits[0].id)
+        repository.moveHabit(habits[0].id, after = null)
+        repository.moveHabit(habits[0].id, after = habits[0].id)
+
+        assertThat(namesInOrder()).containsExactly("A", "B")
+        assertThat(database.habitSyncDao().getPendingHabits()).isEmpty()
+    }
+
+    @Test
+    fun moveHabit_eitherHabitDeleted_failsNotFound() = runTest {
+        val habits = addHabitsAnHourApart("A", "B", "C")
+        repository.deleteHabit(habits[1].id)
+
+        assertThat(repository.moveHabit(habits[1].id, after = null))
+            .isEqualTo(Outcome.Failure(DataError.Local.NOT_FOUND))
+        assertThat(repository.moveHabit(habits[2].id, after = habits[1].id))
+            .isEqualTo(Outcome.Failure(DataError.Local.NOT_FOUND))
+        assertThat(namesInOrder()).containsExactly("A", "C")
+    }
+
+    @Test
+    fun movedHabit_editedArchivedAndBroughtBack_keepsItsPlace() = runTest {
+        val habits = addHabitsAnHourApart("A", "B", "C")
+        repository.moveHabit(habits[2].id, after = null)
+
+        repository.updateHabit(habits[2].id, draft(name = "C2"), TODAY)
+        repository.setArchived(habits[2].id, archived = true)
+        repository.setArchived(habits[2].id, archived = false)
+
+        assertThat(namesInOrder()).containsExactly("C2", "A", "B")
+    }
+
+    @Test
+    fun addHabit_afterOneWasMovedToTheEnd_comesLast() = runTest {
+        val habits = addHabitsAnHourApart("A", "B")
+        repository.moveHabit(habits[0].id, after = habits[1].id)
+
+        repository.addHabit(draft(name = "C"), TODAY)
+
+        assertThat(namesInOrder()).containsExactly("B", "A", "C")
+    }
+
+    @Test
     fun addHabit_afterNewestWasDeleted_neverReusesItsId() = runTest {
         val deleted = repository.addHabit(draft(), TODAY).requireValue()
         repository.deleteHabit(deleted.id)
@@ -609,6 +694,18 @@ internal class RoomHabitRepositoryTest {
      * Stops the database from growing past the pages it has now, which SQLite reports exactly as
      * it reports a full disk.
      */
+    private suspend fun addHabitsAnHourApart(vararg names: String): List<Habit> = names.map {
+        clock.instant = clock.instant.plusSeconds(3_600)
+        repository.addHabit(draft(name = it), TODAY).requireValue()
+    }
+
+    private fun markEverythingSent() {
+        database.openHelper.writableDatabase.execSQL("UPDATE habits SET pending = 0")
+    }
+
+    private suspend fun namesInOrder(): List<String> =
+        repository.observeHabits().first().map { it.name }
+
     private fun HabitDatabase.capAtCurrentSize() {
         val db = openHelper.writableDatabase
         val pages = db.query("PRAGMA page_count").use { cursor ->

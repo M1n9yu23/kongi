@@ -72,10 +72,11 @@ internal class HabitMapperTest {
     }
 
     @Test
-    fun toEntity_keepsTheStoredCreationTimeAndSyncId() {
+    fun toEntity_keepsTheStoredCreationTimePositionAndSyncId() {
         val entity = habit().toEntity(STORED, UPDATED_AT)
 
         assertThat(entity.createdAt).isEqualTo(CREATED_AT)
+        assertThat(entity.position).isEqualTo(POSITION)
         assertThat(entity.syncId).isEqualTo(SYNC_ID)
         assertThat(entity.updatedAt).isEqualTo(UPDATED_AT)
     }
@@ -97,7 +98,7 @@ internal class HabitMapperTest {
             reminderTimes = listOf(LocalTime.of(21, 0)),
         )
 
-        val entity = draft.toNewEntity(CREATED_ON, CREATED_AT)
+        val entity = draft.toNewEntity(CREATED_ON, CREATED_AT, POSITION)
 
         assertThat(entity).isEqualTo(
             HabitEntity(
@@ -110,6 +111,7 @@ internal class HabitMapperTest {
                 archived = false,
                 createdOn = CREATED_ON,
                 createdAt = CREATED_AT,
+                position = POSITION,
                 syncId = entity.syncId,
                 updatedAt = CREATED_AT,
                 pending = true,
@@ -123,8 +125,8 @@ internal class HabitMapperTest {
         val draft =
             HabitDraft("Read", HabitIcon.BOOK, Schedule.Daily, 1, reminderTimes = emptyList())
 
-        val first = draft.toNewEntity(CREATED_ON, CREATED_AT).syncId
-        val second = draft.toNewEntity(CREATED_ON, CREATED_AT).syncId
+        val first = draft.toNewEntity(CREATED_ON, CREATED_AT, POSITION).syncId
+        val second = draft.toNewEntity(CREATED_ON, CREATED_AT, POSITION).syncId
 
         assertThat(first).isNotEqualTo(second)
         assertThat(first).matches(Regex("[0-9a-f]{32}"))
@@ -145,9 +147,10 @@ internal class HabitMapperTest {
         val CREATED_ON: LocalDate = LocalDate.of(2026, 12, 1)
         val CREATED_AT: Instant = Instant.parse("2026-12-01T08:00:00Z")
         val UPDATED_AT: Instant = Instant.parse("2026-12-14T05:00:00Z")
+        const val POSITION = 42L
         const val SYNC_ID = "0123456789abcdef0123456789abcdef"
 
-        /** The habit's row before the change; only its creation time and sync id carry over. */
+        /** The habit's row before the change; only what the domain leaves out carries over. */
         val STORED = HabitEntity(
             id = 7,
             name = "Old name",
@@ -158,6 +161,7 @@ internal class HabitMapperTest {
             archived = false,
             createdOn = CREATED_ON,
             createdAt = CREATED_AT,
+            position = POSITION,
             syncId = SYNC_ID,
             updatedAt = CREATED_AT,
             pending = false,

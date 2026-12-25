@@ -45,27 +45,32 @@ internal fun HabitEntity.toHabit(): Habit = Habit(
 )
 
 /**
- * The row for a new, unarchived habit made on this device at [createdAt], waiting to be sent to
- * the backup; SQLite assigns its id on insert.
+ * The row for a new, unarchived habit made on this device at [createdAt] and listed at
+ * [position], waiting to be sent to the backup; SQLite assigns its id on insert.
  */
-internal fun HabitDraft.toNewEntity(createdOn: LocalDate, createdAt: Instant): HabitEntity =
-    HabitEntity(
-        name = name,
-        icon = icon.name,
-        scheduleDays = schedule.toDaysMask(),
-        dailyTarget = dailyTarget,
-        reminderTimes = reminderTimes.ifEmpty { null },
-        archived = false,
-        createdOn = createdOn,
-        createdAt = createdAt,
-        syncId = newSyncId(),
-        updatedAt = createdAt,
-    )
+internal fun HabitDraft.toNewEntity(
+    createdOn: LocalDate,
+    createdAt: Instant,
+    position: Long,
+): HabitEntity = HabitEntity(
+    name = name,
+    icon = icon.name,
+    scheduleDays = schedule.toDaysMask(),
+    dailyTarget = dailyTarget,
+    reminderTimes = reminderTimes.ifEmpty { null },
+    archived = false,
+    createdOn = createdOn,
+    createdAt = createdAt,
+    position = position,
+    syncId = newSyncId(),
+    updatedAt = createdAt,
+)
 
 /**
  * The row for [this] habit as changed on this device at [updatedAt], waiting to be sent to the
  * backup. The domain model leaves out what only storage and the backup need, so [stored], the
- * habit's current row, supplies its [HabitEntity.createdAt] and [HabitEntity.syncId].
+ * habit's current row, supplies its [HabitEntity.createdAt], [HabitEntity.position] and
+ * [HabitEntity.syncId].
  */
 internal fun Habit.toEntity(stored: HabitEntity, updatedAt: Instant): HabitEntity = HabitEntity(
     id = id.value,
@@ -77,6 +82,7 @@ internal fun Habit.toEntity(stored: HabitEntity, updatedAt: Instant): HabitEntit
     archived = archived,
     createdOn = createdOn,
     createdAt = stored.createdAt,
+    position = stored.position,
     syncId = stored.syncId,
     updatedAt = updatedAt,
 )

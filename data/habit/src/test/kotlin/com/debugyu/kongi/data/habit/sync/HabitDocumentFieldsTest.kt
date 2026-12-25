@@ -59,6 +59,17 @@ internal class HabitDocumentFieldsTest {
     }
 
     @Test
+    fun habitWithoutPosition_isListedByItsCreationTime() {
+        val fields = savedFields() - HabitFields.POSITION
+        val older = fields - HabitFields.CREATED_AT
+
+        assertThat(habitDocumentOf(SYNC_ID, fields).habit?.position)
+            .isEqualTo(RECORD.createdAt.toEpochMilli())
+        assertThat(habitDocumentOf(SYNC_ID, older).habit?.position)
+            .isEqualTo(Instant.parse("2026-12-01T00:00:00Z").toEpochMilli())
+    }
+
+    @Test
     fun deletion_replacesTheDocumentWithAMarkOnly() {
         val upload = HabitUpload(SYNC_ID, HabitChange.Deleted(UPDATED_AT), listOf(DAY))
 
@@ -171,6 +182,7 @@ internal class HabitDocumentFieldsTest {
             archived = true,
             createdOn = LocalDate.of(2026, 12, 1),
             createdAt = Instant.parse("2026-12-01T08:15:30.456Z"),
+            position = -7,
         )
         val DAY = DayRecord(LocalDate.of(2026, 12, 14), count = 2, target = 3, UPDATED_AT)
     }

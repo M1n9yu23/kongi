@@ -35,7 +35,10 @@ import java.time.LocalDate
  */
 interface HabitRepository {
 
-    /** Emits every habit, archived ones included, in the order they were created. */
+    /**
+     * Emits every habit, archived ones included, in the user's order: the order they were created
+     * in, changed by [moveHabit]. Archiving a habit and bringing it back keeps its place.
+     */
     fun observeHabits(): Flow<List<Habit>>
 
     /** Emits the habit with [id], or null once it does not exist. */
@@ -56,7 +59,10 @@ interface HabitRepository {
      */
     fun observeEarnedLeafCount(): Flow<Int>
 
-    /** Stores a new, unarchived habit created on [createdOn] and returns it with its new id. */
+    /**
+     * Stores a new, unarchived habit created on [createdOn], last in the user's order, and returns
+     * it with its new id.
+     */
     suspend fun addHabit(draft: HabitDraft, createdOn: LocalDate): Outcome<Habit, DataError.Local>
 
     /**
@@ -83,6 +89,14 @@ interface HabitRepository {
      * Fails with [DataError.Local.NOT_FOUND] when the habit no longer exists.
      */
     suspend fun setArchived(id: HabitId, archived: Boolean): Outcome<Habit, DataError.Local>
+
+    /**
+     * Moves the habit with [id] right after the one with [after] in the user's order, or before
+     * every other habit when [after] is null. Nothing else about any habit changes.
+     *
+     * Fails with [DataError.Local.NOT_FOUND] when either habit no longer exists.
+     */
+    suspend fun moveHabit(id: HabitId, after: HabitId?): EmptyOutcome<DataError.Local>
 
     /**
      * Deletes the habit with [id] together with all of its check-ins. The leaves they earned stay.

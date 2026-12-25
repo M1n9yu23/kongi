@@ -30,6 +30,7 @@ internal fun HabitEntity.toRecord(): HabitRecord = HabitRecord(
     archived = archived,
     createdOn = createdOn,
     createdAt = createdAt,
+    position = position,
 )
 
 /** What the backup should hear about this pending habit. */
@@ -49,6 +50,7 @@ internal fun HabitEntity.withRecord(record: HabitRecord, updatedAt: Instant): Ha
     archived = record.archived,
     createdOn = record.createdOn,
     createdAt = record.createdAt,
+    position = record.position,
     updatedAt = updatedAt,
     pending = false,
     deleted = false,
@@ -64,6 +66,7 @@ internal fun HabitRecord.toNewEntity(syncId: String, updatedAt: Instant): HabitE
     archived = archived,
     createdOn = createdOn,
     createdAt = createdAt,
+    position = position,
     syncId = syncId,
     updatedAt = updatedAt,
     pending = false,

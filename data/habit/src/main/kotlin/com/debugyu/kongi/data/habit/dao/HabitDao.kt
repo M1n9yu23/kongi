@@ -40,11 +40,19 @@ import java.time.LocalDate
 internal interface HabitDao {
 
     /**
-     * Emits every habit in creation order. Two habits made in the same millisecond keep the order
-     * they were stored in.
+     * Emits every habit in the user's order. Habits that share a position go by the time they were
+     * made, then by the order they were stored in.
      */
-    @Query("SELECT * FROM habits WHERE deleted = 0 ORDER BY created_at, id")
+    @Query("SELECT * FROM habits WHERE deleted = 0 ORDER BY position, created_at, id")
     fun observeHabits(): Flow<List<HabitEntity>>
+
+    /** Every habit in the order [observeHabits] emits them. */
+    @Query("SELECT * FROM habits WHERE deleted = 0 ORDER BY position, created_at, id")
+    suspend fun getHabits(): List<HabitEntity>
+
+    /** The position of the last habit in the user's order, or null when there is no habit. */
+    @Query("SELECT MAX(position) FROM habits WHERE deleted = 0")
+    suspend fun getLastPosition(): Long?
 
     /** Emits the habit, then null once it is deleted. */
     @Query("SELECT * FROM habits WHERE id = :id AND deleted = 0")

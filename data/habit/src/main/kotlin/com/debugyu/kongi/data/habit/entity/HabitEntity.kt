@@ -35,8 +35,10 @@ import java.time.LocalTime
  *   due, bit 0 being Monday.
  * @property reminderTimes the times of day the habit reminds at, or null for none. The column is
  *   named for the single time it held at first, and one time is stored the same way as before.
- * @property createdAt when the habit was made, on whichever device made it. Lists show habits in
- *   this order, so a habit restored from the backup keeps its place among the ones made here.
+ * @property createdAt when the habit was made, on whichever device made it.
+ * @property position where lists show the habit: lower comes first, and habits that share one go
+ *   by [createdAt]. It starts out as [createdAt] in epoch milliseconds, so a habit nobody moved
+ *   needs nothing from the backup to have the same place on every device.
  * @property syncId the habit's id in the cloud backup, random so habits made on two devices never
  *   share one. The local [id] stays the key everything on the device uses.
  * @property updatedAt when the habit was last changed, on whichever device changed it. The later
@@ -56,6 +58,7 @@ internal data class HabitEntity(
     val archived: Boolean,
     @ColumnInfo(name = "created_on") val createdOn: LocalDate,
     @ColumnInfo(name = "created_at") val createdAt: Instant,
+    val position: Long,
     @ColumnInfo(name = "sync_id") val syncId: String,
     @ColumnInfo(name = "updated_at") val updatedAt: Instant,
     val pending: Boolean = true,

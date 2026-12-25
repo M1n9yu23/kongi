@@ -42,6 +42,9 @@ internal object HabitFields {
 
     /** Absent from documents written before the field existed; never changes once written. */
     const val CREATED_AT = "createdAt"
+
+    /** Absent from documents version 0.1.0 made, which leaves it alone when it changes others. */
+    const val POSITION = "position"
     const val DELETED = "deleted"
     const val UPDATED_AT = "updatedAt"
     const val DAYS = "days"
@@ -58,7 +61,9 @@ internal object HabitFields {
  * days.
  *
  * A document written before habits carried [HabitFields.CREATED_AT] was made at the start of its
- * creation day in UTC, the time `habit.db`'s migration to version 3 gave the same habit.
+ * creation day in UTC, the time `habit.db`'s migration to version 3 gave the same habit. One
+ * without [HabitFields.POSITION] is listed by its creation time, as the migration to version 5
+ * does.
  */
 internal fun habitDocumentOf(syncId: String, fields: Map<String, Any?>): HabitDocument {
     val deleted = fields[HabitFields.DELETED] as? Boolean ?: false
@@ -95,6 +100,7 @@ internal fun HabitUpload.toFields(): Map<String, Any?> = buildMap {
             put(HabitFields.ARCHIVED, habit.archived)
             put(HabitFields.CREATED_ON, habit.createdOn.toString())
             put(HabitFields.CREATED_AT, habit.createdAt.toEpochMilli())
+            put(HabitFields.POSITION, habit.position)
             put(HabitFields.DELETED, false)
             put(HabitFields.UPDATED_AT, change.updatedAt.toEpochMilli())
         }
@@ -120,6 +126,8 @@ internal val HabitUpload.replacesDocument: Boolean get() = change is HabitChange
 
 private fun habitRecordOf(fields: Map<String, Any?>): HabitRecord? {
     val createdOn = fields.date(HabitFields.CREATED_ON) ?: return null
+    val createdAt = fields.instant(HabitFields.CREATED_AT)
+        ?: createdOn.atStartOfDay(ZoneOffset.UTC).toInstant()
     val reminderText = fields[HabitFields.REMINDER_TIME] as? String
     val firstReminder = reminderText?.let { parseOrNull { LocalTime.parse(it) } ?: return null }
     return HabitRecord(
@@ -130,8 +138,8 @@ private fun habitRecordOf(fields: Map<String, Any?>): HabitRecord? {
         reminderTimes = reminderTimesOf(fields[HabitFields.REMINDER_TIMES], firstReminder),
         archived = fields[HabitFields.ARCHIVED] as? Boolean ?: return null,
         createdOn = createdOn,
-        createdAt = fields.instant(HabitFields.CREATED_AT)
-            ?: createdOn.atStartOfDay(ZoneOffset.UTC).toInstant(),
+        createdAt = createdAt,
+        position = (fields[HabitFields.POSITION] as? Number)?.toLong() ?: createdAt.toEpochMilli(),
     )
 }
 

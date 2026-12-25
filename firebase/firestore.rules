@@ -72,14 +72,16 @@ service cloud.firestore {
     }
 
     // A habit with its days, or only days when the habit fields have not arrived yet.
-    // `createdAt` and `reminderTimes` come with the habit fields; documents written before they
-    // existed lack them.
+    // `createdAt`, `position` and `reminderTimes` come with the habit fields; documents written
+    // before they existed lack them.
     function isHabitDocument(data) {
       return data.keys().hasOnly(habitFields().concat(
-          ['createdAt', 'reminderTimes', 'days', 'serverUpdatedAt']))
+          ['createdAt', 'position', 'reminderTimes', 'days', 'serverUpdatedAt']))
         && (!data.keys().hasAny(habitFields()) || hasHabitFields(data))
         && (!('createdAt' in data)
           || (data.keys().hasAny(habitFields()) && data.createdAt is int && data.createdAt >= 0))
+        && (!('position' in data)
+          || (data.keys().hasAny(habitFields()) && data.position is int))
         && (!('reminderTimes' in data)
           || (data.keys().hasAny(habitFields()) && isReminderTimes(data.reminderTimes)))
         && data.get('days', {}) is map;
@@ -93,8 +95,8 @@ service cloud.firestore {
         && value.join(',').matches('(([01][0-9]|2[0-3]):[0-5][0-9](,([01][0-9]|2[0-3]):[0-5][0-9])*)?');
     }
 
-    // When the habit was made orders the habit list, so once written it never changes. A
-    // document that lacks it may gain it.
+    // When the habit was made places it in the habit list until the user moves it, so once
+    // written it never changes. A document that lacks it may gain it.
     function keepsCreatedAt(before, after) {
       return !('createdAt' in before) || after.get('createdAt', null) == before.createdAt;
     }
@@ -120,7 +122,8 @@ service cloud.firestore {
     // older change after another device's newer one. Sending the same change again changes no
     // field and passes.
     function isNewerHabitChange(before, after) {
-      return !after.diff(before).affectedKeys().hasAny(habitFields().concat(['reminderTimes']))
+      return !after.diff(before).affectedKeys()
+          .hasAny(habitFields().concat(['position', 'reminderTimes']))
         || after.updatedAt > before.get('updatedAt', -1);
     }
 

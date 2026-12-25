@@ -85,5 +85,19 @@ internal val MIGRATION_3_4: Migration = object : Migration(3, 4) {
     }
 }
 
+/**
+ * Version 5 adds the place of each habit in the lists, which the user can change.
+ *
+ * Every habit starts at the time it was made, so the lists look the same as before. That is also
+ * the place [habitDocumentOf][com.debugyu.kongi.data.habit.sync.habitDocumentOf] gives a backup
+ * document without one, so nothing has to be sent.
+ */
+internal val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE habits ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE habits SET position = created_at")
+    }
+}
+
 /** The migration's own time in epoch milliseconds, as SQLite computes it. */
 private const val NOW_MILLIS = "CAST(strftime('%s', 'now') AS INTEGER) * 1000"

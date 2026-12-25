@@ -45,7 +45,7 @@ class FakeHabitRepository(
     initialCheckIns: List<CheckIn> = emptyList(),
 ) : HabitRepository {
 
-    /** Every stored habit, in creation order. */
+    /** Every stored habit, in the user's order. */
     val habits = MutableStateFlow(initialHabits)
 
     /** Every stored check-in, one per habit and date. */
@@ -124,6 +124,21 @@ class FakeHabitRepository(
         id: HabitId,
         archived: Boolean,
     ): Outcome<Habit, DataError.Local> = replace(id) { it.copy(archived = archived) }
+
+    override suspend fun moveHabit(id: HabitId, after: HabitId?): EmptyOutcome<DataError.Local> =
+        write {
+            val current = habits.value
+            val moved = current.find { it.id == id }
+            if (moved == null || (after != null && current.none { it.id == after })) {
+                return@write Outcome.Failure(DataError.Local.NOT_FOUND)
+            }
+            if (after != id) {
+                val others = current - moved
+                val index = others.indexOfFirst { it.id == after } + 1
+                habits.value = others.take(index) + moved + others.drop(index)
+            }
+            Outcome.Success(Unit)
+        }
 
     override suspend fun deleteHabit(id: HabitId): EmptyOutcome<DataError.Local> = write {
         keepLeaves()
