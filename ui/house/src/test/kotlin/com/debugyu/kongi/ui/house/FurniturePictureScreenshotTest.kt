@@ -46,6 +46,18 @@ class FurniturePictureScreenshotTest {
         }
     }
 
+    @Test fun everyColour_onLight_keepsTheRoomAsItIs() = composeRule.captureThemed {
+        Column {
+            Furniture.entries.filter { it.colors.isNotEmpty() }.forEach { item ->
+                Row {
+                    item.colors.forEach {
+                        FurniturePicture(item, artPixelSize = 1.dp, onDark = false, color = it)
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun everyItem_onLight_fitsItsFrame() = everyItem(onDark = false)
 
     @Test fun everyItem_onDark_fitsItsFrame() = everyItem(onDark = true)

@@ -51,7 +51,8 @@ import com.debugyu.kongi.ui.pet.rememberKongiAtHomeState
 
 /**
  * The room inside Kongi's house with Kongi in it, and buttons to step through every light, every
- * view from the window, every effect, and what Kongi does at every stage.
+ * view from the window, every effect, the colours of the furniture, and what Kongi does at every
+ * stage.
  */
 @Composable
 internal fun CabinSection(modifier: Modifier = Modifier) {
@@ -59,6 +60,7 @@ internal fun CabinSection(modifier: Modifier = Modifier) {
     var view by rememberSaveable { mutableStateOf(YardBackdrop.BambooGrove) }
     var effect by rememberSaveable { mutableStateOf<HouseEffect?>(null) }
     var strength by rememberSaveable { mutableStateOf(EffectStrength.Normal) }
+    var colorStep by rememberSaveable { mutableIntStateOf(0) }
     var everyPiece by rememberSaveable { mutableStateOf(false) }
     var stage by rememberSaveable { mutableStateOf(KongiStage.Little) }
     var act by rememberSaveable { mutableStateOf<KongiAct?>(null) }
@@ -80,6 +82,8 @@ internal fun CabinSection(modifier: Modifier = Modifier) {
         val cabin = Cabin(
             view = view,
             furniture = if (everyPiece) CabinTokens.EveryPiece else Cabin.Default.furniture,
+            colors = Furniture.entries.filter { it.colors.isNotEmpty() }
+                .associateWith { it.colors[colorStep % it.colors.size] },
         )
         val bed = cabin.bedSpot.takeIf { kongi.isAsleep }
         val spot = bed ?: if (kongi.needsFloor) cabin.floorSpot else cabin.seatSpot
@@ -109,6 +113,7 @@ internal fun CabinSection(modifier: Modifier = Modifier) {
                 light = SceneLight.entries.after(light)
             }
             NextButton(R.string.catalog_cabin_next_view) { view = YardBackdrop.entries.after(view) }
+            NextButton(R.string.catalog_cabin_next_colors) { colorStep++ }
             NextButton(R.string.catalog_scene_next_effect) {
                 effect = HouseEffect.entries.afterOrNone(effect)
             }

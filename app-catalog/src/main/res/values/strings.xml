@@ -36,6 +36,8 @@
     <!-- Catalog button that shows the next view through the window of the room, such as a river or the sea. [CHAR LIMIT=20] -->
     <string name="catalog_cabin_next_view">Next view</string>
 
+    <!-- Catalog button that gives all the furniture in the room the next of the colors it comes in. [CHAR LIMIT=20] -->
+    <string name="catalog_cabin_next_colors">Next colors</string>
     <!-- Catalog switch that puts every piece of furniture there is into the room instead of the ones it starts with. [CHAR LIMIT=30] -->
     <string name="catalog_cabin_every_piece">All furniture</string>
 
@@ -184,6 +186,8 @@
     <string name="catalog_picture_button">Decorate</string>
     <!-- Sample tool in the catalog that mirrors a piece of furniture. [CHAR LIMIT=10] -->
     <string name="catalog_tool_flip">Flip</string>
+    <!-- Sample tool in the catalog that changes the color of a piece of furniture. A noun. [CHAR LIMIT=10] -->
+    <string name="catalog_tool_color">Color</string>
     <!-- Sample tool in the catalog that takes a piece of furniture out of a room. [CHAR LIMIT=10] -->
     <string name="catalog_tool_put_away">Put away</string>
     <!-- Heading of the catalog section that shows a month calendar of a habit's days. [CHAR LIMIT=40] -->

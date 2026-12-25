@@ -386,8 +386,11 @@ private fun Tabs() {
 @Composable
 private fun PictureControls() {
     var taps by rememberSaveable { mutableIntStateOf(0) }
-    val tools = listOf(R.string.catalog_tool_flip, R.string.catalog_tool_put_away)
-        .map { PixelTool(text = stringResource(it), testTag = "", onClick = { taps++ }) }
+    val tools = listOf(
+        R.string.catalog_tool_flip,
+        R.string.catalog_tool_color,
+        R.string.catalog_tool_put_away,
+    ).map { PixelTool(text = stringResource(it), testTag = "", onClick = { taps++ }) }
     val tailX = with(LocalDensity.current) { ToolboxTailX.roundToPx() }
     Group(stringResource(R.string.catalog_picture_controls_title)) {
         PixelPictureButton(

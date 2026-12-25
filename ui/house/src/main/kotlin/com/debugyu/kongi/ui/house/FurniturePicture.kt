@@ -33,13 +33,15 @@ import com.debugyu.kongi.core.pixelart.SceneColors
 import com.debugyu.kongi.core.pixelart.SpriteSheet
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
+import com.debugyu.kongi.domain.house.model.ItemColor
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.PlacedYardItem
 import com.debugyu.kongi.domain.house.model.YardItem
 
 /**
- * A framed picture of [item] in a corner of a plain room, for a list to choose from. The item keeps
- * its daytime colours; [onDark] dims the room around it for a dark screen.
+ * A framed picture of [item] in a corner of a plain room, for a list to choose from. The item is in
+ * [color], or its first one without that, as it looks by day; [onDark] dims the room around it for
+ * a dark screen.
  *
  * Every picture is [FurniturePictureArt.WIDTH] by [FurniturePictureArt.HEIGHT] art pixels of
  * [artPixelSize], rounded down to whole device pixels as in [PixelSprite]. Decorative: accessibility
@@ -51,9 +53,10 @@ fun FurniturePicture(
     artPixelSize: Dp,
     onDark: Boolean,
     modifier: Modifier = Modifier,
+    color: ItemColor? = null,
 ) {
     PixelSprite(
-        sheet = remember(item, onDark) { FurniturePictureArt.sheetOf(item, onDark) },
+        sheet = remember(item, color, onDark) { FurniturePictureArt.sheetOf(item, onDark, color) },
         artPixelSize = artPixelSize,
         contentDescription = null,
         modifier = modifier,
@@ -82,28 +85,37 @@ internal object FurniturePictureArt {
 
     @OptIn(InternalPaletteApi::class)
     private val OnLight =
-        with(SceneColors) { palette(wall = Moss, floor = ArtColors.Grove.tanShade) }
+        with(SceneColors) { colors(wall = Moss, floor = ArtColors.Grove.tanShade) }
 
     @OptIn(InternalPaletteApi::class)
-    private val OnDark = with(SceneColors) { palette(wall = LampGlow, floor = Wood) }
+    private val OnDark = with(SceneColors) { colors(wall = LampGlow, floor = Wood) }
 
     @OptIn(InternalPaletteApi::class)
     private val YardOnLight =
-        with(SceneColors) { palette(wall = SkyPale, floor = ArtColors.Grove.leafLight) }
+        with(SceneColors) { colors(wall = SkyPale, floor = ArtColors.Grove.leafLight) }
 
     @OptIn(InternalPaletteApi::class)
     private val YardOnDark =
-        with(SceneColors) { palette(wall = ArtColors.Grove.blueDark, floor = NightLeaf) }
+        with(SceneColors) { colors(wall = ArtColors.Grove.blueDark, floor = NightLeaf) }
 
-    fun sheetOf(item: Furniture, onDark: Boolean): SpriteSheet =
-        SpriteSheet.of(listOf(gridOf(item)), if (onDark) OnDark else OnLight)
+    fun sheetOf(item: Furniture, onDark: Boolean, color: ItemColor? = null): SpriteSheet {
+        val colors = if (onDark) OnDark else OnLight
+        return SpriteSheet.of(
+            frames = listOf(gridOf(item)),
+            palette = PixelPalette(Dye.of(item, color).appliedTo(colors)),
+        )
+    }
 
     /** Returns a frame like that of the furniture, with sky and grass in it instead of a room. */
-    fun yardFrame(onDark: Boolean): SpriteSheet =
-        SpriteSheet.of(listOf(room(EDGE_ROW)), if (onDark) YardOnDark else YardOnLight)
+    fun yardFrame(onDark: Boolean): SpriteSheet = SpriteSheet.of(
+        frames = listOf(room(EDGE_ROW)),
+        palette = PixelPalette(if (onDark) YardOnDark else YardOnLight),
+    )
 
-    fun sheetOf(item: YardItem): SpriteSheet =
-        SpriteSheet.of(listOf(PlacedYardItem(item, column = 0, row = 0).gridAt(tick = 0)), OnLight)
+    fun sheetOf(item: YardItem): SpriteSheet = SpriteSheet.of(
+        frames = listOf(PlacedYardItem(item, column = 0, row = 0).gridAt(tick = 0)),
+        palette = PixelPalette(OnLight),
+    )
 
     fun gridOf(item: Furniture): PixelGrid {
         val spot = item.spot
@@ -152,9 +164,8 @@ internal object FurniturePictureArt {
 
     private val Cord = PixelGrid.parse(List(HANGING_ROW) { Material.OUTLINE }.joinToString("\n"))
 
-    private fun palette(wall: Color, floor: Color) = PixelPalette(
-        SceneMaterials.of(SceneLight.Day).colors + mapOf(WALL to wall, FLOOR to floor),
-    )
+    private fun colors(wall: Color, floor: Color): Map<Char, Color> =
+        SceneMaterials.of(SceneLight.Day).colors + mapOf(WALL to wall, FLOOR to floor)
 }
 
 @Preview

@@ -63,10 +63,13 @@ internal class SceneCanvas(val columns: IntRange, val rows: IntRange) {
         }
     }
 
-    /** Paints [grid] with its top left pixel at column [left] and row [top]. */
-    fun draw(grid: PixelGrid, left: Int, top: Int) {
+    /**
+     * Paints [grid] in the colours of [dye], with its top left pixel at column [left] and row
+     * [top].
+     */
+    fun draw(grid: PixelGrid, left: Int, top: Int, dye: Dye = Dye.None) {
         for (y in 0 until grid.height) {
-            for (x in 0 until grid.width) set(left + x, top + y, grid[x, y])
+            for (x in 0 until grid.width) set(left + x, top + y, dye[grid[x, y]])
         }
     }
 

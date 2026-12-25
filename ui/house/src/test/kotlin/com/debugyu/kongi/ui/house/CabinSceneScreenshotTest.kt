@@ -90,6 +90,19 @@ class CabinSceneScreenshotTest {
         )
     }
 
+    /** Each row has the next colour of everything, by day and by night. */
+    @Test fun cabin_everyColour_isTheSameInEveryLight() {
+        val rooms = generateSequence(Cabin(YardBackdrop.SummerSea, EveryPiece)) { room ->
+            Furniture.entries.fold(room, Cabin::recolor)
+        }
+        val lights = listOf(SceneLight.Day, SceneLight.Dusk, SceneLight.Night)
+        sheet(
+            *rooms.take(Furniture.entries.maxOf { it.colors.size })
+                .flatMap { room -> lights.map { room to SceneConditions(it) } }
+                .toList().toTypedArray(),
+        )
+    }
+
     @Test fun cabin_everyEffect_staysBehindTheWindowOrInTheRoom() = sheet(
         *HouseEffect.entries.map { effect ->
             Cabin.Default to SceneConditions(lightFor(effect), setOf(effect))

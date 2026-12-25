@@ -19,6 +19,7 @@ package com.debugyu.kongi.ui.house
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.house.model.FurnitureSpot
+import com.debugyu.kongi.domain.house.model.ItemColor
 import com.debugyu.kongi.domain.house.model.PlacedFurniture
 import com.debugyu.kongi.domain.house.model.PlacedItem
 import com.debugyu.kongi.domain.house.model.YardBackdrop
@@ -44,15 +45,19 @@ internal fun SceneCanvas.drawCabin(
     drawWindow(cabin.view, conditions, tick)
     if (Sunbeam.isIn(conditions)) drawSunbeam()
     if (guide != null) drawGuide(guide)
-    cabin.backToFront().forEach { drawFurniture(it, tick, isBedInUse) }
+    cabin.backToFront().forEach { drawFurniture(it, cabin.dyeOf(it.item), tick, isBedInUse) }
     if (conditions.light == SceneLight.Night) light(cabin.lights())
 }
 
 /**
  * What covers someone in a room: the blanket of the [bed] they lie in, or null if they are not in
- * it, and the [furniture] that stands closer, from back to front.
+ * it, and the [furniture] that stands closer, from back to front. Both are in their [colors].
  */
-internal data class CabinCover(val bed: PlacedFurniture?, val furniture: List<PlacedFurniture>) {
+internal data class CabinCover(
+    val bed: PlacedFurniture?,
+    val furniture: List<PlacedFurniture>,
+    val colors: Map<Furniture, ItemColor>,
+) {
     /** What of it moves by itself. */
     val movements: List<Movement> get() = furniture.mapNotNull { it.movement() }
 }
@@ -64,16 +69,21 @@ internal data class CabinCover(val bed: PlacedFurniture?, val furniture: List<Pl
 internal fun Cabin.coverAt(spot: SceneSpot, picked: Furniture? = null) = CabinCover(
     bed = bed.takeIf { spot == bedSpot },
     furniture = backToFront().drop(spot.piecesBehind).filter { it.item != picked },
+    colors = colors,
 )
 
 /** Paints only [cover], and nothing where whoever is behind it can be seen. */
 internal fun SceneCanvas.draw(cover: CabinCover, tick: Int = 0) {
     cover.bed?.let { bed ->
         val blanket = FurnitureArt.Blanket.let { if (bed.flipped) it.mirrored() else it }
-        draw(blanket, bed.column, bed.row + 1 - blanket.height)
+        draw(blanket, bed.column, bed.row + 1 - blanket.height, cover.dyeOf(bed.item))
     }
-    cover.furniture.forEach { drawFurniture(it, tick, isBedInUse = false) }
+    cover.furniture.forEach { drawFurniture(it, cover.dyeOf(it.item), tick, isBedInUse = false) }
 }
+
+private fun CabinCover.dyeOf(item: Furniture): Dye = Dye.of(item, colors[item])
+
+internal fun Cabin.dyeOf(item: Furniture): Dye = Dye.of(item, colorOf(item))
 
 /** Returns the furniture in the order it is painted. */
 internal fun Cabin.backToFront(): List<PlacedFurniture> =
@@ -126,12 +136,17 @@ private fun SceneCanvas.drawWindow(view: YardBackdrop, conditions: SceneConditio
     drawWindow(window, outdoors)
 }
 
-private fun SceneCanvas.drawFurniture(placed: PlacedFurniture, tick: Int, isBedInUse: Boolean) {
+private fun SceneCanvas.drawFurniture(
+    placed: PlacedFurniture,
+    dye: Dye,
+    tick: Int,
+    isBedInUse: Boolean,
+) {
     if (isBedInUse && placed.item == Furniture.Bed) {
         val bed = CabinTokens.BedInUse.let { if (placed.flipped) it.mirrored() else it }
-        draw(bed, placed.column, placed.row + 1 - bed.height)
+        draw(bed, placed.column, placed.row + 1 - bed.height, dye)
     } else {
-        drawItem(placed, tick)
+        drawItem(placed, tick, dye = dye)
         if (placed.item.hasCord) drawCord(placed)
     }
 }

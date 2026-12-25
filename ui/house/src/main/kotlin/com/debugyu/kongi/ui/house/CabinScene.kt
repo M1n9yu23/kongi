@@ -74,13 +74,14 @@ fun CabinScene(
     isBedInUse = spot != null && spot == cabin.bedSpot,
     highlight = { frame ->
         val piece = picked?.let { cabin[it] }
+        val dye = picked?.let(cabin::dyeOf) ?: Dye.None
         val room = remember(cabin, picked) { cabin.without(picked) }
         val isNight = conditions.light == SceneLight.Night
         val steams = HouseEffect.Steam in conditions.effects
-        remember(piece, room, isNight, steams, frame) {
+        remember(piece, dye, room, isNight, steams, frame) {
             piece?.let {
                 val lamp = if (isNight) room.lampFrom(it) else null
-                highlightOf(it, frame, lamp, steams = steams)
+                highlightOf(it, frame, lamp, steams = steams, dye = dye)
             }
         }
     },
@@ -100,9 +101,10 @@ fun houseSceneHeight(width: Dp): Dp = with(LocalDensity.current) {
 
 /**
  * Returns what of this room to paint behind [picked]. The piece itself is drawn on top, so it is
- * left out: the room then stays the same however the piece is moved.
+ * left out, and so is its colour: the room then stays the same however the piece is changed.
  */
-private fun Cabin.without(picked: Furniture?): Cabin = if (picked == null) this else putAway(picked)
+private fun Cabin.without(picked: Furniture?): Cabin =
+    if (picked == null) this else putAway(picked).copy(colors = colors - picked)
 
 internal fun cabinPicture(
     cabin: Cabin,

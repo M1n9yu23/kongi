@@ -34,9 +34,9 @@ internal class SceneHighlight(
 )
 
 /**
- * Returns [placed] as it looks while the user arranges it, by daylight whatever the time and [snowy]
- * if the scene is, or null if none of it is in [frame]. What [steams] goes on doing so. The rug and the
- * deck are under Kongi, who stays on them.
+ * Returns [placed] as it looks while the user arranges it, by daylight whatever the time, in the
+ * colours of [dye] and [snowy] if the scene is, or null if none of it is in [frame]. What [steams]
+ * goes on doing so. The rug and the deck are under Kongi, who stays on them.
  */
 internal fun highlightOf(
     placed: PlacedItem,
@@ -44,6 +44,7 @@ internal fun highlightOf(
     lamp: SceneCanvas?,
     snowy: Boolean = false,
     steams: Boolean = false,
+    dye: Dye = Dye.None,
 ): SceneHighlight? {
     val steam = if (steams) placed.steamSource() else null
     val band = placed.area.grownBy(PICKED_BAND)
@@ -62,7 +63,7 @@ internal fun highlightOf(
                 val steamOnly = SceneConditions(SceneLight.Day, setOf(HouseEffect.Steam))
                 cabinEffects(steamOnly, tables, listOf(it))
             },
-            paint = { tick, _ -> drawPicked(placed, tick, snowy) },
+            paint = { tick, _ -> drawPicked(placed, tick, snowy, dye) },
         ),
         isUnderContent = placed.item == Furniture.Rug || placed.item == YardItem.Deck,
         lamp = lamp,

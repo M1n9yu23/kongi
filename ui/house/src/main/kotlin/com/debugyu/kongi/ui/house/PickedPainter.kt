@@ -42,7 +42,12 @@ private enum class PickedBand(val material: Char, width: Int) {
  * Paints [placed] the way it looks while the user arranges it: the item itself with a band around
  * its outer contour, and none in the gaps inside it. The cord of one that hangs has no band.
  */
-internal fun SceneCanvas.drawPicked(placed: PlacedItem, tick: Int = 0, snowy: Boolean = false) {
+internal fun SceneCanvas.drawPicked(
+    placed: PlacedItem,
+    tick: Int = 0,
+    snowy: Boolean = false,
+    dye: Dye = Dye.None,
+) {
     // Snow lies one row above what it is on.
     val whole = placed.area.grownBy(1)
     val item = SceneCanvas(whole.columns, whole.rows).apply { drawItem(placed, tick, snowy) }
@@ -58,7 +63,7 @@ internal fun SceneCanvas.drawPicked(placed: PlacedItem, tick: Int = 0, snowy: Bo
             if (isNear) band.material else PixelGrid.TRANSPARENT
         }
     }
-    drawItem(placed, tick, snowy)
+    drawItem(placed, tick, snowy, dye)
 }
 
 /**

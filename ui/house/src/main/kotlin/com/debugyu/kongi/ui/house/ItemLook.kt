@@ -82,11 +82,19 @@ val PlacedItem.area: SceneArea
 internal fun PlacedItem.movement(): Movement? =
     item.look.ticksPerFrame?.let { Movement(area, ticks = it) }
 
-/** Paints [placed] in its place, with snow on top while it is [snowy] out there. */
-internal fun SceneCanvas.drawItem(placed: PlacedItem, tick: Int, snowy: Boolean = false) {
+/**
+ * Paints [placed] in its place and the colours of [dye], with snow on top while it is [snowy] out
+ * there.
+ */
+internal fun SceneCanvas.drawItem(
+    placed: PlacedItem,
+    tick: Int,
+    snowy: Boolean = false,
+    dye: Dye = Dye.None,
+) {
     val grid = placed.gridAt(tick, snowy)
     val top = placed.row + 1 - grid.height
-    draw(grid, placed.column, top)
+    draw(grid, placed.column, top, dye)
     if (snowy && placed.item.look.catchesSnow) {
         coverTops(grid, placed.column, top, Material.SNOW)
     }
