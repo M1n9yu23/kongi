@@ -61,6 +61,10 @@ internal object KongiArt {
 
     val palette: PixelPalette = PixelPalette(colors)
 
+    /** Draws the letters Kongi snores and leaves out the rest of it. */
+    val snorePalette: PixelPalette =
+        PixelPalette(colors.mapValues { if (it.key == 'W') it.value else Color.Transparent })
+
     /** Round eye patches for the youngest stage. */
     val SmallEyes = Eyes(
         open = """

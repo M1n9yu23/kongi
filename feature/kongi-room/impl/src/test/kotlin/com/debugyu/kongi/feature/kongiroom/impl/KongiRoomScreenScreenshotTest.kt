@@ -58,6 +58,11 @@ class KongiRoomScreenScreenshotTest {
     fun little_night_showsGrowthAndJournal() = capture(LITTLE)
 
     @Test
+    @Config(qualifiers = "+night")
+    fun little_nightAsleep_snoresInLettersThatShowInTheDark() =
+        capture(LITTLE.copy(mood = KongiMood.Asleep))
+
+    @Test
     @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
     fun little_largeFont_wrapsWithoutClipping() = capture(LITTLE)
 

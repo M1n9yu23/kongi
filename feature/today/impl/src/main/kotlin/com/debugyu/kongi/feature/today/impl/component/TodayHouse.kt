@@ -56,6 +56,7 @@ import com.debugyu.kongi.feature.today.impl.R
 import com.debugyu.kongi.feature.today.impl.model.HousePlace
 import com.debugyu.kongi.ui.house.CabinScene
 import com.debugyu.kongi.ui.house.SceneConditions
+import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.house.SceneScope
 import com.debugyu.kongi.ui.house.SceneSpot
 import com.debugyu.kongi.ui.house.YardScene
@@ -103,6 +104,7 @@ internal fun TodayHouse(
         SceneKongi(
             name = name ?: stringResource(PetR.string.pet_kongi_default_name),
             state = kongi,
+            isNight = conditions.light == SceneLight.Night,
             isInBed = isInBed,
             onClick = onKongiClick,
             modifier = Modifier.at(spot),
@@ -163,6 +165,7 @@ internal fun TodayHouse(
 private fun SceneScope.SceneKongi(
     name: String,
     state: KongiAtHomeState,
+    isNight: Boolean,
     isInBed: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -174,7 +177,12 @@ private fun SceneScope.SceneKongi(
             .testTag(TodayHouseTags.BTN_KONGI)
             .semantics { contentDescription = name },
     ) {
-        KongiAtHome(state = state, artPixelSize = artPixelSize, isInBed = isInBed)
+        KongiAtHome(
+            state = state,
+            artPixelSize = artPixelSize,
+            isNight = isNight,
+            isInBed = isInBed,
+        )
     }
 }
 

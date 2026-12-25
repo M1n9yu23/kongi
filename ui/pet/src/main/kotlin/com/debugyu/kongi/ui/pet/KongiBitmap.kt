@@ -25,8 +25,20 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
  * Kongi at [stage] and in [mood], at rest, as a bitmap of [scale] by [scale] device pixels per art
  * pixel: the picture [Kongi] starts from, for surfaces drawn outside Compose such as a watch tile.
  *
+ * Pass [onDark] for a dark background: the letters Kongi snores are then lighter.
+ *
  * Show it at its own size in device pixels; scaled again, the art pixels blur. Takes about a
  * millisecond, so keep the result rather than drawing it for every frame.
  */
-fun kongiBitmap(stage: KongiStage, mood: KongiMood, scale: Int): Bitmap =
-    KongiFrames.of(stage, mood)[KongiFrames.REST].toBitmap(KongiArt.palette, scale)
+fun kongiBitmap(stage: KongiStage, mood: KongiMood, scale: Int, onDark: Boolean): Bitmap =
+    KongiFrames.of(stage, mood)[KongiFrames.REST]
+        .toBitmap(if (onDark) KongiActArt.paletteOnDark else KongiArt.palette, scale)
+
+/**
+ * The letters Kongi snores in the [kongiBitmap] of it asleep at [stage], alone on a bitmap of the
+ * same size. For a surface that learns only when it is shown whether its background is dark, such
+ * as a home screen widget: laid over that picture, it can be tinted by then.
+ */
+fun kongiSnoreBitmap(stage: KongiStage, scale: Int): Bitmap =
+    KongiFrames.of(stage, KongiMood.Asleep)[KongiFrames.REST]
+        .toBitmap(KongiArt.snorePalette, scale)

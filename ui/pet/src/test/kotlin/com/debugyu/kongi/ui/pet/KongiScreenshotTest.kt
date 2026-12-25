@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureThemed
 import com.debugyu.kongi.core.pixelart.PixelSprite
-import com.debugyu.kongi.core.pixelart.SpriteSheet
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import org.junit.Rule
@@ -40,7 +39,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Kongi's frames, drawn one by one rather than played, so that every frame of every loop has a
  * baseline. Kongi shows no text, so there is no large font variant. Its colours are the same in
- * both themes; the night variant checks that the outline still reads on the dark background.
+ * both themes but for the letters it snores; the night variant checks that those and the outline
+ * still read on the dark background.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -48,17 +48,17 @@ import org.robolectric.annotation.GraphicsMode
 class KongiScreenshotTest {
     @get:Rule val composeRule = createComposeRule()
 
-    private fun allAtRest() = composeRule.captureThemed {
+    private fun allAtRest(onDark: Boolean) = composeRule.captureThemed {
         Grid(rows = KongiStage.entries, columns = KongiMood.entries) { stage, mood ->
-            Frame(stage, mood, KongiFrames.REST, KongiScreenshotTokens.RestArtPixel)
+            Frame(stage, mood, KongiFrames.REST, KongiScreenshotTokens.RestArtPixel, onDark)
         }
     }
 
-    @Test fun kongi_everyStageAndMood_restsInPlace() = allAtRest()
+    @Test fun kongi_everyStageAndMood_restsInPlace() = allAtRest(onDark = false)
 
     @Test
     @Config(qualifiers = "+night")
-    fun kongi_everyStageAndMoodAtNight_keepsOutlineVisible() = allAtRest()
+    fun kongi_everyStageAndMoodAtNight_keepsOutlineVisible() = allAtRest(onDark = true)
 
     @Test fun kongi_everyStageCheerful_drawsEveryFrame() = composeRule.captureThemed {
         Grid(rows = KongiStage.entries, columns = Frames) { stage, frame ->
@@ -79,17 +79,30 @@ class KongiScreenshotTest {
         picture = 1,
     )
 
-    private fun acts(acts: List<KongiAct>, picture: Int) = composeRule.captureThemed {
-        Grid(rows = acts, columns = KongiStage.entries) { act, stage -> Act(stage, act, picture) }
-    }
+    @Test
+    @Config(qualifiers = "+night")
+    fun listening_atNight_hearsNotesThatShowInTheDark() =
+        acts(listOf(KongiAct.Listen), picture = 0, atNight = true)
+
+    private fun acts(acts: List<KongiAct>, picture: Int, atNight: Boolean = false) =
+        composeRule.captureThemed {
+            Grid(rows = acts, columns = KongiStage.entries) { act, stage ->
+                Act(stage, act, picture, atNight)
+            }
+        }
 
     @Test
     @Config(qualifiers = "+night")
-    fun inBed_everyStage_hasItsFaceAtTheSameHeight() = composeRule.captureThemed {
+    fun inBed_everyStage_hasItsFaceAtTheSameHeight() = inBed(atNight = true)
+
+    /** The letters are then the darker blue. */
+    @Test fun inBed_byDay_snoresInLettersThatShowOnAPaleWall() = inBed(atNight = false)
+
+    private fun inBed(atNight: Boolean) = composeRule.captureThemed {
         val inBed = listOf(KongiFrames.REST, KongiFrames.BREATH, KongiFrames.ACCENT)
         Grid(rows = inBed, columns = KongiStage.entries) { frame, stage ->
             PixelSprite(
-                sheet = KongiSheets.inBed(stage),
+                sheet = KongiSheets.inBed(stage, atNight),
                 artPixelSize = KongiScreenshotTokens.RestArtPixel,
                 contentDescription = null,
                 frameIndex = { frame },
@@ -103,6 +116,7 @@ class KongiScreenshotTest {
             stage = KongiStage.Grown,
             mood = KongiMood.Sparkling,
             artPixelSize = KongiScreenshotTokens.TodayArtPixel,
+            onDark = false,
         )
     }
 }
@@ -122,21 +136,22 @@ private fun <R, C> Grid(rows: List<R>, columns: List<C>, cell: @Composable (R, C
 }
 
 @Composable
-private fun Frame(stage: KongiStage, mood: KongiMood, frame: Int, artPixelSize: Dp) {
-    val sheet = remember(stage, mood) {
-        SpriteSheet.of(frames = KongiFrames.of(stage, mood), palette = KongiArt.palette)
-    }
-    PixelSprite(
-        sheet = sheet,
-        artPixelSize = artPixelSize,
-        contentDescription = null,
-        frameIndex = { frame },
-    )
-}
+private fun Frame(
+    stage: KongiStage,
+    mood: KongiMood,
+    frame: Int,
+    artPixelSize: Dp,
+    onDark: Boolean = false,
+) = PixelSprite(
+    sheet = KongiSheets.of(stage, mood, onDark),
+    artPixelSize = artPixelSize,
+    contentDescription = null,
+    frameIndex = { frame },
+)
 
 @Composable
-private fun Act(stage: KongiStage, act: KongiAct, picture: Int) = PixelSprite(
-    sheet = checkNotNull(KongiSheets.following(stage, act)),
+private fun Act(stage: KongiStage, act: KongiAct, picture: Int, atNight: Boolean) = PixelSprite(
+    sheet = checkNotNull(KongiSheets.following(stage, act, atNight)),
     artPixelSize = KongiScreenshotTokens.FrameArtPixel,
     contentDescription = null,
     frameIndex = { picture },

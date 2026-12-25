@@ -202,6 +202,7 @@ private fun KongiSprite(state: WearTodayState, onClick: (() -> Unit)? = null) {
         stage = state.stage,
         mood = state.mood,
         artPixelSize = WearTodayTokens.KongiArtPixel,
+        onDark = true,
         feedings = state.feedings,
         modifier = if (onClick == null) {
             centered

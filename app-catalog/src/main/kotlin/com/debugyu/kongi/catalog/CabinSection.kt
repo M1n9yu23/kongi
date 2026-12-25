@@ -95,6 +95,7 @@ internal fun CabinSection(modifier: Modifier = Modifier) {
             KongiAtHome(
                 state = kongi,
                 artPixelSize = artPixelSize,
+                isNight = light == SceneLight.Night,
                 isInBed = bed != null,
                 modifier = Modifier.at(spot),
             )

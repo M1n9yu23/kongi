@@ -73,6 +73,7 @@ import com.debugyu.kongi.feature.decorate.impl.model.nameRes
 import com.debugyu.kongi.ui.house.CabinScene
 import com.debugyu.kongi.ui.house.SceneConditions
 import com.debugyu.kongi.ui.house.SceneDirection
+import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.house.SceneScope
 import com.debugyu.kongi.ui.house.SceneSpot
 import com.debugyu.kongi.ui.house.area
@@ -161,6 +162,7 @@ internal fun ArrangeableCabin(
         KongiAtHome(
             state = kongi,
             artPixelSize = artPixelSize,
+            isNight = conditions.light == SceneLight.Night,
             isInBed = spot == shown.bedSpot,
             // Part of the picture here: what can be acted on is the furniture.
             contentDescription = null,

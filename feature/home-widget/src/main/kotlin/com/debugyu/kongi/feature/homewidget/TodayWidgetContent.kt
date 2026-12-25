@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -53,6 +54,7 @@ import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.ui.pet.kongiBitmap
 import com.debugyu.kongi.ui.pet.kongiDescription
+import com.debugyu.kongi.ui.pet.kongiSnoreBitmap
 import kotlin.math.ceil
 
 /**
@@ -97,12 +99,12 @@ internal fun TodayWidgetContent(state: TodayWidgetState) {
                 // Kongi takes the room the line and the bar leave. The launcher lays an old
                 // picture out again when the font size changes, before it is drawn anew, and then
                 // Kongi is the one cut short rather than the line or the bar.
-                Box(
+                KongiImage(
+                    stage = kongi.first,
+                    mood = kongi.second,
+                    scale = kongiScale,
                     modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    KongiImage(kongi.first, kongi.second, kongiScale)
-                }
+                )
                 Spacer(GlanceModifier.height(metrics.gap))
             }
             val status = statusText(context, state)
@@ -146,7 +148,7 @@ private fun kongiScale(
     metrics: WidgetMetrics,
     hasBar: Boolean,
 ): Int? {
-    val art = kongiBitmap(stage, mood, scale = 1)
+    val art = kongiBitmap(stage, mood, scale = 1, onDark = false)
     val barPx = if (hasBar) {
         metrics.gapPx + metrics.unitPx * WidgetProgressBarTokens.HEIGHT_UNITS
     } else {
@@ -162,17 +164,39 @@ private fun kongiScale(
     return scale.takeIf { it >= metrics.unitPx }
 }
 
-/** Kongi at [scale] device pixels per art pixel, shown at its own size so nothing rescales it. */
+/**
+ * Kongi at [scale] device pixels per art pixel, in the middle of the room it is given and at its own
+ * size, so nothing rescales it.
+ *
+ * The launcher picks the light or the dark colours only when it shows the widget, so the letters
+ * Kongi snores are drawn again over the picture, in a colour it picks as well.
+ */
 @Composable
-private fun KongiImage(stage: KongiStage, mood: KongiMood, scale: Int) {
+private fun KongiImage(
+    stage: KongiStage,
+    mood: KongiMood,
+    scale: Int,
+    modifier: GlanceModifier = GlanceModifier,
+) {
     val context = LocalContext.current
     val metrics = WidgetMetrics(context)
-    val bitmap = kongiBitmap(stage, mood, scale)
-    Image(
-        provider = ImageProvider(bitmap),
-        contentDescription = kongiDescription(context.resources, stage, mood),
-        modifier = GlanceModifier.size(metrics.dp(bitmap.width), metrics.dp(bitmap.height)),
-    )
+    val bitmap = kongiBitmap(stage, mood, scale, onDark = false)
+    val ownSize = GlanceModifier.size(metrics.dp(bitmap.width), metrics.dp(bitmap.height))
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Image(
+            provider = ImageProvider(bitmap),
+            contentDescription = kongiDescription(context.resources, stage, mood),
+            modifier = ownSize,
+        )
+        if (mood == KongiMood.Asleep) {
+            Image(
+                provider = ImageProvider(kongiSnoreBitmap(stage, scale)),
+                contentDescription = null,
+                modifier = ownSize,
+                colorFilter = ColorFilter.tint(WidgetColors.snore),
+            )
+        }
+    }
 }
 
 private fun statusText(context: Context, state: TodayWidgetState): String {

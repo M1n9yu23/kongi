@@ -17,6 +17,7 @@
 package com.debugyu.kongi.ui.pet
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotSameInstanceAs
 import assertk.assertions.isSameInstanceAs
@@ -35,16 +36,36 @@ class KongiSheetsTest {
 
     @Test
     fun of_sameLookTwice_drawsItOnce() {
-        val first = KongiSheets.of(KongiStage.Baby, KongiMood.Calm)
+        val first = KongiSheets.of(KongiStage.Baby, KongiMood.Calm, onDark = false)
 
-        assertThat(KongiSheets.of(KongiStage.Baby, KongiMood.Calm)).isSameInstanceAs(first)
+        assertThat(
+            KongiSheets.of(KongiStage.Baby, KongiMood.Calm, onDark = false),
+        ).isSameInstanceAs(first)
     }
 
     @Test
     fun of_anotherMood_isAnotherSheet() {
-        val calm = KongiSheets.of(KongiStage.Baby, KongiMood.Calm)
+        val calm = KongiSheets.of(KongiStage.Baby, KongiMood.Calm, onDark = false)
 
-        assertThat(KongiSheets.of(KongiStage.Baby, KongiMood.Gloomy)).isNotSameInstanceAs(calm)
+        assertThat(
+            KongiSheets.of(KongiStage.Baby, KongiMood.Gloomy, onDark = false),
+        ).isNotSameInstanceAs(calm)
+    }
+
+    /** Only what has no outline of its own changes with the ground, so nothing else is drawn twice. */
+    @Test
+    fun darkGround_changesOnlyTheSnoringAndTheNotes() {
+        val moods = KongiMood.entries.filter { mood ->
+            KongiSheets.of(STAGE, mood, onDark = true) !=
+                KongiSheets.of(STAGE, mood, onDark = false)
+        }
+        val acts = KongiAct.entries.filter { act ->
+            KongiSheets.following(STAGE, act, atNight = true) !=
+                KongiSheets.following(STAGE, act, atNight = false)
+        }
+
+        assertThat(moods).containsExactly(KongiMood.Asleep)
+        assertThat(acts).containsExactly(KongiAct.Listen)
     }
 
     @Test
@@ -53,14 +74,27 @@ class KongiSheetsTest {
             prepareKongi(stage)
 
             KongiMood.entries.forEach { mood ->
-                assertThat(KongiSheets.of(stage, mood).frameCount).isEqualTo(KongiFrames.COUNT)
                 assertThat(KongiSheets.offGrass(stage, mood).frameCount)
                     .isEqualTo(KongiFrames.COUNT)
             }
-            KongiAct.entries.forEach { act ->
-                assertThat(KongiSheets.following(stage, act)?.frameCount)
-                    .isEqualTo(KongiActs.of(stage, act)?.size)
+            listOf(false, true).forEach { dark ->
+                KongiMood.entries.forEach { mood ->
+                    assertThat(KongiSheets.of(stage, mood, onDark = dark).frameCount)
+                        .isEqualTo(KongiFrames.COUNT)
+                }
+                assertThat(KongiSheets.asleep(stage, atNight = dark).frameCount)
+                    .isEqualTo(KongiFrames.COUNT)
+                assertThat(KongiSheets.inBed(stage, atNight = dark).frameCount)
+                    .isEqualTo(KongiFrames.inBed(stage).size)
+                KongiAct.entries.forEach { act ->
+                    assertThat(KongiSheets.following(stage, act, atNight = dark)?.frameCount)
+                        .isEqualTo(KongiActs.of(stage, act)?.size)
+                }
             }
         }
+    }
+
+    private companion object {
+        val STAGE = KongiStage.Little
     }
 }

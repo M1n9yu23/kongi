@@ -38,24 +38,32 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
  * While [isInBed], Kongi lies asleep with its head where a pillow is and expects the scene to draw the
  * blanket over it, whatever it does otherwise.
  *
+ * Pass [isNight] for a scene in the colours of the night: the letters Kongi snores and the notes it
+ * hears are then lighter.
+ *
  * Art pixels are [artPixelSize] rounded down to whole device pixels, as in [PixelSprite].
  */
 @Composable
 fun KongiAtHome(
     state: KongiAtHomeState,
     artPixelSize: Dp,
+    isNight: Boolean,
     modifier: Modifier = Modifier,
     isInBed: Boolean = false,
     contentDescription: String? = kongiDescription(state),
 ) {
     val doing = state.doing
     val act = (doing as? KongiDoing.Following)?.act
-    val acting = if (act == null || isInBed) null else KongiSheets.following(state.stage, act)
+    val acting = if (act == null || isInBed) {
+        null
+    } else {
+        KongiSheets.following(state.stage, act, isNight)
+    }
     PixelSprite(
         sheet = when {
-            isInBed -> KongiSheets.inBed(state.stage)
+            isInBed -> KongiSheets.inBed(state.stage, isNight)
             acting != null -> acting
-            act == KongiAct.Sleep -> KongiSheets.offGrass(state.stage, KongiMood.Asleep)
+            state.isAsleep -> KongiSheets.asleep(state.stage, isNight)
             else -> KongiSheets.offGrass(state.stage, state.mood)
         },
         artPixelSize = artPixelSize,
@@ -89,5 +97,6 @@ private fun KongiAtHomePreview() {
             isStill = false,
         ),
         artPixelSize = 4.dp,
+        isNight = false,
     )
 }

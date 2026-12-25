@@ -42,6 +42,9 @@ internal object WidgetColors {
     /** The done part of the bar. */
     val barFill: ColorProvider = ColorProvider(day = light.secondary, night = dark.secondary)
 
+    /** The letters Kongi snores, the blue the app gives them on a light and on a dark ground. */
+    val snore: ColorProvider = ColorProvider(day = light.secondary, night = dark.secondary)
+
     /** The part of the bar still to do. */
     val barTrack: ColorProvider = ColorProvider(day = light.surface, night = dark.surface)
 }

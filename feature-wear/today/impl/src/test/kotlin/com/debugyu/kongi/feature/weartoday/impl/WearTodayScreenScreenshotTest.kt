@@ -65,6 +65,9 @@ class WearTodayScreenScreenshotTest {
     )
 
     @Test
+    fun asleep_snoresInLettersThatShowInTheDark() = capture(READY.copy(mood = KongiMood.Asleep))
+
+    @Test
     fun nothingDue() = capture(READY.copy(habits = emptyList(), progress = null))
 
     @Test

@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -70,6 +71,7 @@ internal fun KongiPortrait(
                 stage = stage,
                 mood = mood,
                 artPixelSize = KongiPortraitTokens.KongiArtPixelSize,
+                onDark = scheme.background.luminance() < KongiPortraitTokens.HALF_LUMINANCE,
                 contentDescription = null,
             )
             Text(
@@ -154,4 +156,7 @@ private object KongiPortraitTokens {
 
     /** The width of the today screen's progress bar, so the two read as the same kind of bar. */
     val ProgressBarWidth = 160.dp
+
+    /** The luminance under which a background counts as dark. */
+    const val HALF_LUMINANCE = 0.5f
 }

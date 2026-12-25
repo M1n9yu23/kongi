@@ -131,6 +131,10 @@ class TodayWidgetScreenshotTest {
     @Test
     fun asleep() = capture(READY.copy(mood = KongiMood.Asleep))
 
+    @Test
+    @Config(qualifiers = "+night")
+    fun asleep_dark_snoresInLighterLetters() = capture(READY.copy(mood = KongiMood.Asleep))
+
     @Test fun notAdopted() = capture(TodayWidgetState.NotAdopted)
 
     @Test fun unavailable() = capture(TodayWidgetState.Unavailable)

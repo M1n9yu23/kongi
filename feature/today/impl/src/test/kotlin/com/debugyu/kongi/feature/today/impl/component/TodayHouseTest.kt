@@ -23,6 +23,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -55,6 +58,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The house on the today screen: Kongi opens its growth, and the tabs move between its places. */
 @RunWith(RobolectricTestRunner::class)
@@ -64,6 +68,7 @@ internal class TodayHouseTest {
 
     private lateinit var pagerState: PagerState
     private var house by mutableStateOf(House.Default)
+    private var light by mutableStateOf(SceneLight.Day)
     private var mood by mutableStateOf(KongiMood.Cheerful)
     private var feedings by mutableIntStateOf(0)
     private var act by mutableStateOf<KongiAct?>(null)
@@ -166,6 +171,59 @@ internal class TodayHouseTest {
         assertThat(kongiBounds()).isEqualTo(onTheRug)
     }
 
+    /** In its bed and out of it. The room is empty but for the bed, so that little else is blue. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun asleep_snoresInLettersThatShowInEveryLight() {
+        mood = KongiMood.Asleep
+        setHouse()
+        val bed = Cabin.Default.furniture.filter { it.item == Furniture.Bed }
+        listOf(bed, emptyList()).forEach { furniture ->
+            house = House.Default.copy(cabin = Cabin.Default.copy(furniture = furniture))
+            SceneLight.entries.forEach { next ->
+                light = next
+                composeRule.waitForIdle()
+                composeRule.mainClock.advanceTimeBy(MOMENT_MILLIS)
+
+                val colors = kongiColors()
+                val isNight = next == SceneLight.Night
+                val name = "$next, ${furniture.size} beds"
+                assertThat(LIGHT_LETTERS in colors, name).isEqualTo(isNight)
+                // The blanket has this blue as well at night.
+                if (!isNight || furniture.isEmpty()) {
+                    assertThat(DARK_LETTERS in colors, name).isEqualTo(!isNight)
+                }
+            }
+        }
+    }
+
+    /** The edges of the notes reach into Kongi's bounds, and an empty room has neither blue. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun listening_hearsNotesThatShowInEveryLight() {
+        house = House.Default.copy(cabin = Cabin.Default.copy(furniture = emptyList()))
+        setHouse()
+        SceneLight.entries.forEach { next ->
+            light = next
+            follow(KongiAct.Listen)
+            composeRule.mainClock.advanceTimeBy(MOMENT_MILLIS)
+            composeRule.waitForIdle()
+
+            val colors = kongiColors()
+            val isNight = next == SceneLight.Night
+            assertThat(LIGHT_LETTERS in colors, next.name).isEqualTo(isNight)
+            assertThat(DARK_LETTERS in colors, next.name).isEqualTo(!isNight)
+        }
+    }
+
+    private fun kongiColors(): Set<Color> {
+        val kongi = composeRule.onNodeWithTag(TodayHouseTags.BTN_KONGI).captureToImage()
+        val pixels = kongi.toPixelMap()
+        return buildSet {
+            for (y in 0 until pixels.height) for (x in 0 until pixels.width) add(pixels[x, y])
+        }
+    }
+
     @Test
     fun sofa_kongiSitsOnItAndGetsUpToFollowAHabit() {
         setHouse()
@@ -203,7 +261,7 @@ internal class TodayHouseTest {
             AppTheme {
                 TodayHouse(
                     house = house,
-                    conditions = SceneConditions(SceneLight.Day),
+                    conditions = SceneConditions(light),
                     name = "Bao",
                     stage = KongiStage.Little,
                     mood = mood,
@@ -223,5 +281,8 @@ internal class TodayHouseTest {
 
         /** A little longer than Kongi takes over a leaf. */
         const val FEEDING_MILLIS = 900L
+
+        val LIGHT_LETTERS = Color(0xFF7CC0EC)
+        val DARK_LETTERS = Color(0xFF33709F)
     }
 }

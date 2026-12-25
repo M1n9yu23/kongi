@@ -71,6 +71,9 @@ class WearPetScreenScreenshotTest {
     )
 
     @Test
+    fun asleep_snoresInLettersThatShowInTheDark() = capture(READY.copy(mood = KongiMood.Asleep))
+
+    @Test
     fun allDone_fillsTheBar() = capture(
         READY.copy(
             stage = KongiStage.Grown,

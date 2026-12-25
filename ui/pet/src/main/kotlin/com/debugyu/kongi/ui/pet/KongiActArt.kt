@@ -51,8 +51,11 @@ internal object KongiActArt {
 
     val palette: PixelPalette = PixelPalette(colors)
 
-    /** The colours of [KongiArt], with the letters Kongi snores light enough for a wall at night. */
-    val inBedPalette: PixelPalette = PixelPalette(KongiArt.colors + ('W' to ScreenColors.Sky))
+    /**
+     * [palette] for a dark ground, such as a scene at night. The letters Kongi snores and the notes
+     * it hears have no outline to set them off, so they are lighter there.
+     */
+    val paletteOnDark: PixelPalette = PixelPalette(colors + ('W' to ScreenColors.Sky))
 
     /** The nose alone, for a face with its mouth pressed shut. */
     val Nose: PixelGrid = PixelGrid.parse(

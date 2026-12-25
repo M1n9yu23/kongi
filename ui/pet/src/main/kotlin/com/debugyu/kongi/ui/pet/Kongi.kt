@@ -40,6 +40,8 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
  * new count. Coming into view, rotating the screen or counting down (an undone check) plays
  * nothing. Changing [stage] or [mood] swaps the picture without restarting the loop.
  *
+ * Pass [onDark] for a dark background: the letters Kongi snores are then lighter.
+ *
  * Art pixels are [artPixelSize] rounded down to whole device pixels, as in [PixelSprite]. With
  * animations turned off in the system settings, Kongi stays still at rest in [mood].
  *
@@ -50,13 +52,14 @@ fun Kongi(
     stage: KongiStage,
     mood: KongiMood,
     artPixelSize: Dp,
+    onDark: Boolean,
     modifier: Modifier = Modifier,
     feedings: Int = 0,
     contentDescription: String? = kongiDescription(stage, mood),
 ) {
     val frame by rememberKongiFrame(mood, feedings)
     PixelSprite(
-        sheet = KongiSheets.of(stage, mood),
+        sheet = KongiSheets.of(stage, mood, onDark),
         artPixelSize = artPixelSize,
         contentDescription = contentDescription,
         modifier = modifier,
@@ -89,6 +92,7 @@ private fun KongiPreview() {
         stage = KongiStage.Grown,
         mood = KongiMood.Sparkling,
         artPixelSize = PreviewTokens.ArtPixelSize,
+        onDark = false,
     )
 }
 

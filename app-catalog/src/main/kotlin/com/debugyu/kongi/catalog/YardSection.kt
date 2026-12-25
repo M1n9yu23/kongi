@@ -92,6 +92,7 @@ internal fun YardSection(modifier: Modifier = Modifier) {
                     isStill = false,
                 ),
                 artPixelSize = artPixelSize,
+                isNight = light == SceneLight.Night,
                 modifier = Modifier.at(yard.floorSpot),
             )
         }

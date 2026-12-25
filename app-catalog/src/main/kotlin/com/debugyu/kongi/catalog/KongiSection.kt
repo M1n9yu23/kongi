@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.component.PrimaryActionButton
@@ -49,6 +50,7 @@ internal fun KongiSection(modifier: Modifier = Modifier) {
     var mood by rememberSaveable { mutableStateOf(KongiMood.Cheerful) }
     var feedings by rememberSaveable { mutableIntStateOf(0) }
     val gap = AppTheme.spacing.itemGap
+    val onDark = AppTheme.colorScheme.background.luminance() < KongiTokens.HALF_LUMINANCE
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(gap),
@@ -61,6 +63,7 @@ internal fun KongiSection(modifier: Modifier = Modifier) {
             stage = stage,
             mood = mood,
             artPixelSize = KongiTokens.LargeArtPixel,
+            onDark = onDark,
             feedings = feedings,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
@@ -93,6 +96,7 @@ internal fun KongiSection(modifier: Modifier = Modifier) {
                         stage = rowStage,
                         mood = rowMood,
                         artPixelSize = KongiTokens.SmallArtPixel,
+                        onDark = onDark,
                     )
                 }
             }
@@ -109,4 +113,7 @@ private object KongiTokens {
     /** The size planned for the today screen. */
     val LargeArtPixel = 4.dp
     val SmallArtPixel = 1.5.dp
+
+    /** The luminance under which a background counts as dark. */
+    const val HALF_LUMINANCE = 0.5f
 }

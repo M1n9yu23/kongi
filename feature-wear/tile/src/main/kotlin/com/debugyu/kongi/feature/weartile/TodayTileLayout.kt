@@ -78,7 +78,7 @@ internal fun todayTileLayout(
     state.kongi?.let { (stage, mood) ->
         column.addContent(
             image(
-                bitmap = kongiBitmap(stage, mood, unitPx),
+                bitmap = kongiBitmap(stage, mood, unitPx, onDark = true),
                 device = device,
                 scope = scope,
                 description = kongiDescription(context.resources, stage, mood),

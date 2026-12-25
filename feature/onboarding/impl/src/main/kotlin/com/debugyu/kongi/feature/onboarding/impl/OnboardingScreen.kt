@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -151,6 +152,7 @@ private fun OnboardingKongi(adopted: Boolean, modifier: Modifier = Modifier) {
         stage = KongiStage.Newborn,
         mood = if (adopted) KongiMood.Cheerful else KongiMood.Calm,
         artPixelSize = Tokens.KongiArtPixelSize,
+        onDark = AppTheme.colorScheme.background.luminance() < Tokens.HALF_LUMINANCE,
         feedings = if (adopted) 1 else 0,
         modifier = modifier,
     )
@@ -315,6 +317,9 @@ internal object OnboardingScreenTags {
 private object Tokens {
     /** As on the today screen, so Kongi looks the same size once onboarding ends. */
     val KongiArtPixelSize = 4.dp
+
+    /** The luminance under which a background counts as dark. */
+    const val HALF_LUMINANCE = 0.5f
 }
 
 @Composable

@@ -140,6 +140,7 @@ private fun KongiSprite(state: WearPetState) {
         stage = state.stage,
         mood = state.mood,
         artPixelSize = WearPetTokens.KongiArtPixel,
+        onDark = true,
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentWidth(Alignment.CenterHorizontally),
