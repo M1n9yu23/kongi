@@ -18,6 +18,16 @@ package com.debugyu.kongi.core.designsystem.component
 
 import androidx.compose.runtime.Immutable
 
-/** One action of a [PixelToolbox]: its name, what it does and the tag tests find it by. */
+/**
+ * One action of a [PixelToolbox]: its name, what it does and the tag tests find it by.
+ *
+ * @property state what the action last came to, such as the colour a thing has now. Screen readers
+ *   read it after the name, and again when it changes.
+ */
 @Immutable
-data class PixelTool(val text: String, val testTag: String, val onClick: () -> Unit)
+data class PixelTool(
+    val text: String,
+    val testTag: String,
+    val state: String? = null,
+    val onClick: () -> Unit,
+)

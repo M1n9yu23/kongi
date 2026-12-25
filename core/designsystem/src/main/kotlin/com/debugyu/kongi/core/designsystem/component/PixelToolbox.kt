@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
@@ -40,6 +42,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -60,7 +64,8 @@ import com.debugyu.kongi.core.pixelart.drawRects
  * [tailX] returns how far the tail's tip is from the left edge, in pixels, and is read only while
  * drawing, so whatever places the box can decide both in the same pass. The tail reaches
  * [PixelToolboxDefaults.TailReach] past the box's own bounds. The frame keeps a little clear above
- * and below, which makes every tool's touch target at least 48 dp tall.
+ * and below, which makes every tool's touch target at least 48 dp tall. When the box gets too
+ * little width and a label wraps, the other tools grow as tall and stay centred.
  */
 @Composable
 fun PixelToolbox(
@@ -73,6 +78,7 @@ fun PixelToolbox(
     Row(
         modifier = modifier
             .width(IntrinsicSize.Max)
+            .height(IntrinsicSize.Max)
             .framedWithTail(
                 shape = AppTheme.shapes.control,
                 face = scheme.background,
@@ -93,6 +99,7 @@ private fun RowScope.Tool(tool: PixelTool, hasDivider: Boolean) {
     Box(
         modifier = Modifier
             .weight(1f)
+            .fillMaxHeight()
             .testTag(tool.testTag)
             .clickable(
                 interactionSource = interactionSource,
@@ -100,6 +107,7 @@ private fun RowScope.Tool(tool: PixelTool, hasDivider: Boolean) {
                 role = Role.Button,
                 onClick = click,
             )
+            .semantics { tool.state?.let { stateDescription = it } }
             .padding(vertical = ToolboxTokens.TouchMargin)
             .divider(scheme.outlineVariant.takeIf { hasDivider }, AppTheme.spacing.uiPixel)
             .padding(ToolboxTokens.PressInset)

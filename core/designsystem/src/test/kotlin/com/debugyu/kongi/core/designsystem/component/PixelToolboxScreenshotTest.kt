@@ -18,7 +18,10 @@ package com.debugyu.kongi.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.testing.AccessibilityScope
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureThemed
@@ -53,7 +56,19 @@ class PixelToolboxScreenshotTest {
     @Test
     @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
     fun boxes_largeFont_growWithTheText() = boxes()
+
+    @Test
+    fun box_tooNarrowForALabel_keepsItsToolsAsTallAsEachOther() =
+        composeRule.captureThemed(AccessibilityScope.Gallery) {
+            PixelToolbox(
+                tools = LongTools,
+                isTailDown = { true },
+                tailX = { TAIL_X },
+                modifier = Modifier.widthIn(max = 220.dp),
+            )
+        }
 }
 
 private val Tools = listOf("뒤집기", "색", "보관").map { PixelTool(it, testTag = it) {} }
+private val LongTools = listOf("Flip", "Color", "Put away").map { PixelTool(it, testTag = it) {} }
 private const val TAIL_X = 200

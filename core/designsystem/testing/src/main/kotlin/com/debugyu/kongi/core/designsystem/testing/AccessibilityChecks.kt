@@ -33,6 +33,7 @@ import com.google.android.apps.common.testing.accessibility.framework.Accessibil
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResultUtils.matchesChecks
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityViewCheckResult
 import com.google.android.apps.common.testing.accessibility.framework.checks.DuplicateSpeakableTextCheck
+import com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers.anything
 import org.hamcrest.Matchers.equalTo
@@ -49,6 +50,13 @@ enum class AccessibilityScope {
      * is let through.
      */
     Gallery,
+
+    /**
+     * A picture with a box of tools over part of it. What the box half covers is a small target
+     * until the box closes, so sizes are not checked and everything else is. Capture the screen
+     * without the box as well.
+     */
+    BehindTools,
 }
 
 /**
@@ -73,6 +81,10 @@ internal fun ComposeContentTestRule.assertAccessible(
 
         AccessibilityScope.Gallery -> matchesChecks(
             equalTo(DuplicateSpeakableTextCheck::class.java),
+        )
+
+        AccessibilityScope.BehindTools -> matchesChecks(
+            equalTo(TouchTargetSizeCheck::class.java),
         )
     }
     root.checkRoboAccessibility(
