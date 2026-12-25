@@ -64,7 +64,7 @@ class PixelToolboxScreenshotTest {
                 tools = LongTools,
                 isTailDown = { true },
                 tailX = { TAIL_X },
-                modifier = Modifier.widthIn(max = 220.dp),
+                modifier = Modifier.widthIn(max = 172.dp),
             )
         }
 }

@@ -22,12 +22,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,9 +61,11 @@ import com.debugyu.kongi.core.pixelart.drawRects
  *
  * [tailX] returns how far the tail's tip is from the left edge, in pixels, and is read only while
  * drawing, so whatever places the box can decide both in the same pass. The tail reaches
- * [PixelToolboxDefaults.TailReach] past the box's own bounds. The frame keeps a little clear above
- * and below, which makes every tool's touch target at least 48 dp tall. When the box gets too
- * little width and a label wraps, the other tools grow as tall and stay centred.
+ * [PixelToolboxDefaults.TailReach] past the box's own bounds.
+ *
+ * Every tool is as wide as its name, so the box covers little of the picture. The frame keeps a
+ * little clear above and below, which makes every tool's touch target at least 48 dp each way. When
+ * the box gets too little width and a label wraps, the other tools grow as tall and stay centred.
  */
 @Composable
 fun PixelToolbox(
@@ -77,7 +77,6 @@ fun PixelToolbox(
     val scheme = AppTheme.colorScheme
     Row(
         modifier = modifier
-            .width(IntrinsicSize.Max)
             .height(IntrinsicSize.Max)
             .framedWithTail(
                 shape = AppTheme.shapes.control,
@@ -92,13 +91,12 @@ fun PixelToolbox(
 }
 
 @Composable
-private fun RowScope.Tool(tool: PixelTool, hasDivider: Boolean) {
+private fun Tool(tool: PixelTool, hasDivider: Boolean) {
     val scheme = AppTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val click = rememberHapticClick(InteractionRole.IconAction, tool.onClick)
     Box(
         modifier = Modifier
-            .weight(1f)
             .fillMaxHeight()
             .testTag(tool.testTag)
             .clickable(
@@ -192,7 +190,7 @@ object PixelToolboxDefaults {
 }
 
 private object ToolboxTokens {
-    val MinWidth = 58.dp
+    val MinWidth = 44.dp
     val MinHeight = 38.dp
     val TouchMargin = 3.dp
     val PressInset = 2.dp
