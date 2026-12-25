@@ -26,6 +26,7 @@ import com.debugyu.kongi.core.domain.Outcome
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
+import com.debugyu.kongi.domain.habit.repository.HabitRepository
 import com.debugyu.kongi.domain.house.error.HouseError
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
@@ -37,9 +38,12 @@ import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.house.model.YardItem
 import com.debugyu.kongi.domain.house.repository.FakeHouseRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.time.LocalDate
 
 internal class HouseUseCasesTest {
@@ -112,6 +116,19 @@ internal class HouseUseCasesTest {
 
         houses.writeFailure = DataError.Local.UNKNOWN
         assertThat(bringHome(YardItem.Swing)).isEqualTo(Outcome.Failure(HouseError.STORAGE))
+    }
+
+    /** Whoever pays may outlive the screen, where nothing would catch the exception. */
+    @Test
+    fun bringHome_leavesCannotBeRead_failsAndSpendsNothing() = runTest {
+        val broken = object : HabitRepository by habits {
+            override fun observeEarnedLeafCount(): Flow<Int> = flow { throw IOException() }
+        }
+
+        val outcome = BringHomeItemUseCase(broken, houses)(Furniture.Sofa)
+
+        assertThat(outcome).isEqualTo(Outcome.Failure(HouseError.STORAGE))
+        assertThat(houses.purchases.value).isEmpty()
     }
 
     @Test

@@ -25,22 +25,26 @@ import com.debugyu.kongi.domain.house.error.HouseError
 import com.debugyu.kongi.domain.house.error.toHouseError
 import com.debugyu.kongi.domain.house.model.HouseItem
 import com.debugyu.kongi.domain.house.repository.HouseRepository
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /**
  * Pays for an item with bamboo leaves and adds it to what the user has. Kongi does not shrink:
  * its growth follows the leaves earned, spent or not. An item the user already has costs nothing.
  *
- * Fails with [HouseError.NOT_ENOUGH_LEAVES], or the storage failure, without spending anything.
+ * Fails with [HouseError.NOT_ENOUGH_LEAVES], or the storage failure, without spending anything. That
+ * the leaves cannot be counted is a storage failure too.
  */
 class BringHomeItemUseCase @Inject constructor(
     private val habitRepository: HabitRepository,
     private val houseRepository: HouseRepository,
 ) {
 
-    suspend operator fun invoke(item: HouseItem): EmptyOutcome<HouseError> =
-        houseRepository.bringHome(item, habitRepository.observeEarnedLeafCount().first())
+    suspend operator fun invoke(item: HouseItem): EmptyOutcome<HouseError> {
+        val earned = earnedLeaves() ?: return Outcome.Failure(HouseError.STORAGE)
+        return houseRepository.bringHome(item, earned)
             .mapError { it.toHouseError() }
             .flatMap { isHome ->
                 if (isHome) {
@@ -49,4 +53,10 @@ class BringHomeItemUseCase @Inject constructor(
                     Outcome.Failure(HouseError.NOT_ENOUGH_LEAVES)
                 }
             }
+    }
+
+    private suspend fun earnedLeaves(): Int? = habitRepository.observeEarnedLeafCount()
+        .map<Int, Int?> { it }
+        .catch { emit(null) }
+        .first()
 }
