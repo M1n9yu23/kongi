@@ -21,9 +21,12 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.FakeAppClock
+import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.core.presentation.toUiText
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.pet.model.Pet
@@ -40,6 +43,7 @@ import com.debugyu.kongi.domain.postcard.usecase.ObservePostcardsUseCase
 import com.debugyu.kongi.feature.postcard.impl.model.KeptHabitUi
 import com.debugyu.kongi.feature.postcard.impl.model.PostcardGiftUi
 import com.debugyu.kongi.feature.postcard.impl.model.PostcardUi
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -69,6 +73,7 @@ internal class PostcardViewModelTest {
         FakePetRepository(initialPet = Pet(name = "바오", adoptedOn = OLDER.firstDay))
     private val postcards = FakePostcardRepository(listOf(READ, OLDER, LATEST))
     private val savedState = SavedStateHandle()
+    private val pictures = FakePostcardPictures()
 
     @BeforeEach
     fun setUp() {
@@ -83,13 +88,16 @@ internal class PostcardViewModelTest {
     private fun TestScope.viewModel(
         repository: PostcardRepository = postcards,
         handle: SavedStateHandle = savedState,
+        picked: LocalDate? = null,
     ): PostcardViewModel {
         val viewModel = PostcardViewModel(
+            firstEpochDay = picked?.toEpochDay(),
             savedStateHandle = handle,
             clock = clock,
             observePostcards = ObservePostcardsUseCase(repository),
             observePet = ObservePetUseCase(pets),
             markRead = MarkPostcardReadUseCase(repository),
+            pictures = pictures,
             appScope = backgroundScope,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -225,6 +233,94 @@ internal class PostcardViewModelTest {
 
         assertThat(viewModel(repository = broken).state.value.content)
             .isEqualTo(PostcardContent.LOAD_FAILED)
+    }
+
+    @Test
+    fun openedFromTheAlbum_showsEveryPostcardAndWhichOneWasPicked() = runTest {
+        val viewModel = viewModel(picked = READ.firstDay)
+
+        assertThat(viewModel.days).containsExactly(LATEST.firstDay, OLDER.firstDay, READ.firstDay)
+        assertThat(viewModel.state.value.openedAt).isEqualTo(READ.firstDay)
+        assertThat(viewModel.state.value.isArrival).isFalse()
+    }
+
+    @Test
+    fun wallpaper_saved_saysWhereItIs() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(PostcardAction.OnWallpaperClick(OLDER.firstDay))
+        testScheduler.runCurrent()
+
+        assertThat(pictures.saved).containsExactly(OLDER.firstDay)
+        assertThat(viewModel.state.value.userMessage)
+            .isEqualTo(UiText.StringResource(R.string.postcard_wallpaper_in_gallery))
+
+        viewModel.onAction(PostcardAction.OnMessageShown)
+        assertThat(viewModel.state.value.userMessage).isNull()
+    }
+
+    @Test
+    fun wallpaper_noRoomLeft_saysSo() = runTest {
+        val viewModel = viewModel()
+        pictures.failure = DataError.Local.DISK_FULL
+
+        viewModel.onAction(PostcardAction.OnWallpaperClick(LATEST.firstDay))
+        testScheduler.runCurrent()
+
+        assertThat(
+            viewModel.state.value.userMessage,
+        ).isEqualTo(DataError.Local.DISK_FULL.toUiText())
+    }
+
+    @Test
+    fun wallpaper_fileWasPicked_writesToIt() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(PostcardAction.OnWallpaperFilePicked(LATEST.firstDay, "content://a/1"))
+        testScheduler.runCurrent()
+
+        assertThat(pictures.written).containsExactly(LATEST.firstDay to "content://a/1")
+        assertThat(viewModel.state.value.userMessage)
+            .isEqualTo(UiText.StringResource(R.string.postcard_wallpaper_in_file))
+    }
+
+    @Test
+    fun wallpaper_tappedAgainWhileSaving_isSavedOnce() = runTest {
+        val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        pictures.gate = gate
+
+        repeat(3) { viewModel.onAction(PostcardAction.OnWallpaperClick(LATEST.firstDay)) }
+        gate.complete(Unit)
+        testScheduler.runCurrent()
+
+        assertThat(pictures.saved).containsExactly(LATEST.firstDay)
+    }
+
+    @Test
+    fun send_ready_waitsForTheSheetOnce() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(PostcardAction.OnSendClick(LATEST.firstDay))
+        testScheduler.runCurrent()
+        assertThat(viewModel.state.value.outgoing)
+            .isEqualTo(OutgoingPicture(FakePostcardPictures.SENT_URI, PostcardPlace.SnowyVillage))
+
+        viewModel.onAction(PostcardAction.OnSendSheetShown)
+        assertThat(viewModel.state.value.outgoing).isNull()
+    }
+
+    @Test
+    fun send_cannotBeMadeReady_saysSoAndOpensNothing() = runTest {
+        val viewModel = viewModel()
+        pictures.failure = DataError.Local.UNKNOWN
+
+        viewModel.onAction(PostcardAction.OnSendClick(LATEST.firstDay))
+        testScheduler.runCurrent()
+
+        assertThat(viewModel.state.value.outgoing).isNull()
+        assertThat(viewModel.state.value.userMessage)
+            .isEqualTo(UiText.StringResource(R.string.postcard_send_failed))
     }
 
     private fun FakePostcardRepository.unread(): List<LocalDate> =

@@ -23,12 +23,12 @@ import com.debugyu.kongi.core.navigation.Navigator
 import com.debugyu.kongi.feature.postcard.api.PostcardRoute
 import javax.inject.Inject
 
-/** Shows the postcards that have not been read for [PostcardRoute]. */
+/** Shows postcards for [PostcardRoute]: the ones that have not been read, or those in the album. */
 internal class PostcardEntryInstaller @Inject constructor() : EntryInstaller {
 
     override fun EntryProviderScope<NavKey>.installEntries(navigator: Navigator) {
-        entry<PostcardRoute> {
-            PostcardRoot(onClose = navigator::goBack)
+        entry<PostcardRoute> { route ->
+            PostcardRoot(firstEpochDay = route.firstEpochDay, onClose = navigator::goBack)
         }
     }
 }

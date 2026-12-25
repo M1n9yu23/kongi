@@ -39,10 +39,14 @@
     <!-- Button over the picture of the pet's house on the today screen, under a picture of an armchair. Opens the screen where the user furnishes and arranges the house. [CHAR LIMIT=10] -->
     <string name="today_decorate">꾸미기</string>
 
+    <!-- Button over the picture of the pet's house on the today screen, under a picture of a postcard. Opens the album with the postcards the pet has sent. [CHAR LIMIT=10] -->
+    <string name="today_postcards">엽서</string>
+    <!-- What a screen reader says for the today_postcards button. [CHAR LIMIT=NONE] -->
+    <string name="today_postcards_description">엽서 앨범 열기</string>
     <!-- Button over the picture of the pet's house on the today screen, under a picture of a postcard, while there are postcards from the pet that the user has not read. %1$d is how many. [CHAR LIMIT=14] -->
-    <string name="today_postcards">엽서 <xliff:g id="count" example="3">%1$d</xliff:g></string>
-    <!-- What a screen reader says for the today_postcards button. %1$d is how many postcards are waiting. [CHAR LIMIT=NONE] -->
-    <plurals name="today_postcards_description">
+    <string name="today_new_postcards">엽서 <xliff:g id="count" example="3">%1$d</xliff:g></string>
+    <!-- What a screen reader says for the today_new_postcards button. %1$d is how many postcards are waiting. [CHAR LIMIT=NONE] -->
+    <plurals name="today_new_postcards_description">
         <item quantity="other">새 엽서 <xliff:g id="count" example="3">%1$d</xliff:g>장 읽기</item>
     </plurals>
 

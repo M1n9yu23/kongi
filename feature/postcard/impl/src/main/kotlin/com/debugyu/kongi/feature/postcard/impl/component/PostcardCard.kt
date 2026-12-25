@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -33,11 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -46,11 +39,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
-import com.debugyu.kongi.core.pixelart.PixelScale
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.postcard.model.PostcardPlace
@@ -58,10 +49,9 @@ import com.debugyu.kongi.domain.postcard.model.Season
 import com.debugyu.kongi.feature.postcard.impl.R
 import com.debugyu.kongi.feature.postcard.impl.model.KeptHabitUi
 import com.debugyu.kongi.feature.postcard.impl.model.PostcardUi
-import com.debugyu.kongi.feature.postcard.impl.model.nameRes
-import com.debugyu.kongi.feature.postcard.impl.model.sceneRes
-import com.debugyu.kongi.ui.postcard.PostcardPicture
-import com.debugyu.kongi.ui.postcard.PostcardPictureDefaults
+import com.debugyu.kongi.ui.postcard.PostcardFront
+import com.debugyu.kongi.ui.postcard.PostcardFrontSize
+import com.debugyu.kongi.ui.postcard.postcardDescription
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -102,7 +92,7 @@ internal fun PostcardCard(
     ) {
         val available = maxWidth
         val front = remember(available, maxHeight, artPixelSize, unit, density) {
-            FrontSize.within(available, maxHeight, artPixelSize, unit, density)
+            PostcardFrontSize.within(available, maxHeight, artPixelSize, unit, density)
         }
         Box(
             modifier = Modifier
@@ -123,76 +113,15 @@ internal fun PostcardCard(
                     )
                 }
             } else {
-                PostcardFront(postcard, front, Modifier.testTag(PostcardCardTags.IMG_FRONT))
+                PostcardFront(
+                    place = postcard.place,
+                    season = postcard.season,
+                    stage = postcard.stage,
+                    size = front,
+                    contentDescription = postcardDescription(postcard.place, postcard.season),
+                    modifier = Modifier.testTag(PostcardCardTags.IMG_FRONT),
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun PostcardFront(postcard: PostcardUi, size: FrontSize, modifier: Modifier = Modifier) {
-    val paper = AppTheme.artColors.fur
-    val ink = AppTheme.artColors.ink
-    val unit = AppTheme.spacing.uiPixel
-    Box(
-        modifier = modifier
-            .size(size.width, size.height)
-            .drawBehind {
-                val unitPx = PixelScale.unitPx(unit, this).toFloat()
-                fillInset(ink, inset = 0f)
-                fillInset(paper, inset = unitPx)
-                fillInset(ink, inset = (CardTokens.FRAME_UNITS - 1) * unitPx)
-            }
-            .padding(size.frame),
-    ) {
-        PostcardPicture(
-            place = postcard.place,
-            season = postcard.season,
-            stage = postcard.stage,
-            artPixelSize = size.artPixel,
-            contentDescription = stringResource(
-                R.string.postcard_picture,
-                stringResource(postcard.place.nameRes),
-                stringResource(postcard.place.sceneRes(postcard.season)),
-            ),
-        )
-    }
-}
-
-private fun DrawScope.fillInset(color: Color, inset: Float) = drawRect(
-    color = color,
-    topLeft = Offset(inset, inset),
-    size = Size(size.width - 2 * inset, size.height - 2 * inset),
-)
-
-/** The front of a postcard on this screen: everything in it is a whole number of device pixels. */
-private data class FrontSize(val width: Dp, val height: Dp, val frame: Dp, val artPixel: Dp) {
-    companion object {
-        /**
-         * Returns the largest front with art pixels of [artPixelSize] or less, and a frame of
-         * [unit]s, within [maxWidth] and [maxHeight].
-         */
-        fun within(
-            maxWidth: Dp,
-            maxHeight: Dp,
-            artPixelSize: Dp,
-            unit: Dp,
-            density: Density,
-        ): FrontSize = with(density) {
-            val framePx = CardTokens.FRAME_UNITS * PixelScale.unitPx(unit, this)
-            val scale = PixelScale.fit(
-                artWidth = PostcardPictureDefaults.WIDTH,
-                artHeight = PostcardPictureDefaults.HEIGHT,
-                preferred = PixelScale.unitPx(artPixelSize, this),
-                maxWidth = maxWidth.roundToPx() - 2 * framePx,
-                maxHeight = maxHeight.roundToPx() - 2 * framePx,
-            )
-            FrontSize(
-                width = (PostcardPictureDefaults.WIDTH * scale + 2 * framePx).toDp(),
-                height = (PostcardPictureDefaults.HEIGHT * scale + 2 * framePx).toDp(),
-                frame = framePx.toDp(),
-                artPixel = scale.toDp(),
-            )
         }
     }
 }
@@ -207,9 +136,6 @@ internal object PostcardCardTags {
 private const val EDGE_ON = 0.5f
 
 private object CardTokens {
-    /** From the edge of the front to its picture: a line, the paper, and a line, in UI pixels. */
-    const val FRAME_UNITS = 6
-
     /** Room for the place beside the stamp, where the front is narrower than that. */
     val BackMinWidth = 320.dp
 }

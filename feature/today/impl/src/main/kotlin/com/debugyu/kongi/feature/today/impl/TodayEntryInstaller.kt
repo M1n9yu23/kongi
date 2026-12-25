@@ -26,14 +26,15 @@ import com.debugyu.kongi.feature.habitedit.api.HabitEditRoute
 import com.debugyu.kongi.feature.habitlist.api.HabitListRoute
 import com.debugyu.kongi.feature.kongiroom.api.KongiRoomRoute
 import com.debugyu.kongi.feature.postcard.api.PostcardRoute
+import com.debugyu.kongi.feature.postcardalbum.api.PostcardAlbumRoute
 import com.debugyu.kongi.feature.settings.api.SettingsRoute
 import com.debugyu.kongi.feature.today.api.TodayRoute
 import javax.inject.Inject
 
 /**
  * Shows the today screen for [TodayRoute], from which the user opens the form for a new habit,
- * the list of every habit, the screen that arranges the house, the unread postcards, Kongi's room or
- * the settings.
+ * the list of every habit, the screen that arranges the house, the postcards, Kongi's room or the
+ * settings.
  */
 internal class TodayEntryInstaller @Inject constructor() : EntryInstaller {
 
@@ -45,7 +46,11 @@ internal class TodayEntryInstaller @Inject constructor() : EntryInstaller {
                 onDecorate = { place ->
                     navigator.goTo(DecorateRoute(startsInYard = place == HousePlace.Yard))
                 },
-                onOpenPostcards = { navigator.goTo(PostcardRoute) },
+                onOpenPostcards = { hasUnread ->
+                    // New ones are read first, and leaving them shows the album they went into.
+                    navigator.goTo(PostcardAlbumRoute)
+                    if (hasUnread) navigator.goTo(PostcardRoute())
+                },
                 onOpenKongiRoom = { navigator.goTo(KongiRoomRoute) },
                 onOpenSettings = { navigator.goTo(SettingsRoute) },
             )

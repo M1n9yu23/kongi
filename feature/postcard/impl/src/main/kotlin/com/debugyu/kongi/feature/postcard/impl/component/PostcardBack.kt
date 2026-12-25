@@ -48,9 +48,9 @@ import com.debugyu.kongi.domain.postcard.model.TravelDistance
 import com.debugyu.kongi.feature.postcard.impl.R
 import com.debugyu.kongi.feature.postcard.impl.model.KeptHabitUi
 import com.debugyu.kongi.feature.postcard.impl.model.PostcardUi
-import com.debugyu.kongi.feature.postcard.impl.model.nameRes
-import com.debugyu.kongi.feature.postcard.impl.model.sceneRes
 import com.debugyu.kongi.ui.habit.HabitIconImage
+import com.debugyu.kongi.ui.postcard.nameRes
+import com.debugyu.kongi.ui.postcard.sceneRes
 
 /**
  * The back of [postcard], drawn with the light theme's colours: where it is from and who sent it

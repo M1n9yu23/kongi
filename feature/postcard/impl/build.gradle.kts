@@ -21,6 +21,8 @@ plugins {
 
 dependencies {
     implementation(projects.feature.postcard.api)
+    // Keeps the picture in the gallery and lends it to other apps.
+    implementation(projects.core.pictures)
     implementation(projects.core.pixelart)
     implementation(projects.domain.habit)
     implementation(projects.domain.pet)
@@ -28,6 +30,9 @@ dependencies {
     implementation(projects.ui.habit)
     implementation(projects.ui.pet)
     implementation(projects.ui.postcard)
+    // Asks for a file to keep the picture in, on Android 9 and lower.
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.timber)
 
     testImplementation(projects.core.testing)

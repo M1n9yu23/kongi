@@ -117,10 +117,15 @@ internal class TodayHouseTest {
     }
 
     @Test
-    fun postcards_noneWaiting_noButton() {
-        setHouse()
+    fun postcards_noneWaiting_buttonOpensTheAlbum() {
+        var opened = 0
+        setHouse(onPostcardsClick = { opened++ })
 
-        composeRule.onNodeWithTag(TodayHouseTags.BTN_POSTCARDS).assertDoesNotExist()
+        composeRule.onNodeWithTag(TodayHouseTags.BTN_POSTCARDS)
+            .assertContentDescriptionEquals("Open the postcard album")
+            .performClick()
+
+        assertThat(opened).isEqualTo(1)
     }
 
     @Test

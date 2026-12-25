@@ -19,6 +19,8 @@
     <string name="postcard_screen">엽서</string>
     <!-- Heading over a postcard from the pet. %1$s is the pet's name, which the user chose. [CHAR LIMIT=40] -->
     <string name="postcard_title"><xliff:g id="name" example="콩이">%1$s</xliff:g>에게서 엽서가 왔어요</string>
+    <!-- Heading over a postcard that was opened from the album, and the name of its picture when it is sent to someone. %1$s is the place ("snowy village"). [CHAR LIMIT=40] -->
+    <string name="postcard_title_kept"><xliff:g id="place" example="눈 온 산골">%1$s</xliff:g>에서 온 엽서</string>
     <!-- Under postcard_title, the seven days the postcard is about. %1$s is the first day with its month ("December 14"), %2$s the last day, which has its month only when that is another one ("20" or "January 3"). [CHAR LIMIT=NONE] -->
     <string name="postcard_week"><xliff:g id="first" example="12월 14일">%1$s</xliff:g>부터 <xliff:g id="last" example="20일">%2$s</xliff:g>까지</string>
     <!-- Like postcard_week, for a week of an earlier year. %3$s is the year of the first day, %4$s the year of the last day; use the one that reads naturally and leave the other out. [CHAR LIMIT=NONE] -->
@@ -38,13 +40,23 @@
     <string name="postcard_turn_over">뒤집어서 읽기</string>
     <!-- Button under the back of a postcard that turns it over to the picture again. [CHAR LIMIT=24] -->
     <string name="postcard_turn_back">그림 다시 보기</string>
+    <!-- Button under a postcard that saves its picture as a wallpaper for this phone. [CHAR LIMIT=12] -->
+    <string name="postcard_wallpaper">배경화면</string>
+    <!-- Button under a postcard that sends its picture to someone with another app. [CHAR LIMIT=12] -->
+    <string name="postcard_send">보내기</string>
+    <!-- Under the buttons of a postcard that just arrived: it is kept in the album, where the user can find it again. [CHAR LIMIT=40] -->
+    <string name="postcard_in_album">앨범에 넣어 두었어요</string>
+    <!-- Message after a wallpaper was saved. "Kongi" is the name of the album in the gallery app and is not translated. The user still has to set the wallpaper. [CHAR LIMIT=NONE] -->
+    <string name="postcard_wallpaper_in_gallery">갤러리의 Kongi 앨범에 저장했어요. 거기서 배경화면으로 정할 수 있어요.</string>
+    <!-- Message after a wallpaper was saved where the user chose. The user still has to set the wallpaper. [CHAR LIMIT=NONE] -->
+    <string name="postcard_wallpaper_in_file">저장했어요. 그림을 열어 배경화면으로 정할 수 있어요.</string>
+    <!-- Message when the picture of a postcard could not be made ready to send. [CHAR LIMIT=NONE] -->
+    <string name="postcard_send_failed">보낼 그림을 준비하지 못했어요. 다시 해 주세요.</string>
 
     <!-- What a screen reader says when the front of a postcard, the picture, comes up. [CHAR LIMIT=NONE] -->
     <string name="postcard_front">엽서 앞면</string>
     <!-- What a screen reader says when the back of a postcard, the letter, comes up. [CHAR LIMIT=NONE] -->
     <string name="postcard_back">엽서 뒷면</string>
-    <!-- What a screen reader says for the picture on a postcard. %1$s is the place ("snowy village"), %2$s a sentence about what the picture shows, with its full stop. [CHAR LIMIT=NONE] -->
-    <string name="postcard_picture"><xliff:g id="place" example="눈 온 산골">%1$s</xliff:g> 그림. <xliff:g id="scene" example="밤새 눈이 와서 목도리를 했어요.">%2$s</xliff:g></string>
     <!-- First line on the back of a postcard, where it was sent from. %1$s is the place ("snowy village"). The pet's name follows on its own line. [CHAR LIMIT=40] -->
     <string name="postcard_from"><xliff:g id="place" example="눈 온 산골">%1$s</xliff:g>에서</string>
     <!-- The day in the postmark, digits only. %1$d is the month, %2$d the day. [CHAR LIMIT=5] -->
@@ -85,23 +97,6 @@
     <!-- Button under postcard_empty_message and postcard_load_failed_message that closes the screen. [CHAR LIMIT=24] -->
     <string name="postcard_go_back">돌아가기</string>
 
-    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. The bamboo grove around the pet's house. [CHAR LIMIT=20] -->
-    <string name="postcard_bamboo_grove">대숲</string>
-    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. [CHAR LIMIT=20] -->
-    <string name="postcard_rice_fields">논</string>
-    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A small railway station in the country. [CHAR LIMIT=20] -->
-    <string name="postcard_country_station">시골 간이역</string>
-    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A camp on the shore of a lake. [CHAR LIMIT=20] -->
-    <string name="postcard_lakeside">호숫가</string>
-    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. Cherry trees in bloom on the banks of a river. [CHAR LIMIT=20] -->
-    <string name="postcard_cherry_river">벚꽃 강둑</string>
-    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A beach with a lighthouse in sight. [CHAR LIMIT=20] -->
-    <string name="postcard_summer_sea">여름 바다</string>
-    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. Hills in autumn colours. [CHAR LIMIT=20] -->
-    <string name="postcard_maple_mountain">단풍 든 산</string>
-    <!-- A place the pet, a panda, sends postcards from. It stands in the middle of sentences, such as postcard_from. A cabin among firs under snow. [CHAR LIMIT=20] -->
-    <string name="postcard_snowy_village">눈 온 산골</string>
-
     <!-- In a small round postmark, a very short form of postcard_bamboo_grove. [CHAR LIMIT=6] -->
     <string name="postcard_postmark_bamboo_grove">대숲</string>
     <!-- In a small round postmark, a very short form of postcard_rice_fields. [CHAR LIMIT=6] -->
@@ -119,44 +114,4 @@
     <!-- In a small round postmark, a very short form of postcard_snowy_village. [CHAR LIMIT=6] -->
     <string name="postcard_postmark_snowy_village">산골</string>
 
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: rain on a bamboo grove, with large bamboo shoots. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_bamboo_grove_spring">봄비가 오더니 죽순이 쑥 올라왔어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: fireflies over a bamboo grove at night. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_bamboo_grove_summer">밤에 나갔더니 반딧불이 가득했어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda on a wooden bench at sunset, with leaves falling. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_bamboo_grove_autumn">노을을 보는데 낙엽이 자꾸 날아왔어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a scarf on a wooden bench, in the snow. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_bamboo_grove_winter">눈이 와서 목도리를 하고 앉아 있었어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: newly planted rice fields under water, and a white heron. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_rice_fields_spring">모를 막 심은 논에서 백로를 만났어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a straw hat beside a raised hut, with watermelons. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_rice_fields_summer">원두막 옆에 커다란 수박이 있었어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: dragonflies over a scarecrow in a field of ripe rice. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_rice_fields_autumn">허수아비 위로 고추잠자리가 날아다녔어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda flying a kite over fields under snow. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_rice_fields_winter">눈 덮인 논에서 연을 날렸어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: cherry petals blowing over the platform of a small station. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_country_station_spring">승강장까지 벚꽃잎이 날아왔어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: sunflowers, taller than the panda, at a small station. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_country_station_summer">역 앞 해바라기가 저보다 훨씬 컸어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: yellow ginkgo leaves on the platform of a small station at sunset. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_country_station_autumn">은행잎이 노랗게 떨어지는 역이었어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a snowman beside the panda on the platform of a small station. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_country_station_winter">승강장에 눈사람이 먼저 와 있었어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a duck and its ducklings on a lake in the morning. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_lakeside_spring">아침에 오리 가족이 호수를 건너갔어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda by a campfire with watermelon, under the moon. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_lakeside_summer">달밤에 모닥불을 피우고 수박을 먹었어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a lake in front of a forest in autumn colours, with a red canoe. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_lakeside_autumn">알록달록한 숲 앞에 배가 떠 있었어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: a fishing rod over a hole in a frozen lake, and a fish beside the panda. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_lakeside_winter">꽁꽁 언 호수에서 물고기를 잡았어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: petals blowing from cherry trees over a river. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_cherry_river">벚꽃잎이 강물 위로 흩날렸어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a straw hat on a beach, with a lighthouse far out. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_summer_sea">밀짚모자를 쓰고 멀리 있는 등대를 봤어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: maple leaves on a path of stepping stones up to a pavilion. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_maple_mountain">단풍잎이 떨어진 돌길을 따라 걸었어요.</string>
-    <!-- Sentence in a letter from the pet, a panda, about the picture on the front of the postcard: the panda in a scarf in front of a cabin, in the snow at night. [CHAR LIMIT=NONE] -->
-    <string name="postcard_scene_snowy_village">밤새 눈이 와서 목도리를 했어요.</string>
 </resources>

@@ -20,7 +20,10 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** The postcards from Kongi that have not been read yet, one at a time, the latest week first. */
+/**
+ * Postcards from Kongi, one at a time, the latest week first: the ones that have not been read yet,
+ * or, with [firstEpochDay], every one of them, starting at the one about the week from that day on.
+ */
 @Serializable
 @SerialName("postcard")
-data object PostcardRoute : NavKey
+data class PostcardRoute(val firstEpochDay: Long? = null) : NavKey

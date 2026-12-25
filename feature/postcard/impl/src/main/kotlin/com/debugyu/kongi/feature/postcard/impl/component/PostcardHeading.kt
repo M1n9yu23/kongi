@@ -31,21 +31,30 @@ import androidx.compose.ui.text.style.TextAlign
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.feature.postcard.impl.R
 import com.debugyu.kongi.feature.postcard.impl.model.PostcardUi
+import com.debugyu.kongi.ui.postcard.nameRes
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Whose postcard it is, and the week [postcard] is about, with its year unless that is this year. */
+/**
+ * That [postcard] came from Kongi, or, when [isArrival] is false, just where it is from, and the week
+ * it is about, with its year unless that is this year.
+ */
 @Composable
 internal fun PostcardHeading(
     postcard: PostcardUi,
     kongiName: String,
     today: LocalDate,
+    isArrival: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            text = stringResource(R.string.postcard_title, kongiName),
+            text = if (isArrival) {
+                stringResource(R.string.postcard_title, kongiName)
+            } else {
+                stringResource(R.string.postcard_title_kept, stringResource(postcard.place.nameRes))
+            },
             color = AppTheme.colorScheme.onBackground,
             style = AppTheme.typography.titleLarge,
             textAlign = TextAlign.Center,

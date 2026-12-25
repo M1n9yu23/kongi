@@ -91,17 +91,17 @@ import java.time.format.DateTimeFormatter
 /**
  * The app's home screen. Shows failures in a snackbar, plays the confirm haptic each time a
  * check-in is saved, calls [onAddHabit] to open the form for a new habit, [onOpenHabitList] to
- * open the list of every habit, [onDecorate] to arrange the house, [onOpenPostcards] to read the
- * postcards that arrived, [onOpenKongiRoom] to open
- * Kongi's room and [onOpenSettings] to open the settings. Reports the activity fully drawn once
- * today's habits have loaded, so startup timing ends when the list is on screen.
+ * open the list of every habit, [onDecorate] to arrange the house, [onOpenPostcards] to look at the
+ * postcards, [onOpenKongiRoom] to open Kongi's room and [onOpenSettings] to open the settings.
+ * Reports the activity fully drawn once today's habits have loaded, so startup timing ends when the
+ * list is on screen.
  */
 @Composable
 internal fun TodayRoot(
     onAddHabit: () -> Unit,
     onOpenHabitList: () -> Unit,
     onDecorate: (HousePlace) -> Unit,
-    onOpenPostcards: () -> Unit,
+    onOpenPostcards: (hasUnread: Boolean) -> Unit,
     onOpenKongiRoom: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
@@ -142,7 +142,7 @@ internal fun TodayRoot(
                     TodayAction.OnAddHabitClick -> onAddHabit()
                     TodayAction.OnHabitListClick -> onOpenHabitList()
                     is TodayAction.OnDecorateClick -> onDecorate(action.place)
-                    TodayAction.OnPostcardsClick -> onOpenPostcards()
+                    TodayAction.OnPostcardsClick -> onOpenPostcards(state.unreadPostcards > 0)
                     TodayAction.OnKongiClick -> onOpenKongiRoom()
                     TodayAction.OnSettingsClick -> onOpenSettings()
                     else -> viewModel.onAction(action)

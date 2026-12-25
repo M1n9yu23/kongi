@@ -16,20 +16,33 @@
 
 package com.debugyu.kongi.feature.postcard.impl
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.ApplicationScope
+import com.debugyu.kongi.core.domain.DataError
+import com.debugyu.kongi.core.domain.EmptyOutcome
+import com.debugyu.kongi.core.domain.fold
 import com.debugyu.kongi.core.domain.onFailure
+import com.debugyu.kongi.core.domain.onSuccess
+import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.core.presentation.toUiText
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
 import com.debugyu.kongi.domain.postcard.model.Postcard
 import com.debugyu.kongi.domain.postcard.usecase.MarkPostcardReadUseCase
 import com.debugyu.kongi.domain.postcard.usecase.ObservePostcardsUseCase
+import com.debugyu.kongi.feature.postcard.impl.model.PostcardUi
 import com.debugyu.kongi.feature.postcard.impl.model.toUi
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -39,24 +52,36 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
-import javax.inject.Inject
 
 /**
- * The postcards that were unread when the screen opened. Which ones they are is kept in the
- * [SavedStateHandle], because showing them marks them as read: after a rotation or once the system
- * has killed the app, the same postcards are still there. One that arrives later waits outside.
+ * The postcards that were unread when the screen opened, or, with the first day of one of them in
+ * [firstEpochDay], all there were. Which ones they are is kept in the [SavedStateHandle], because
+ * showing them marks them as read: after a rotation or once the system has killed the app, the same
+ * postcards are still there. One that arrives later waits outside.
  */
-@HiltViewModel
-internal class PostcardViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = PostcardViewModel.Factory::class)
+internal class PostcardViewModel @AssistedInject constructor(
+    @Assisted private val firstEpochDay: Long?,
     private val savedStateHandle: SavedStateHandle,
     clock: AppClock,
     observePostcards: ObservePostcardsUseCase,
     observePet: ObservePetUseCase,
     private val markRead: MarkPostcardReadUseCase,
+    private val pictures: PostcardPictures,
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
+    /** Whether a wallpaper needs no file picked for it first. */
+    val canSaveToGallery: Boolean get() = pictures.canSaveToGallery
+
     private val today = clock.today()
+    private val openedAt = firstEpochDay?.let(LocalDate::ofEpochDay)
+
+    private val outgoing = MutableStateFlow<OutgoingPicture?>(null)
+    private val userMessage = MutableStateFlow<UiText?>(null)
+
+    /** A picture on its way out. Another tap waits for it instead of making a second one. */
+    private var export: Job? = null
 
     private val turnedOver: StateFlow<Long?> =
         savedStateHandle.getStateFlow(KEY_TURNED_OVER, null)
@@ -81,7 +106,9 @@ internal class PostcardViewModel @Inject constructor(
         postcards,
         kongiName,
         turnedOver,
-    ) { postcards, name, turned ->
+        outgoing,
+        userMessage,
+    ) { postcards, name, turned, outgoing, message ->
         PostcardState(
             today = today,
             content = when {
@@ -91,12 +118,15 @@ internal class PostcardViewModel @Inject constructor(
             },
             kongiName = name,
             postcards = postcards.orEmpty().map { it.toUi() },
+            openedAt = openedAt,
             turnedOver = turned?.let(LocalDate::ofEpochDay),
+            outgoing = outgoing,
+            userMessage = message,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = PostcardState(today = today),
+        initialValue = PostcardState(today = today, openedAt = openedAt),
     )
 
     fun onAction(action: PostcardAction) {
@@ -108,14 +138,54 @@ internal class PostcardViewModel @Inject constructor(
                 savedStateHandle[KEY_TURNED_OVER] = day.takeIf { it != turnedOver.value }
             }
 
+            is PostcardAction.OnWallpaperClick -> exportOf(action.firstDay) { postcard ->
+                pictures.saveWallpaper(postcard).report(R.string.postcard_wallpaper_in_gallery)
+            }
+
+            is PostcardAction.OnWallpaperFilePicked -> exportOf(action.firstDay) { postcard ->
+                pictures.writeWallpaper(postcard, action.uri)
+                    .report(R.string.postcard_wallpaper_in_file)
+            }
+
+            is PostcardAction.OnSendClick -> exportOf(action.firstDay) { postcard ->
+                pictures.prepareToSend(postcard)
+                    .onSuccess { outgoing.value = OutgoingPicture(it, postcard.place) }
+                    .onFailure { userMessage.value = it.toSendFailure() }
+            }
+
+            PostcardAction.OnSendSheetShown -> outgoing.value = null
+
+            PostcardAction.OnMessageShown -> userMessage.value = null
+
             PostcardAction.OnCloseClick -> Unit
         }
+    }
+
+    /** Goes on when the screen is closed right away, so that a wallpaper is saved all the same. */
+    private fun exportOf(firstDay: LocalDate, block: suspend (PostcardUi) -> Unit) {
+        if (export?.isActive == true) return
+        val postcard = state.value.postcards.find { it.firstDay == firstDay } ?: return
+        export = appScope.launch { block(postcard) }
+    }
+
+    private fun EmptyOutcome<DataError.Local>.report(@StringRes done: Int) {
+        userMessage.value = fold(
+            onSuccess = { UiText.StringResource(done) },
+            onFailure = { it.toUiText() },
+        )
+    }
+
+    private fun DataError.Local.toSendFailure(): UiText = when (this) {
+        DataError.Local.DISK_FULL -> toUiText()
+
+        DataError.Local.NOT_FOUND, DataError.Local.UNKNOWN ->
+            UiText.StringResource(R.string.postcard_send_failed)
     }
 
     /** Returns the first days of this visit's postcards, picked from [all] the first time. */
     private fun openedDays(all: List<Postcard>): LongArray =
         savedStateHandle.get<LongArray>(KEY_OPENED)
-            ?: all.filterNot { it.isRead }
+            ?: all.filter { openedAt != null || !it.isRead }
                 .map { it.firstDay.toEpochDay() }
                 .toLongArray()
                 .also { savedStateHandle[KEY_OPENED] = it }
@@ -127,6 +197,11 @@ internal class PostcardViewModel @Inject constructor(
                 Timber.w("엽서를 읽은 것으로 적지 못했어요 (주=%s, 오류=%s)", firstDay, error)
             }
         }
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(firstEpochDay: Long?): PostcardViewModel
     }
 
     private companion object {

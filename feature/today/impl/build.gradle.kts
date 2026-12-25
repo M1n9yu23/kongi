@@ -27,8 +27,9 @@ dependencies {
     // The button over the picture arranges the house, and tapping Kongi opens its room.
     implementation(projects.feature.decorate.api)
     implementation(projects.feature.kongiRoom.api)
-    // The other button over the picture, while there are postcards to read.
+    // The other button over the picture opens the album, with new postcards on top of it.
     implementation(projects.feature.postcard.api)
+    implementation(projects.feature.postcardAlbum.api)
     implementation(projects.feature.settings.api)
     implementation(projects.domain.habit)
     implementation(projects.domain.house)

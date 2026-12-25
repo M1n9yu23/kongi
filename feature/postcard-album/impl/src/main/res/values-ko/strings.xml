@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 MinGyu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Title of the screen with every postcard the pet has sent. [CHAR LIMIT=24] -->
+    <string name="postcard_album_title">엽서 앨범</string>
+    <!-- Screen reader label of the button that goes back to the screen before the album. [CHAR LIMIT=NONE] -->
+    <string name="postcard_album_back">뒤로</string>
+    <!-- At the end of the album's title bar: how many postcards there are. [CHAR LIMIT=12] -->
+    <plurals name="postcard_album_count">
+        <item quantity="other"><xliff:g id="count" example="8">%1$d</xliff:g>장</item>
+    </plurals>
+    <!-- Under a postcard in the album: the day its week started. The month is in the heading above. %1$s is the day alone ("14"), %2$s the day with its month ("Dec 14"); use the one that reads naturally and leave the other out. [CHAR LIMIT=14] -->
+    <string name="postcard_album_week" tools:ignore="StringFormatCount"><xliff:g id="day" example="14일">%1$s</xliff:g>부터</string>
+    <!-- Under a postcard in the album that the user has not looked at yet. [CHAR LIMIT=14] -->
+    <string name="postcard_album_new">새 엽서</string>
+    <!-- What a screen reader adds for a postcard in the album that the user has not looked at yet. [CHAR LIMIT=NONE] -->
+    <string name="postcard_album_unread">아직 안 읽었어요</string>
+    <!-- What a screen reader says a double tap on a postcard in the album does. [CHAR LIMIT=NONE] -->
+    <string name="postcard_album_open">엽서 보기</string>
+
+    <!-- Heading in the album before the first postcard has come. [CHAR LIMIT=40] -->
+    <string name="postcard_album_empty_title">아직 엽서가 없어요</string>
+    <!-- Text under postcard_album_empty_title saying when postcards come: after each week in which the user did something for a habit. [CHAR LIMIT=NONE] -->
+    <string name="postcard_album_empty_message">습관을 지킨 한 주가 끝나면 엽서가 와요.</string>
+    <!-- Heading in the album when the postcards could not be read from storage. [CHAR LIMIT=40] -->
+    <string name="postcard_album_load_failed_title">엽서를 불러오지 못했어요</string>
+    <!-- Text under postcard_album_load_failed_title saying what the user can do. [CHAR LIMIT=NONE] -->
+    <string name="postcard_album_load_failed_message">엽서는 그대로 있어요. 앱을 닫았다가 다시 열어 주세요.</string>
+</resources>

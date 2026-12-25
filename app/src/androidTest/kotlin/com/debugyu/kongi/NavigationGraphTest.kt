@@ -32,6 +32,7 @@ import com.debugyu.kongi.feature.kongiroom.api.KongiRoomRoute
 import com.debugyu.kongi.feature.licenses.api.LicensesRoute
 import com.debugyu.kongi.feature.onboarding.api.OnboardingRoute
 import com.debugyu.kongi.feature.postcard.api.PostcardRoute
+import com.debugyu.kongi.feature.postcardalbum.api.PostcardAlbumRoute
 import com.debugyu.kongi.feature.settings.api.SettingsRoute
 import com.debugyu.kongi.feature.today.api.TodayRoute
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -82,7 +83,9 @@ class NavigationGraphTest {
             TodayRoute,
             DecorateRoute(),
             DecorateRoute(startsInYard = true),
-            PostcardRoute,
+            PostcardRoute(),
+            PostcardRoute(firstEpochDay = 1),
+            PostcardAlbumRoute,
             HabitEditRoute(),
             HabitEditRoute(habitId = 1),
             HabitListRoute,

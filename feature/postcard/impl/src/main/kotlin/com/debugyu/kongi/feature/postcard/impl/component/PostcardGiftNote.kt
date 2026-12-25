@@ -33,7 +33,7 @@ import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.postcard.model.PostcardPlace
 import com.debugyu.kongi.feature.postcard.impl.R
 import com.debugyu.kongi.feature.postcard.impl.model.PostcardGiftUi
-import com.debugyu.kongi.feature.postcard.impl.model.nameRes
+import com.debugyu.kongi.ui.postcard.nameRes
 
 /** What came with the postcard from [place]: its backdrop, or the leaves already paid for it. */
 @Composable

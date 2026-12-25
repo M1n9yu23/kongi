@@ -18,6 +18,7 @@ package com.debugyu.kongi.feature.postcard.impl
 
 import java.time.LocalDate
 
+/** What the user does on the postcard screen. A postcard is named by the first day of its week. */
 internal sealed interface PostcardAction {
 
     /** The postcard about the week from [firstDay] on is in front of the user. */
@@ -25,6 +26,21 @@ internal sealed interface PostcardAction {
 
     /** Turns the postcard about the week from [firstDay] on to its other side. */
     data class OnTurnClick(val firstDay: LocalDate) : PostcardAction
+
+    /** Keeps the picture of that postcard as a wallpaper. */
+    data class OnWallpaperClick(val firstDay: LocalDate) : PostcardAction
+
+    /** The user picked the file at [uri] for that wallpaper, on a device without a shared gallery. */
+    data class OnWallpaperFilePicked(val firstDay: LocalDate, val uri: String) : PostcardAction
+
+    /** Sends the picture of that postcard to someone. */
+    data class OnSendClick(val firstDay: LocalDate) : PostcardAction
+
+    /** The sheet to send [PostcardState.outgoing] with is open. */
+    data object OnSendSheetShown : PostcardAction
+
+    /** The message was on the screen for as long as it takes to read. */
+    data object OnMessageShown : PostcardAction
 
     /** Leaves the postcards; handled by the Root as navigation. */
     data object OnCloseClick : PostcardAction

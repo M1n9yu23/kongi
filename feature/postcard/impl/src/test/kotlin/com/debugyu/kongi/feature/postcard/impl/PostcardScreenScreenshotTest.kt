@@ -119,6 +119,19 @@ class PostcardScreenScreenshotTest {
     @Config(qualifiers = "ko-w851dp-h883dp-420dpi")
     fun unfolded_front() = capture(STATE)
 
+    @Test
+    @Config(qualifiers = "+en", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun front_english_largeFont() = capture(STATE)
+
+    @Test
+    fun fromTheAlbum_saysWhereItIsFrom() = capture(
+        STATE.copy(
+            postcards = listOf(SNOWY_VILLAGE, BAMBOO_GROVE, MAPLE_MOUNTAIN),
+            openedAt = BAMBOO_GROVE.firstDay,
+        ),
+        AccessibilityScope.Illustrated,
+    )
+
     @Test fun nothingToRead() = capture(STATE.copy(content = PostcardContent.EMPTY))
 
     @Test fun loadFailed() = capture(STATE.copy(content = PostcardContent.LOAD_FAILED))

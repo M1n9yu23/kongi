@@ -129,6 +129,31 @@ internal class PostcardScreenTest {
     }
 
     @Test
+    fun wallpaperAndSend_nameThePostcardThatIsUp() {
+        show()
+        composeRule.onNodeWithContentDescription("Next postcard").performClick()
+
+        composeRule.onNodeWithTag(PostcardScreenTags.BTN_WALLPAPER).performClick()
+        composeRule.onNodeWithTag(PostcardScreenTags.BTN_SEND).performClick()
+
+        assertThat(actions.takeLast(2)).containsExactly(
+            PostcardAction.OnWallpaperClick(BAMBOO_GROVE.firstDay),
+            PostcardAction.OnSendClick(BAMBOO_GROVE.firstDay),
+        )
+    }
+
+    @Test
+    fun openedFromTheAlbum_startsAtThePickedOneAndSaysWhereItIsFrom() {
+        state = state.copy(openedAt = BAMBOO_GROVE.firstDay)
+        show()
+
+        composeRule.onNodeWithText("Postcard from the bamboo grove").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Postcard 2 of 2").assertIsDisplayed()
+        composeRule.onNodeWithText("It's in your album now").assertDoesNotExist()
+        assertThat(actions).containsExactly(PostcardAction.OnPostcardShown(BAMBOO_GROVE.firstDay))
+    }
+
+    @Test
     fun close_leaves() {
         state = state.copy(postcards = emptyList(), content = PostcardContent.EMPTY)
         show()

@@ -82,8 +82,8 @@ import com.debugyu.kongi.ui.pet.R as PetR
  * deck. The rest of the time it sits there, or on the sofa if the room has one, and at night it
  * sleeps in its bed. Tapping it calls [onKongiClick]; screen readers hear its [name] with what it
  * does or how it feels. The button in the top corner, below the status bar, calls [onDecorateClick]
- * with the place that is shown. While there are [unreadPostcards], a highlighted button with their
- * number is beside it and calls [onPostcardsClick]. [buttonTopGap] sets both off from the top of a
+ * with the place that is shown. The one beside it calls [onPostcardsClick], and is highlighted and has
+ * their number while there are [unreadPostcards]. [buttonTopGap] sets both off from the top of a
  * picture that is not under the status bar itself.
  */
 @Composable
@@ -158,23 +158,7 @@ internal fun TodayHouse(
                 .padding(top = buttonTopGap, end = AppTheme.spacing.screenMargin),
             horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.itemGap),
         ) {
-            if (unreadPostcards > 0) {
-                val description =
-                    pluralStringResource(
-                        R.plurals.today_postcards_description,
-                        unreadPostcards,
-                        unreadPostcards,
-                    )
-                PixelPictureButton(
-                    icon = AppIcons.Postcard,
-                    text = stringResource(R.string.today_postcards, unreadPostcards),
-                    onClick = onPostcardsClick,
-                    modifier = Modifier
-                        .testTag(TodayHouseTags.BTN_POSTCARDS)
-                        .semantics { contentDescription = description },
-                    highlighted = true,
-                )
-            }
+            PostcardsButton(unreadPostcards, onPostcardsClick)
             PixelPictureButton(
                 icon = AppIcons.Decorate,
                 text = stringResource(R.string.today_decorate),
@@ -197,6 +181,28 @@ internal fun TodayHouse(
                 .background(AppTheme.colorScheme.outline),
         )
     }
+}
+
+@Composable
+private fun PostcardsButton(unread: Int, onClick: () -> Unit) {
+    val description = if (unread > 0) {
+        pluralStringResource(R.plurals.today_new_postcards_description, unread, unread)
+    } else {
+        stringResource(R.string.today_postcards_description)
+    }
+    PixelPictureButton(
+        icon = AppIcons.Postcard,
+        text = if (unread > 0) {
+            stringResource(R.string.today_new_postcards, unread)
+        } else {
+            stringResource(R.string.today_postcards)
+        },
+        onClick = onClick,
+        modifier = Modifier
+            .testTag(TodayHouseTags.BTN_POSTCARDS)
+            .semantics { contentDescription = description },
+        highlighted = unread > 0,
+    )
 }
 
 /** Kongi in a scene, as one button that opens its growth. */
