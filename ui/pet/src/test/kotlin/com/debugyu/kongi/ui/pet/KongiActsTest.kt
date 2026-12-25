@@ -17,16 +17,13 @@
 package com.debugyu.kongi.ui.pet
 
 import assertk.assertThat
-import assertk.assertions.containsOnly
 import assertk.assertions.each
 import assertk.assertions.isBetween
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isIn
 import assertk.assertions.isNotEqualTo
-import assertk.assertions.isNotNull
 import assertk.assertions.isNull
-import assertk.assertions.isTrue
 import com.debugyu.kongi.core.pixelart.PixelGrid
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import org.junit.jupiter.api.Test
@@ -37,50 +34,49 @@ internal class KongiActsTest {
 
     /** Fails as well for a thing that either picture would cut at an edge. */
     @ParameterizedTest
-    @EnumSource(KongiAct::class, names = ["Sleep"], mode = EnumSource.Mode.EXCLUDE)
-    fun of_little_fitsTheCanvasInKnownColours(act: KongiAct) {
+    @EnumSource(KongiStage::class)
+    fun of_everyActAtEveryStage_fitsTheCanvasInKnownColours(stage: KongiStage) {
         val known = (KongiActArt.colors.keys + PixelGrid.TRANSPARENT).toTypedArray()
 
-        val pictures = KongiActs.of(KongiStage.Little, act)
-
-        assertThat(pictures).isNotNull()
-        pictures.orEmpty().forEach { picture ->
-            assertThat(picture.width).isEqualTo(KongiActs.CANVAS_WIDTH)
-            assertThat(picture.height).isEqualTo(KongiActs.CANVAS_HEIGHT)
-            assertThat(picture.symbols().toSet()).each { it.isIn(*known) }
+        everyAct { act ->
+            picturesOf(stage, act).forEach { picture ->
+                assertThat(picture.width, name = act.name).isEqualTo(KongiActs.CANVAS_WIDTH)
+                assertThat(picture.height, name = act.name).isEqualTo(KongiActs.CANVAS_HEIGHT)
+                assertThat(picture.symbols().toSet(), name = act.name).each { it.isIn(*known) }
+            }
         }
     }
 
-    @Test
-    fun of_actWithSomethingMoving_hasTwoDifferentPictures() {
-        val pictures = KongiAct.entries.associateWith { KongiActs.of(KongiStage.Little, it) }
-
-        val moving = pictures.filterValues { it?.size == 2 }
-        assertThat(moving.keys).containsOnly(
-            KongiAct.Exercise,
-            KongiAct.Sweep,
-            KongiAct.Listen,
-            KongiAct.BrushTeeth,
-        )
-        moving.values.filterNotNull().forEach { (first, second) ->
-            assertThat(second.symbols()).isNotEqualTo(first.symbols())
-        }
-    }
-
-    /** What a stage has no pictures of must never be asked of it, and the other way round. */
+    /** Kongi may grow in the middle of an act, which then carries on with the same frames. */
     @ParameterizedTest
     @EnumSource(KongiStage::class)
-    fun canDo_everyStage_isWhatItHasPicturesOfAndSleep(stage: KongiStage) {
-        val drawn = KongiAct.entries.filter { KongiActs.of(stage, it) != null }
+    fun of_everyStage_hasTwoPicturesOfWhatMovesAndOneOfTheRest(stage: KongiStage) {
+        val moving =
+            setOf(KongiAct.Exercise, KongiAct.Sweep, KongiAct.Listen, KongiAct.BrushTeeth)
 
-        assertThat(KongiAct.entries.filter { KongiActs.canDo(stage, it) })
-            .isEqualTo(drawn + KongiAct.Sleep)
+        everyAct { act ->
+            val pictures = picturesOf(stage, act)
+            assertThat(pictures.size, name = act.name).isEqualTo(if (act in moving) 2 else 1)
+            pictures.zipWithNext().forEach { (first, second) ->
+                assertThat(second.symbols(), name = act.name).isNotEqualTo(first.symbols())
+            }
+        }
     }
 
+    /** An act that looked the same at two stages would have been drawn for only one of them. */
     @Test
-    fun of_sleep_isLeftToTheSleepingKongi() {
-        assertThat(KongiActs.of(KongiStage.Little, KongiAct.Sleep)).isNull()
-        assertThat(KongiActs.canDo(KongiStage.Little, KongiAct.Sleep)).isTrue()
+    fun of_everyStage_hasItsOwnPictures() {
+        everyAct { act ->
+            val looks = KongiStage.entries.map { picturesOf(it, act).first().symbols() }
+
+            assertThat(looks.distinct().size, name = act.name).isEqualTo(KongiStage.entries.size)
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(KongiStage::class)
+    fun of_sleep_isLeftToTheSleepingKongi(stage: KongiStage) {
+        assertThat(KongiActs.of(stage, KongiAct.Sleep)).isNull()
     }
 
     @ParameterizedTest
@@ -94,14 +90,12 @@ internal class KongiActsTest {
 
     @Test
     fun animationOf_actWithSomethingMoving_changesThePictureEvery350Millis() {
-        val drawn = KongiAct.entries.filter { KongiActs.of(KongiStage.Little, it) != null }
-
-        drawn.forEach { act ->
+        everyAct { act ->
             val animation = KongiActs.animationOf(act)
             val framesPerPicture = animation.framesPerSecond * PICTURE_MILLIS / MILLIS_PER_SECOND
             val pictures = animation.frames.chunked(framesPerPicture)
 
-            val inTurn = List(pictures.size) { it % KongiActs.of(KongiStage.Little, act)!!.size }
+            val inTurn = List(pictures.size) { it % picturesOf(KongiStage.Little, act).size }
             assertThat(pictures.map { it.distinct() }, name = act.name)
                 .isEqualTo(inTurn.map { listOf(it) })
         }
@@ -114,6 +108,12 @@ internal class KongiActsTest {
 
         assertThat(KongiActs.animationOf(KongiAct.Sleep).frames.takeLast(loop.size)).isEqualTo(loop)
     }
+
+    private fun everyAct(check: (KongiAct) -> Unit) =
+        (KongiAct.entries - KongiAct.Sleep).forEach(check)
+
+    private fun picturesOf(stage: KongiStage, act: KongiAct): List<PixelGrid> =
+        checkNotNull(KongiActs.of(stage, act)) { "$stage has no pictures of $act" }
 
     private fun PixelGrid.symbols(): List<Char> =
         (0 until height).flatMap { y -> (0 until width).map { x -> this[x, y] } }

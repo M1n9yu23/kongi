@@ -50,12 +50,8 @@ class KongiAtHomeState internal constructor(
     internal val mood: KongiMood,
     private val pose: State<KongiPose>,
 ) {
-    /** What Kongi does, unless it has just outgrown it. */
-    internal val doing: KongiDoing by derivedStateOf {
-        val doing = pose.value.doing
-        val canDo = doing !is KongiDoing.Following || KongiActs.canDo(stage, doing.act)
-        if (canDo) doing else KongiDoing.Resting
-    }
+    /** Changes with what Kongi does, not with every frame of it. */
+    internal val doing: KongiDoing by derivedStateOf { pose.value.doing }
 
     /** Whether Kongi is asleep, for the night or because the user went to bed: in its bed, if any. */
     val isAsleep: Boolean
@@ -82,9 +78,9 @@ class KongiAtHomeState internal constructor(
  *
  * Each time [feedings] goes up while Kongi is shown, it catches a bamboo leaf as [Kongi] does, and
  * then does [act] for about four seconds; pass the act and the new mood in the same update as the new
- * count. Kongi only follows what it can do at [stage], which may still change while it eats, and
- * with no act it goes back to rest. Being fed again on the way starts over with the new act;
- * counting down (an undone check), rotating the screen and coming into view play nothing.
+ * count. With no act it goes back to rest. Being fed again on the way starts over with the new act;
+ * counting down (an undone check), rotating the screen and coming into view play nothing, and a new
+ * [stage] or [mood] changes how Kongi looks without cutting anything short.
  *
  * While [isStill], and with animations turned off in the system settings, nothing moves: Kongi rests
  * on the first frame of its loop and, for as long as the act takes, shows the first picture of it.
@@ -99,7 +95,6 @@ fun rememberKongiAtHomeState(
     isStill: Boolean,
 ): KongiAtHomeState {
     val reactedTo = remember { mutableIntStateOf(feedings) }
-    val currentStage by rememberUpdatedState(stage)
     val currentMood by rememberUpdatedState(mood)
     val currentIsStill by rememberUpdatedState(isStill)
     val pose = produceState(
@@ -113,7 +108,7 @@ fun rememberKongiAtHomeState(
                 // The leaf is only there to see while it moves.
                 value = if (isHeld) restingIn(currentMood) else KongiPose(KongiDoing.Eating, frame)
             }
-            if (act != null && KongiActs.canDo(currentStage, act)) {
+            if (act != null) {
                 KongiActs.animationOf(act).playOrHold({ currentIsStill }) { frame, _ ->
                     value = KongiPose(KongiDoing.Following(act), frame)
                 }

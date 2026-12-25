@@ -72,9 +72,7 @@ class KongiScreenshotTest {
         }
     }
 
-    /** One column for each stage that has pictures of what it does. */
-    @Test fun acts_everyStageThatCan_staysReadable() =
-        acts(KongiAct.entries - KongiAct.Sleep, picture = 0)
+    @Test fun acts_everyStage_staysReadable() = acts(KongiAct.entries - KongiAct.Sleep, picture = 0)
 
     @Test fun acts_moving_haveASecondPicture() = acts(
         KongiAct.entries.filter { KongiActs.of(KongiStage.Little, it)?.size == 2 },
@@ -82,8 +80,7 @@ class KongiScreenshotTest {
     )
 
     private fun acts(acts: List<KongiAct>, picture: Int) = composeRule.captureThemed {
-        val stages = KongiStage.entries.filter { KongiActs.canDo(it, acts.first()) }
-        Grid(rows = acts, columns = stages) { act, stage -> Act(stage, act, picture) }
+        Grid(rows = acts, columns = KongiStage.entries) { act, stage -> Act(stage, act, picture) }
     }
 
     @Test

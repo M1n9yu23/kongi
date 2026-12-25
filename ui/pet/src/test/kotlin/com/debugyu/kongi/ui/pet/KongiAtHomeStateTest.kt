@@ -146,53 +146,25 @@ class KongiAtHomeStateTest {
         assertThat(kongi.doing).isEqualTo(Resting)
     }
 
-    @Test
-    fun fed_atAStageWithoutActs_onlyEats() {
-        KongiStage.entries.filterNot { KongiActs.canDo(it, KongiAct.Read) }.let { stages ->
-            show(Asked(stage = stages.first()))
-            stages.forEach { stage ->
-                asked = asked.copy(stage = stage)
-
-                feed(KongiAct.Read)
-                after(MOMENT)
-                assertThat(kongi.doing, name = stage.name).isEqualTo(Eating)
-                after(FEEDING)
-
-                assertThat(kongi.doing, name = stage.name).isEqualTo(Resting)
-            }
-        }
-    }
-
     /** The new stage is read from storage, a moment after the check that reached it. */
     @Test
-    fun fed_grownIntoAnActAMomentLater_followsIt() {
-        show()
-        listOf(false, true).forEach { isStill ->
-            asked = Asked(stage = KongiStage.Baby, isStill = isStill)
-            after(ACT)
-
-            feed(KongiAct.Read)
-            after(MOMENT)
-            asked = asked.copy(stage = KongiStage.Little)
-            after(FEEDING)
-
-            assertThat(kongi.doing, name = "still $isStill").isEqualTo(Following(KongiAct.Read))
-        }
-    }
-
-    /** As when a check on the watch lets Kongi grow in the middle of it. */
-    @Test
-    fun grown_outOfTheActOnTheWay_rests() {
-        show()
+    fun grown_whileEatingOrFollowing_carriesOn() {
+        show(Asked(stage = KongiStage.Newborn))
         feed(KongiAct.Read)
-        after(FEEDING + MOMENT)
-
-        asked = asked.copy(stage = KongiStage.Young)
         after(MOMENT)
 
-        assertThat(KongiActs.canDo(KongiStage.Young, KongiAct.Read)).isFalse()
+        asked = asked.copy(stage = KongiStage.Baby)
+        after(FEEDING)
+        assertThat(kongi.doing).isEqualTo(Following(KongiAct.Read))
+        assertThat(kongi.stage).isEqualTo(KongiStage.Baby)
+
+        // As when a check on the watch lets Kongi grow in the middle of it.
+        asked = asked.copy(stage = KongiStage.Little)
+        after(ACT / 2)
+        assertThat(kongi.doing).isEqualTo(Following(KongiAct.Read))
+
+        after(ACT / 2)
         assertThat(kongi.doing).isEqualTo(Resting)
-        assertThat(kongi.needsFloor).isFalse()
     }
 
     @Test
