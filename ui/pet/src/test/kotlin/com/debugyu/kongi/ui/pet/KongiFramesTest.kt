@@ -143,6 +143,22 @@ internal class KongiFramesTest {
         )
     }
 
+    /** A light that leaves a gap in the patch looks like an open eye with a glint. */
+    @ParameterizedTest
+    @EnumSource(KongiStage::class)
+    fun art_closedEyes_areOneLineAcrossTheWholePatch(stage: KongiStage) {
+        val closed = KongiFrames.artOf(stage).eyes[EyeShape.Closed].rows()
+        val patch = (0 until KongiArt.CANVAS_WIDTH).filter { column ->
+            closed.any { it[column] != PixelGrid.TRANSPARENT }
+        }
+
+        assertThat(
+            patch.map { column ->
+                closed.count { it[column] == 'n' }
+            },
+        ).each { it.isEqualTo(1) }
+    }
+
     @ParameterizedTest
     @EnumSource(KongiStage::class)
     fun inBed_everyStage_hasItsNoseOnTheSameRow(stage: KongiStage) {
