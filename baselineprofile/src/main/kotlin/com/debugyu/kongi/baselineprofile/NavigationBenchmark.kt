@@ -24,6 +24,7 @@ import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +50,20 @@ internal class NavigationBenchmark {
     @Test
     fun scrollToday() = measureFrames { browseToday() }
 
+    /** The screen that arranges the house, there and back. */
+    @Test
+    fun openDecorate() = measureFrames { visitDecorate() }
+
+    /**
+     * Drags a piece of furniture around the room. Which one is the instrumentation argument
+     * `piece`, a name such as `Desk`: one that gives light changes the whole room at night.
+     */
+    @Test
+    fun dragFurniture() {
+        val piece = InstrumentationRegistry.getArguments().getString("piece", "PottedBamboo")
+        measureFrames(prepare = { enterDecorate() }) { dragAround(piece) }
+    }
+
     /** Kongi's room, there and back. */
     @Test
     fun openKongiRoom() = measureFrames { visitKongiRoom() }
@@ -61,7 +76,10 @@ internal class NavigationBenchmark {
     @Test
     fun openSettings() = measureFrames { visitSettings() }
 
-    private fun measureFrames(journey: MacrobenchmarkScope.() -> Unit) = rule.measureRepeated(
+    private fun measureFrames(
+        prepare: MacrobenchmarkScope.() -> Unit = {},
+        journey: MacrobenchmarkScope.() -> Unit,
+    ) = rule.measureRepeated(
         packageName = PACKAGE_NAME,
         metrics = listOf(
             FrameTimingMetric(),
@@ -75,6 +93,7 @@ internal class NavigationBenchmark {
             pressHome()
             startActivityAndWait()
             reachToday()
+            prepare()
             // Startup work that goes on after the first screen would count against the journey.
             Thread.sleep(SETTLE_MILLIS)
         },

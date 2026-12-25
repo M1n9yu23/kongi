@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.baselineprofile
 
+import android.graphics.Point
 import android.widget.EditText
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.uiautomator.By
@@ -62,6 +63,43 @@ internal fun MacrobenchmarkScope.visitKongiRoom() {
     backToToday()
 }
 
+/**
+ * Opens the screen that arranges the house, scrolls its list and comes back. Changes nothing in the
+ * room.
+ */
+internal fun MacrobenchmarkScope.visitDecorate() {
+    enterDecorate()
+    scrollScreen(DECORATE_SETTLE_MILLIS)
+    backToToday()
+}
+
+/** Opens the screen that arranges the house and stays there. */
+internal fun MacrobenchmarkScope.enterDecorate() {
+    waitFor(By.res(Tags.BTN_DECORATE)).click()
+    waitFor(By.res(Tags.LIST_FURNITURE))
+    // The room never stands still, so the screen is never idle.
+    device.waitForIdle(DECORATE_SETTLE_MILLIS)
+}
+
+/**
+ * Drags [piece] of the room, named as in the domain, all over the part it can go to and lets go of
+ * it where it was, so that nothing is saved.
+ */
+internal fun MacrobenchmarkScope.dragAround(piece: String) {
+    val from = waitFor(By.res(Tags.ITEM_PIECE_PREFIX + piece)).visibleCenter
+    val room = device.displayWidth
+    // Down to the front or up the wall, whichever leaves the finger inside the room.
+    val far = if (from.y < room / 2) from.y + room / DRAG_DIVISOR else from.y - room / DRAG_DIVISOR
+    val around = listOf(
+        Point(room / DRAG_DIVISOR, from.y),
+        Point(room / DRAG_DIVISOR, far),
+        Point(room - room / DRAG_DIVISOR, far),
+        Point(room - room / DRAG_DIVISOR, from.y),
+    )
+    val path = listOf(from) + around + around + from
+    device.swipe(path.toTypedArray(), DRAG_STEPS)
+}
+
 /** Opens the list of every habit, then the first habit's details and calendar, and comes back. */
 internal fun MacrobenchmarkScope.visitHabits() {
     waitFor(By.res(Tags.BTN_HABIT_LIST)).click()
@@ -99,12 +137,15 @@ private fun MacrobenchmarkScope.backToToday() {
     waitFor(By.res(Tags.BTN_HABIT_LIST))
 }
 
-/** Swipes a screen that has no list tag from near its bottom to near its top. */
-private fun MacrobenchmarkScope.scrollScreen() {
+/**
+ * Swipes a screen that has no list tag from near its bottom to near its top, and waits until it is
+ * idle, but no longer than [settleMillis].
+ */
+private fun MacrobenchmarkScope.scrollScreen(settleMillis: Long = TIMEOUT_MILLIS) {
     val x = device.displayWidth / 2
     val height = device.displayHeight
     device.swipe(x, height * 3 / 4, x, height / 4, SWIPE_STEPS)
-    device.waitForIdle()
+    device.waitForIdle(settleMillis)
 }
 
 private fun MacrobenchmarkScope.waitFor(selector: BySelector): UiObject2 =
@@ -123,6 +164,9 @@ private object Tags {
     const val BTN_HABIT_LIST = "btn_today_habit_list"
     const val BTN_SETTINGS = "btn_today_settings"
     const val BTN_KONGI = "btn_today_kongi"
+    const val BTN_DECORATE = "btn_today_decorate"
+    const val LIST_FURNITURE = "list_decorate_furniture"
+    const val ITEM_PIECE_PREFIX = "item_decorate_piece_"
     const val LIST_TODAY = "list_today"
     const val ITEM_TODAY_HABIT = "item_today_habit"
     const val ITEM_HABIT_LIST_HABIT = "item_habit_list_habit"
@@ -130,6 +174,13 @@ private object Tags {
 
 /** Long enough for a cold start on a busy emulator. */
 private const val TIMEOUT_MILLIS = 15_000L
+private const val DECORATE_SETTLE_MILLIS = 1_000L
 private const val GESTURE_MARGIN_DIVISOR = 5
 private const val SWIPE_STEPS = 20
+
+/** How far from the edges a drag turns, as a part of the room's width. */
+private const val DRAG_DIVISOR = 6
+
+/** Of 5 ms, from one turn of a drag to the next: across the room in under half a second. */
+private const val DRAG_STEPS = 80
 private const val HABIT_NAME = "Water"

@@ -54,6 +54,7 @@ internal class BaselineProfileGenerator {
         startActivityAndWait()
         reachToday()
         browseToday()
+        visitDecorate()
         visitKongiRoom()
         visitHabits()
         visitSettings()
