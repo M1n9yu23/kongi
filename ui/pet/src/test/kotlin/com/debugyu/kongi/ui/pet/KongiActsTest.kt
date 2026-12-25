@@ -51,12 +51,11 @@ internal class KongiActsTest {
     @ParameterizedTest
     @EnumSource(KongiStage::class)
     fun of_everyStage_hasTwoPicturesOfWhatMovesAndOneOfTheRest(stage: KongiStage) {
-        val moving =
-            setOf(KongiAct.Exercise, KongiAct.Sweep, KongiAct.Listen, KongiAct.BrushTeeth)
+        val still = setOf(KongiAct.Read, KongiAct.Drink, KongiAct.Write)
 
         everyAct { act ->
             val pictures = picturesOf(stage, act)
-            assertThat(pictures.size, name = act.name).isEqualTo(if (act in moving) 2 else 1)
+            assertThat(pictures.size, name = act.name).isEqualTo(if (act in still) 1 else 2)
             pictures.zipWithNext().forEach { (first, second) ->
                 assertThat(second.symbols(), name = act.name).isNotEqualTo(first.symbols())
             }

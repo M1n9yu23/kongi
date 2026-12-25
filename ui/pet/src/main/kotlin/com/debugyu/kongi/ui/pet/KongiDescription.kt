@@ -49,11 +49,11 @@ fun kongiDescription(resources: Resources, stage: KongiStage, mood: KongiMood): 
 
 /**
  * Returns what a screen reader says for Kongi at home: as for its mood, but with what it does while
- * it follows a habit, such as "Little Kongi, reading a book".
+ * it follows a habit or eats a snack, such as "Little Kongi, reading a book".
  */
 @Composable
 @ReadOnlyComposable
-internal fun kongiDescription(state: KongiAtHomeState): String {
+fun kongiDescription(state: KongiAtHomeState): String {
     val act = (state.doing as? KongiDoing.Following)?.act
         ?: return kongiDescription(state.stage, state.mood)
     return stringResource(
@@ -106,6 +106,11 @@ private val KongiAct.descriptionRes: Int
         KongiAct.Listen -> R.string.pet_act_listen
         KongiAct.BrushTeeth -> R.string.pet_act_brush_teeth
         KongiAct.Sleep -> R.string.pet_mood_asleep
+        KongiAct.EatBambooShoot -> R.string.pet_act_eat_bamboo_shoot
+        KongiAct.EatWatermelon -> R.string.pet_act_eat_watermelon
+        KongiAct.EatSweetPotato -> R.string.pet_act_eat_sweet_potato
+        KongiAct.EatIcePop -> R.string.pet_act_eat_ice_pop
+        KongiAct.EatStrawberryCake -> R.string.pet_act_eat_strawberry_cake
     }
 
 private const val NO_BREAK_SPACE = '\u00A0'

@@ -241,6 +241,90 @@ internal object NewbornActs : StageActs {
 
     private val SinkingBubble = Prop(left = 6, top = 17, art = SharedProps.SINKING_BUBBLE)
 
+    /** A bamboo shoot in both paws. */
+    private val BambooShoot = Prop(
+        left = 12,
+        top = 32,
+        art = """
+            ........o........
+            .......ogo.......
+            ......ogglo......
+            ......osbgo......
+            .ooo.ossbbdo.ooo.
+            okkkoobbsddookkko
+            okkkosssbbddokkko
+            .oooobbbsdddoooo.
+            .....ooooooo.....
+        """,
+    )
+
+    private val ShootCrumbs = Prop(left = 5, top = 31, art = SharedProps.SHOOT_CRUMBS)
+
+    /** A slice of watermelon in both paws. */
+    private val Watermelon = Prop(
+        left = 9,
+        top = 32,
+        art = """
+            ...ooooo.......ooooo...
+            ...olhffo.....offhlo...
+            ...olhfffooooofffhlo...
+            ....olhffofffoffhlo....
+            .ooo.olhhfffffhhlo.ooo.
+            okkko.oglhhhhhlgo.okkko
+            okkko..ooooooooo..okkko
+            .ooo...............ooo.
+        """,
+    )
+
+    private val SeedsRight = Prop(left = 32, top = 25, art = SharedProps.SEEDS_RIGHT)
+
+    private val SeedLeft = Prop(left = 4, top = 27, art = SharedProps.SEED_LEFT)
+
+    /** A roasted sweet potato in both paws, half peeled. */
+    private val SweetPotato = Prop(
+        left = 13,
+        top = 32,
+        art = """
+            ......ooo......
+            .....oyyyo.....
+            ....oyyhyyo....
+            ...oryyryyro...
+            .ooorryrryrooo.
+            okkkorfrrrokkko
+            okkkoorrrookkko
+            .ooo..ooo..ooo.
+        """,
+    )
+
+    private val PotatoSteam = Prop(left = 4, top = 23, art = SharedProps.POTATO_STEAM)
+
+    /** An ice pop in both paws. */
+    private val IcePop = Prop(
+        left = 13,
+        top = 32,
+        art = """
+            ....ooooo......
+            ....oncccoo....
+            ....oncccco....
+            ....onccwwo....
+            .oooonccwwoooo.
+            okkkoccwwwokkko
+            okkkoooooookkko
+            .ooo..obo..ooo.
+            ......ooo......
+        """,
+    )
+
+    private val Frost = Prop(left = 0, top = 22, art = SharedProps.FROST)
+
+    private val Shivers = Prop(left = 6, top = 28, art = SharedProps.SHIVERS)
+
+    private val StrawberryCake = Prop(left = 12, top = 34, art = SharedProps.SMALL_STRAWBERRY_CAKE)
+
+    private val BigHeart = Prop(left = -3, top = 23, art = SharedProps.BIG_HEART)
+
+    private val SmallHeart = Prop(left = 35, top = 24, art = SharedProps.SMALL_HEART)
+
     override val scenes = mapOf(
         KongiAct.Read to ActScene(
             lift = 3,
@@ -281,6 +365,44 @@ internal object NewbornActs : StageActs {
                 Thing(Toothbrush),
                 Thing(RisingBubbles, stepY = -1),
                 Thing(SinkingBubble, stepY = 1),
+            ),
+        ),
+        KongiAct.EatBambooShoot to ActScene(
+            lift = 3,
+            things = listOf(
+                Thing(BambooShoot),
+                Thing(ShootCrumbs, stepY = 1),
+            ),
+        ),
+        KongiAct.EatWatermelon to ActScene(
+            lift = 3,
+            things = listOf(
+                Thing(Watermelon),
+                Thing(SeedsRight, stepX = 1, stepY = -1),
+                Thing(SeedLeft, stepX = -1, stepY = -1),
+            ),
+        ),
+        KongiAct.EatSweetPotato to ActScene(
+            lift = 3,
+            things = listOf(
+                Thing(SweetPotato),
+                Thing(PotatoSteam, stepY = -1),
+            ),
+        ),
+        KongiAct.EatIcePop to ActScene(
+            lift = 3,
+            things = listOf(
+                Thing(IcePop),
+                Thing(Frost, stepY = 1),
+                Thing(Shivers, stepY = -1),
+            ),
+        ),
+        KongiAct.EatStrawberryCake to ActScene(
+            lift = 3,
+            things = listOf(
+                Thing(StrawberryCake),
+                Thing(BigHeart, stepY = -1),
+                Thing(SmallHeart, stepY = 1),
             ),
         ),
     )

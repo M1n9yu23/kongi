@@ -59,6 +59,98 @@ internal object SharedProps {
             .cc.
         """
 
+    /** Crumbs of the bamboo shoot, flying off. */
+    const val SHOOT_CRUMBS = """
+            ............................oo....
+            ...........................olo....
+            .oo........................oo.....
+            olo...............................
+            oo................................
+            ................................oo
+            ...............................olo
+            ...............................oo.
+        """
+
+    /** Two seeds, spat out to the right. */
+    const val SEEDS_RIGHT = """
+            ......oo.
+            ......ono
+            .......oo
+            oo.......
+            ono......
+            .oo......
+        """
+
+    /** A seed, spat out to the left. */
+    const val SEED_LEFT = """
+            oo.
+            ono
+            .oo
+        """
+
+    /** Steam on either side of the head. */
+    const val POTATO_STEAM = """
+            .an..........................an.
+            an..........................an..
+            an..........................an..
+            .an..........................an.
+            ..an..........................an
+            ..an..........................an
+            .an..........................an.
+        """
+
+    /** A snowflake and a glint on either side of the head. */
+    const val FROST = """
+            .....................................w.
+            ..w.................................wcw
+            w.w.w................................w.
+            .wcw...................................
+            w.w.w..................................
+            ..w....................................
+        """
+
+    /** Wavy lines on either side of a shivering head. */
+    const val SHIVERS = """
+            w...........................w
+            .w.........................w.
+            w...........................w
+            .w.........................w.
+            w...........................w
+        """
+
+    /** A piece of cake with a strawberry on top, in both paws. */
+    const val SMALL_STRAWBERRY_CAKE = """
+            .......gGg.......
+            ......offfo......
+            .ooo..ofpfo..ooo.
+            okkkooofffoookkko
+            okkkobbbbbbbokkko
+            .ooofnnffnnffooo.
+            .ooooooooooooooo.
+        """
+
+    /** A heart, to the left of the head. */
+    const val BIG_HEART = """
+            .oo...oo.
+            offo.offo
+            ofpfofffo
+            offfffffo
+            .offfffo.
+            ..offfo..
+            ...ofo...
+            ....o....
+        """
+
+    /** A smaller heart, to the right of the head. */
+    const val SMALL_HEART = """
+            .oo.oo.
+            offoffo
+            ofpfffo
+            .offfo.
+            ..ofo..
+            ...o...
+        """
+
     /** An open book with lines of writing, and a paw on each side of it. */
     const val BOOK = """
             ...ooooooooo.ooooooooo...
@@ -131,6 +223,59 @@ internal object SharedProps {
             ..ccc..................................
         """
 
+    /** A bamboo shoot in both paws. */
+    const val BAMBOO_SHOOT = """
+            ...........o..........
+            ..........ogo.........
+            ...oooo..ogglo.oooo...
+            .ookkko..osbgo.okkkoo.
+            okkkkko.ossbbdookkkkko
+            okkkkko.obbsddookkkkko
+            okkkoo.osssbbddoookkko
+            oooo...obbbsdddo..oooo
+            ........ooooooo.......
+        """
+
+    /** A slice of watermelon in both paws. */
+    const val WATERMELON = """
+            ...ooooo.......ooooo..
+            ...olhffo.....offhlo..
+            oooolhfffooooofffhoooo
+            okkoolhffofffoffhlokko
+            okko.olhhfffffhhlookko
+            okko..oglhhhhhlgo.okko
+            okko...ooooooooo..okko
+            oooo..............oooo
+        """
+
+    /** A roasted sweet potato in both paws, half peeled. */
+    const val SWEET_POTATO = """
+            ..........ooo.........
+            .........oyyyo........
+            ....oooooyhyyyoooo....
+            ..ookkkooyyhyyokkkoo..
+            ookkkkkoyyyyyyokkkkkoo
+            okkkkkooryyryyookkkkko
+            okkkoo.orryrryroookkko
+            oooo...orfrrrrro..oooo
+            ........orfrrro.......
+            .........orrro........
+            ..........ooo.........
+        """
+
+    /** An ice pop in both paws. */
+    const val ICE_POP = """
+            ........ooooo.........
+            ........oncccoo.......
+            ....ooooonccccoooo....
+            ..ookkkoonccwwokkkoo..
+            ookkkkkoonccwwokkkkkoo
+            okkkkkoooccwwwookkkkko
+            okkkoo..ooooooo.ookkko
+            oooo......obo.....oooo
+            ..........ooo.........
+        """
+
     /** Foam around the mouth, and a toothbrush in the right paw. */
     const val TOOTHBRUSH = """
             .........ocnco.....ooo.....
@@ -142,5 +287,19 @@ internal object SharedProps {
             ..............okkkko.......
             ..............okkko........
             ..............oooo.........
+        """
+
+    /** A piece of cake with a strawberry on top, in both paws. */
+    const val STRAWBERRY_CAKE = """
+            ...oooo........oooo...
+            .ookkko...gGg..okkkoo.
+            okkkkko..offfo.okkkkko
+            okkkkko..ofpfo.okkkkko
+            okkkoooooofffoooookkko
+            oooo.onnnnnnnnnnnooooo
+            .....obbbbbbbbbbbo....
+            .....offnnffnnffno....
+            .....obbbbbbbbbbbo....
+            ....ooooooooooooooo...
         """
 }

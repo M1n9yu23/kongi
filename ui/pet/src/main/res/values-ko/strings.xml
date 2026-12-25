@@ -57,6 +57,16 @@
     <string name="pet_act_listen">음악을 듣고 있어요</string>
     <!-- What the pet is doing after the user checked off a habit of brushing their teeth: it brushes its own. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
     <string name="pet_act_brush_teeth">이를 닦고 있어요</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats a bamboo shoot. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_bamboo_shoot">죽순을 먹고 있어요</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats a slice of watermelon. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_watermelon">수박을 먹고 있어요</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats a hot roasted sweet potato. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_sweet_potato">뜨거운 군고구마를 먹고 있어요</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats an ice pop. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_ice_pop">아이스바를 먹고 있어요</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats a piece of strawberry cake. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_strawberry_cake">딸기 케이크를 먹고 있어요</string>
 
     <!-- Beside a picture of a bamboo leaf: how many leaves the user has earned and not spent yet. [CHAR LIMIT=6] -->
     <string name="pet_leaves"><xliff:g id="count" example="128">%1$d</xliff:g></string>

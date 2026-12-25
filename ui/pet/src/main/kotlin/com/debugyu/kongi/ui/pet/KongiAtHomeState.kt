@@ -78,9 +78,10 @@ class KongiAtHomeState internal constructor(
  *
  * Each time [feedings] goes up while Kongi is shown, it catches a bamboo leaf as [Kongi] does, and
  * then does [act] for about four seconds; pass the act and the new mood in the same update as the new
- * count. With no act it goes back to rest. Being fed again on the way starts over with the new act;
- * counting down (an undone check), rotating the screen and coming into view play nothing, and a new
- * [stage] or [mood] changes how Kongi looks without cutting anything short.
+ * count. An act that is eating a snack starts at once, without the leaf. With no act Kongi goes
+ * back to rest. Being fed again on the way starts over with the new act; counting down (an undone
+ * check), rotating the screen and coming into view play nothing, and a new [stage] or [mood]
+ * changes how Kongi looks without cutting anything short.
  *
  * While [isStill], and with animations turned off in the system settings, nothing moves: Kongi rests
  * on the first frame of its loop and, for as long as the act takes, shows the first picture of it.
@@ -104,9 +105,12 @@ fun rememberKongiAtHomeState(
         val fed = feedings > reactedTo.intValue
         reactedTo.intValue = feedings
         if (fed) {
-            KongiFrames.Feeding.playOrHold({ currentIsStill }) { frame, isHeld ->
-                // The leaf is only there to see while it moves.
-                value = if (isHeld) restingIn(currentMood) else KongiPose(KongiDoing.Eating, frame)
+            if (act?.isEating != true) {
+                KongiFrames.Feeding.playOrHold({ currentIsStill }) { frame, isHeld ->
+                    // The leaf is only there to see while it moves.
+                    value =
+                        if (isHeld) restingIn(currentMood) else KongiPose(KongiDoing.Eating, frame)
+                }
             }
             if (act != null) {
                 KongiActs.animationOf(act).playOrHold({ currentIsStill }) { frame, _ ->

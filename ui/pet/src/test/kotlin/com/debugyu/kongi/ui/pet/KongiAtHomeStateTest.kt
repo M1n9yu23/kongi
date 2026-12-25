@@ -136,6 +136,22 @@ class KongiAtHomeStateTest {
         assertThat(kongi.doing).isEqualTo(Resting)
     }
 
+    /** The snack is what it eats, so no leaf comes before it, and at night it gets up for it. */
+    @Test
+    fun fed_withASnackWhileAsleep_eatsItAtOnceAndSleepsOn() {
+        show(Asked(mood = KongiMood.Asleep))
+        assertThat(kongi.isAsleep).isTrue()
+
+        feed(KongiAct.EatIcePop)
+        after(MOMENT)
+        assertThat(kongi.doing).isEqualTo(Following(KongiAct.EatIcePop))
+        assertThat(kongi.needsFloor).isTrue()
+        assertThat(kongi.isAsleep).isFalse()
+
+        after(ACT)
+        assertThat(kongi.isAsleep).isTrue()
+    }
+
     @Test
     fun fed_withoutAnAct_goesBackToRest() {
         show()

@@ -40,14 +40,15 @@ internal object KongiActs {
 
     /** The acts in which something moves. */
     private val moving =
-        setOf(KongiAct.Exercise, KongiAct.Sweep, KongiAct.Listen, KongiAct.BrushTeeth)
+        setOf(KongiAct.Exercise, KongiAct.Sweep, KongiAct.Listen, KongiAct.BrushTeeth) +
+            KongiAct.entries.filter { it.isEating }
 
     /** Returns the pictures of [act] at [stage], or null for [KongiAct.Sleep]: Kongi asleep. */
     fun of(stage: KongiStage, act: KongiAct): List<PixelGrid>? {
         val acts = actsOf(stage)
         val scene = acts.scenes[act] ?: return null
         val art = KongiFrames.artOf(stage)
-        val kongi = scene.arms.drawOn(art, acts.bodyWithoutArms).withFace(art, faceOf(act))
+        val kongi = scene.arms.drawOn(art, acts.bodyWithoutArms).withFace(art, faceOf(act, stage))
         return List(pictureCountOf(act)) { index -> scene.draw(kongi, index) }
     }
 
@@ -72,15 +73,30 @@ internal object KongiActs {
     private fun pictureCountOf(act: KongiAct): Int =
         if (act in moving) ActTokens.MOVING_PICTURES else 1
 
-    private fun faceOf(act: KongiAct): Face = when (act) {
+    private fun faceOf(act: KongiAct, stage: KongiStage): Face = when (act) {
         KongiAct.Read, KongiAct.Write -> KongiFrames.faceOf(KongiMood.Calm)
 
-        KongiAct.Drink, KongiAct.Sweep, KongiAct.Listen, KongiAct.BrushTeeth ->
-            KongiFrames.faceOf(KongiMood.Cheerful)
+        KongiAct.Drink,
+        KongiAct.Sweep,
+        KongiAct.Listen,
+        KongiAct.BrushTeeth,
+        KongiAct.EatBambooShoot,
+        KongiAct.EatWatermelon,
+        -> KongiFrames.faceOf(KongiMood.Cheerful)
 
-        KongiAct.Exercise -> Face(EyeShape.Squint, KongiActArt.Nose, cheeks = true)
+        // The ice pop is in its mouth.
+        KongiAct.Exercise, KongiAct.EatIcePop ->
+            Face(EyeShape.Squint, KongiActArt.Nose, cheeks = true)
 
-        KongiAct.Sleep -> KongiFrames.faceOf(KongiMood.Asleep)
+        // The eyes closed with pleasure, without the letters of sleep.
+        KongiAct.Sleep, KongiAct.EatSweetPotato -> KongiFrames.faceOf(KongiMood.Asleep)
+
+        // The strawberry would reach the smile of a small Kongi and look like its tongue.
+        KongiAct.EatStrawberryCake -> Face(
+            eyes = EyeShape.Squint,
+            mouth = if (stage < KongiStage.Little) KongiArt.MouthFlat else KongiArt.MouthSmile,
+            cheeks = true,
+        )
     }
 
     private fun actsOf(stage: KongiStage): StageActs = when (stage) {

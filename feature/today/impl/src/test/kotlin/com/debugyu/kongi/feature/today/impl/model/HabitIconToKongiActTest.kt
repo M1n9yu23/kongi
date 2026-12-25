@@ -51,9 +51,9 @@ internal class HabitIconToKongiActTest {
     }
 
     @Test
-    fun toKongiAct_everyAct_isWhatKongiDoesForSomeIcon() {
+    fun toKongiAct_everyActButEatingSnacks_isWhatKongiDoesForSomeIcon() {
         val followed = HabitIcon.entries.mapNotNull { it.toKongiAct() }.toSet()
 
-        assertThat(KongiAct.entries - followed).isEmpty()
+        assertThat(KongiAct.entries.filterNot { it.isEating } - followed).isEmpty()
     }
 }

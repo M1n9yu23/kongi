@@ -16,8 +16,13 @@
 
 package com.debugyu.kongi.ui.pet
 
-/** What Kongi does along with the user after a habit is checked off. */
-enum class KongiAct {
+/**
+ * What Kongi does along with the user after a habit is checked off, or with a snack.
+ *
+ * @property isEating whether it eats a snack, which takes the place of the bamboo leaf it otherwise
+ *   catches first.
+ */
+enum class KongiAct(val isEating: Boolean = false) {
     /** Reads a book. */
     Read,
 
@@ -40,4 +45,19 @@ enum class KongiAct {
 
     /** Goes to sleep, in its bed if there is one. */
     Sleep,
+
+    /** Crunches a bamboo shoot, crumbs flying. */
+    EatBambooShoot(isEating = true),
+
+    /** Eats a slice of watermelon and spits out the seeds. */
+    EatWatermelon(isEating = true),
+
+    /** Eats a steaming hot sweet potato. */
+    EatSweetPotato(isEating = true),
+
+    /** Shivers over an ice pop. */
+    EatIcePop(isEating = true),
+
+    /** Loves its strawberry cake. */
+    EatStrawberryCake(isEating = true),
 }

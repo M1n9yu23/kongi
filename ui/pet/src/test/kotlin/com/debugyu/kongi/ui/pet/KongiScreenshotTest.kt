@@ -72,12 +72,23 @@ class KongiScreenshotTest {
         }
     }
 
-    @Test fun acts_everyStage_staysReadable() = acts(KongiAct.entries - KongiAct.Sleep, picture = 0)
+    @Test fun acts_everyStage_staysReadable() =
+        acts(KongiAct.entries.filterNot { it.isEating } - KongiAct.Sleep, picture = 0)
 
     @Test fun acts_moving_haveASecondPicture() = acts(
-        KongiAct.entries.filter { KongiActs.of(KongiStage.Little, it)?.size == 2 },
+        KongiAct.entries.filter {
+            !it.isEating && KongiActs.of(KongiStage.Little, it)?.size == 2
+        },
         picture = 1,
     )
+
+    @Test fun snacks_everyStage_staysReadable() =
+        acts(KongiAct.entries.filter { it.isEating }, picture = 0)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun snacks_onDark_haveASecondPicture() =
+        acts(KongiAct.entries.filter { it.isEating }, picture = 1)
 
     @Test
     @Config(qualifiers = "+night")

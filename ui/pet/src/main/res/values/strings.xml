@@ -57,6 +57,16 @@
     <string name="pet_act_listen">listening to music</string>
     <!-- What the pet is doing after the user checked off a habit of brushing their teeth: it brushes its own. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
     <string name="pet_act_brush_teeth">brushing its teeth</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats a bamboo shoot. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_bamboo_shoot">eating a bamboo shoot</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats a slice of watermelon. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_watermelon">eating watermelon</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats a hot roasted sweet potato. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_sweet_potato">eating a hot sweet potato</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats an ice pop. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_ice_pop">eating an ice pop</string>
+    <!-- What the pet is doing after the user gave it a snack: it eats a piece of strawberry cake. Read after the stage name in pet_kongi_description. [CHAR LIMIT=40] -->
+    <string name="pet_act_eat_strawberry_cake">eating strawberry cake</string>
 
     <!-- Beside a picture of a bamboo leaf: how many leaves the user has earned and not spent yet. [CHAR LIMIT=6] -->
     <string name="pet_leaves"><xliff:g id="count" example="128">%1$d</xliff:g></string>
