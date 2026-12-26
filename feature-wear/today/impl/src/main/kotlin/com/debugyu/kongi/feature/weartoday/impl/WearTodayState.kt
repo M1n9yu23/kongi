@@ -21,14 +21,18 @@ import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.weartoday.impl.model.WearHabitUi
+import com.debugyu.kongi.ui.pet.KongiAct
 import java.time.LocalDate
 
 /**
  * What the watch's today screen shows.
  *
  * [listDate] is the date of the habits on screen, which taps are sent for; null unless [content]
- * is [WearTodayContent.READY]. [progress] is null while no habit is due. [feedings] goes up by
- * one for each tap that checks off a habit, which makes Kongi catch a bamboo leaf.
+ * is [WearTodayContent.READY]. [progress] is null while no habit is due.
+ *
+ * [feedings] goes up by one for each tap that checks off a habit, which makes Kongi catch a bamboo
+ * leaf and then do [act] unless it is null. [fedHabitId] is the habit of the latest one, and
+ * [hapticsEnabled] whether the watch vibrates for it.
  */
 @Immutable
 internal data class WearTodayState(
@@ -37,6 +41,9 @@ internal data class WearTodayState(
     val stage: KongiStage = KongiStage.Newborn,
     val mood: KongiMood = KongiMood.Calm,
     val feedings: Int = 0,
+    val act: KongiAct? = null,
+    val fedHabitId: Long? = null,
+    val hapticsEnabled: Boolean = true,
     val habits: List<WearHabitUi> = emptyList(),
     val progress: UiText? = null,
     val userMessage: UiText? = null,

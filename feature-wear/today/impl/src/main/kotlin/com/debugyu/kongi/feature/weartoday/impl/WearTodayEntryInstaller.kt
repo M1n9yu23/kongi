@@ -18,22 +18,27 @@ package com.debugyu.kongi.feature.weartoday.impl
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.debugyu.kongi.core.domain.DefaultDispatcher
 import com.debugyu.kongi.core.navigation.EntryInstaller
 import com.debugyu.kongi.core.navigation.Navigator
 import com.debugyu.kongi.feature.wearlicenses.api.WearLicensesRoute
 import com.debugyu.kongi.feature.wearpet.api.WearPetRoute
 import com.debugyu.kongi.feature.weartoday.api.WearTodayRoute
+import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Inject
 
 /**
  * Shows the watch's today screen for [WearTodayRoute]; it opens Kongi's screen and the open source
  * licenses.
  */
-internal class WearTodayEntryInstaller @Inject constructor() : EntryInstaller {
+internal class WearTodayEntryInstaller @Inject constructor(
+    @param:DefaultDispatcher private val drawingDispatcher: CoroutineDispatcher,
+) : EntryInstaller {
 
     override fun EntryProviderScope<NavKey>.installEntries(navigator: Navigator) {
         entry<WearTodayRoute> {
             WearTodayRoot(
+                drawingDispatcher = drawingDispatcher,
                 onOpenKongi = { navigator.goTo(WearPetRoute) },
                 onOpenLicenses = { navigator.goTo(WearLicensesRoute) },
             )

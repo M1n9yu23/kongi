@@ -25,6 +25,8 @@ dependencies {
     implementation(projects.featureWear.today.api)
     implementation(projects.domain.watchToday)
     implementation(projects.ui.habit)
+    // Kongi holds still while the battery saver is on, as its house does.
+    implementation(projects.ui.house)
     implementation(projects.ui.pet)
     implementation(projects.ui.watchToday)
     implementation(libs.timber)

@@ -27,6 +27,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNotEqualTo
 import assertk.assertions.isTrue
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.domain.pet.model.KongiMood
@@ -84,13 +85,16 @@ class KongiAtHomeStateTest {
         val feedings: Int = 3,
         val act: KongiAct? = null,
         val isStill: Boolean = false,
+        val isSeen: Boolean = true,
     )
 
     private fun show(first: Asked = Asked()) {
         asked = first
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
-            kongi = with(asked) { rememberKongiAtHomeState(stage, mood, feedings, act, isStill) }
+            kongi = with(asked) {
+                rememberKongiAtHomeState(stage, mood, feedings, act, isStill, isSeen)
+            }
         }
         after(FRAME)
     }
@@ -339,6 +343,53 @@ class KongiAtHomeStateTest {
     }
 
     @Test
+    fun isReacting_leafAndAct_untilKongiRests() {
+        show()
+        assertThat(kongi.isReacting).isFalse()
+
+        feed(KongiAct.Read)
+        after(MOMENT)
+        assertThat(kongi.isReacting).isTrue()
+        after(FEEDING + ACT / 2)
+        assertThat(kongi.isReacting).isTrue()
+
+        after(ACT / 2)
+        assertThat(kongi.isReacting).isFalse()
+    }
+
+    /** A leaf that is not drawn still takes its time. */
+    @Test
+    fun isReacting_animationsOff_lastsAsLong() {
+        motion.scaleFactor = 0f
+        show()
+
+        feed(act = null)
+        after(MOMENT)
+        assertThat(kongi.doing).isEqualTo(Resting)
+        assertThat(kongi.isReacting).isTrue()
+
+        after(FEEDING)
+        assertThat(kongi.isReacting).isFalse()
+    }
+
+    @Test
+    fun notSeen_restsWithoutMovingButStillFollows() {
+        show(Asked(mood = KongiMood.Asleep, isSeen = false))
+        val first = kongi.frameOf(Resting)
+        repeat(IDLE_LOOKS) {
+            assertThat(kongi.frameOf(Resting)).isEqualTo(first)
+            after(FEEDING)
+        }
+
+        feed(KongiAct.Exercise)
+        after(FEEDING + MOMENT)
+        assertThat(kongi.doing).isEqualTo(Following(KongiAct.Exercise))
+        val picture = kongi.frameOf(kongi.doing)
+        after(ACT / PICTURES_SHOWN / 2)
+        assertThat(kongi.frameOf(kongi.doing)).isNotEqualTo(picture)
+    }
+
+    @Test
     fun frameOf_somethingKongiNoLongerDoes_isTheFirst() {
         show()
         feed(KongiAct.Read)
@@ -356,6 +407,7 @@ class KongiAtHomeStateTest {
         val FEEDING = KongiFrames.Feeding.durationMillis
         val ACT = KongiActs.animationOf(KongiAct.Read).durationMillis
         const val PICTURES_SHOWN = 6
+        const val IDLE_LOOKS = 5
 
         /** More than there are readers of the setting. */
         const val FLICKER_READS = 5

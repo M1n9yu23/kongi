@@ -40,6 +40,7 @@ import com.debugyu.kongi.domain.watchtoday.usecase.CheckInFromWatchUseCase
 import com.debugyu.kongi.domain.watchtoday.usecase.ObserveWatchDayUseCase
 import com.debugyu.kongi.domain.watchtoday.usecase.UndoCheckInFromWatchUseCase
 import com.debugyu.kongi.feature.weartoday.impl.model.WearHabitUi
+import com.debugyu.kongi.ui.pet.KongiAct
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -158,6 +159,39 @@ internal class WearTodayViewModelTest {
         assertThat(viewModel.state.value.progress).isEqualTo(
             UiText.PluralResource(WatchTodayR.plurals.watch_today_progress_some, 2, listOf(1, 2)),
         )
+    }
+
+    @Test
+    fun onHabitClick_eachHabit_namesWhatKongiDoesNext() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(WearTodayAction.OnHabitClick(habitId = 1))
+        assertThat(viewModel.state.value.act).isEqualTo(KongiAct.Drink)
+        assertThat(viewModel.state.value.fedHabitId).isEqualTo(1L)
+
+        viewModel.onAction(WearTodayAction.OnHabitClick(habitId = 2))
+        assertThat(viewModel.state.value.feedings).isEqualTo(2)
+        assertThat(viewModel.state.value.act).isEqualTo(KongiAct.Read)
+        assertThat(viewModel.state.value.fedHabitId).isEqualTo(2L)
+    }
+
+    @Test
+    fun onHabitClick_lastHabitDone_sparklesBeforeThePhoneAnswers() = runTest {
+        repository.today.value = repository.today.value!!.copy(habits = listOf(WATER))
+        val viewModel = viewModel()
+
+        viewModel.onAction(WearTodayAction.OnHabitClick(habitId = 1))
+        assertThat(viewModel.state.value.mood).isEqualTo(KongiMood.Sparkling)
+
+        viewModel.onAction(WearTodayAction.OnHabitClick(habitId = 1))
+        assertThat(viewModel.state.value.mood).isEqualTo(KongiMood.Cheerful)
+    }
+
+    @Test
+    fun state_vibrationOffOnThePhone_isOffHereToo() = runTest {
+        repository.today.value = repository.today.value!!.copy(hapticsEnabled = false)
+
+        assertThat(viewModel().state.value.hapticsEnabled).isEqualTo(false)
     }
 
     @Test

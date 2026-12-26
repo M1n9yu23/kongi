@@ -66,6 +66,12 @@ class KongiAtHomeState internal constructor(
         get() = (doing as? KongiDoing.Following)?.act.let { it != null && it != KongiAct.Sleep }
 
     /**
+     * Whether Kongi is still busy with the last leaf and what follows it, also while animations are
+     * turned off and it holds still for as long as that takes.
+     */
+    val isReacting: Boolean by derivedStateOf { pose.value.isReacting }
+
+    /**
      * Returns the frame to show from the pictures of [doing]. Between a change of what Kongi does and
      * the next composition the old pictures may still be drawn once, and they start with this.
      */
@@ -86,6 +92,9 @@ class KongiAtHomeState internal constructor(
  * While [isStill], and with animations turned off in the system settings, nothing moves: Kongi rests
  * on the first frame of its loop and, for as long as the act takes, shows the first picture of it.
  * When that changes on the way, what Kongi is doing starts over rather than ending early.
+ *
+ * Pass false for [isSeen] while nothing on the screen shows this Kongi. It then holds still once it
+ * comes to rest, so that the device does not wake for pictures nobody sees.
  */
 @Composable
 fun rememberKongiAtHomeState(
@@ -94,10 +103,12 @@ fun rememberKongiAtHomeState(
     feedings: Int,
     act: KongiAct?,
     isStill: Boolean,
+    isSeen: Boolean = true,
 ): KongiAtHomeState {
     val reactedTo = remember { mutableIntStateOf(feedings) }
     val currentMood by rememberUpdatedState(mood)
     val currentIsStill by rememberUpdatedState(isStill)
+    val currentIsSeen by rememberUpdatedState(isSeen)
     val pose = produceState(
         initialValue = restingIn(mood),
         feedings,
@@ -108,8 +119,11 @@ fun rememberKongiAtHomeState(
             if (act?.isEating != true) {
                 KongiFrames.Feeding.playOrHold({ currentIsStill }) { frame, isHeld ->
                     // The leaf is only there to see while it moves.
-                    value =
-                        if (isHeld) restingIn(currentMood) else KongiPose(KongiDoing.Eating, frame)
+                    value = if (isHeld) {
+                        restingIn(currentMood).copy(isReacting = true)
+                    } else {
+                        KongiPose(KongiDoing.Eating, frame)
+                    }
                 }
             }
             if (act != null) {
@@ -118,7 +132,7 @@ fun rememberKongiAtHomeState(
                 }
             }
         }
-        snapshotFlow { idleAtHome(currentMood) to currentIsStill }
+        snapshotFlow { idleAtHome(currentMood) to (currentIsStill || !currentIsSeen) }
             .collectLatest { (idle, isStill) ->
                 if (isStill) {
                     value = KongiPose(KongiDoing.Resting, idle.frames.first())
@@ -164,7 +178,11 @@ private fun idleAtHome(mood: KongiMood): FrameAnimation =
     if (mood == KongiMood.Asleep) KongiFrames.AsleepAtHome else KongiFrames.idle(mood)
 
 /** One frame of what Kongi is [doing]. */
-internal data class KongiPose(val doing: KongiDoing, val frame: Int)
+internal data class KongiPose(
+    val doing: KongiDoing,
+    val frame: Int,
+    val isReacting: Boolean = doing != KongiDoing.Resting,
+)
 
 internal sealed interface KongiDoing {
     data object Resting : KongiDoing

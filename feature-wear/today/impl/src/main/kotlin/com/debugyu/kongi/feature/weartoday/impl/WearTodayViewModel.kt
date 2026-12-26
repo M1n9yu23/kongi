@@ -28,6 +28,8 @@ import com.debugyu.kongi.domain.watchtoday.usecase.CheckInFromWatchUseCase
 import com.debugyu.kongi.domain.watchtoday.usecase.ObserveWatchDayUseCase
 import com.debugyu.kongi.domain.watchtoday.usecase.UndoCheckInFromWatchUseCase
 import com.debugyu.kongi.feature.weartoday.impl.model.WearHabitUi
+import com.debugyu.kongi.ui.pet.KongiAct
+import com.debugyu.kongi.ui.pet.toKongiAct
 import com.debugyu.kongi.ui.watchtoday.toWatchProgressUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +54,7 @@ internal class WearTodayViewModel @Inject constructor(
     private val undoCheckInFromWatch: UndoCheckInFromWatchUseCase,
 ) : ViewModel() {
 
-    private val feedings = MutableStateFlow(0)
+    private val feeding = MutableStateFlow(Feeding())
     private val userMessage = MutableStateFlow<UiText?>(null)
 
     /** Habits with a tap still being queued; another tap on them is ignored. */
@@ -63,10 +65,15 @@ internal class WearTodayViewModel @Inject constructor(
             Timber.e(e, "워치 오늘 목록을 읽지 못했어요")
             emit(WatchDay.NotReceived)
         },
-        feedings,
+        feeding,
         userMessage,
-    ) { day, feedings, message ->
-        day.toState().copy(feedings = feedings, userMessage = message)
+    ) { day, feeding, message ->
+        day.toState().copy(
+            feedings = feeding.count,
+            act = feeding.act,
+            fedHabitId = feeding.habitId,
+            userMessage = message,
+        )
     }
         .stateIn(
             scope = viewModelScope,
@@ -101,13 +108,24 @@ internal class WearTodayViewModel @Inject constructor(
         viewModelScope.launch {
             val outcome = if (isUndo) undoCheckInFromWatch(id, date) else checkInFromWatch(id, date)
             outcome
-                .onSuccess { if (!isUndo) feedings.update { it + 1 } }
+                .onSuccess { if (!isUndo) feed(habit) }
                 .onFailure {
                     userMessage.value = UiText.StringResource(R.string.wear_today_send_failed)
                 }
             writing.update { it - id }
         }
     }
+
+    private fun feed(habit: WearHabitUi) = feeding.update {
+        Feeding(count = it.count + 1, act = habit.icon.toKongiAct(), habitId = habit.id)
+    }
+
+    /** How many leaves Kongi got since the screen opened, and what it does after the last one. */
+    private data class Feeding(
+        val count: Int = 0,
+        val act: KongiAct? = null,
+        val habitId: Long? = null,
+    )
 
     private companion object {
         /** Keeps the state through a configuration change. */
@@ -118,11 +136,12 @@ internal class WearTodayViewModel @Inject constructor(
 private fun WatchDay.toState(): WearTodayState = when (this) {
     WatchDay.NotReceived -> WearTodayState(content = WearTodayContent.NOT_RECEIVED)
 
-    // Yesterday's mood came from yesterday's feedings, so Kongi waits calmly for today's list.
-    is WatchDay.Outdated -> WearTodayState(
-        content = WearTodayContent.OUTDATED,
-        stage = kongi?.stage ?: WearTodayState().stage,
-    )
+    is WatchDay.Outdated -> WearTodayState(content = WearTodayContent.OUTDATED).let { waiting ->
+        waiting.copy(
+            stage = kongi?.stage ?: waiting.stage,
+            mood = kongi?.mood ?: waiting.mood,
+        )
+    }
 
     is WatchDay.Current -> {
         val kongi = today.kongi
@@ -136,6 +155,7 @@ private fun WatchDay.toState(): WearTodayState = when (this) {
                 mood = kongi.mood,
                 habits = today.habits.map { it.toUi() },
                 progress = today.habits.toWatchProgressUi()?.text,
+                hapticsEnabled = today.hapticsEnabled,
             )
         }
     }
