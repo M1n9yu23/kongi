@@ -23,6 +23,8 @@ import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.house.model.Ambience
+import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.pet.model.KongiCare
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
@@ -82,4 +84,7 @@ private fun KongiDto.toWatchKongi(): WatchKongi = WatchKongi(
     stage = KongiStage.entries.find { it.name == stage } ?: KongiStage.entries.last(),
     mood = KongiMood.entries.find { it.name == mood } ?: KongiMood.Calm,
     recentDays = recentDays?.let { KongiCare(due = it.due, filled = it.filled) },
+    leavesToNextStage = leavesToNextStage,
+    cabin = home?.toCabin() ?: Cabin.Default,
+    ambience = home?.air?.toAmbience() ?: Ambience.Default,
 )

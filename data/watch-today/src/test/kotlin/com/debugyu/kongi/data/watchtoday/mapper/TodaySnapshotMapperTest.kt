@@ -22,12 +22,26 @@ import assertk.assertions.isNull
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckActions
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.HomeAirDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.HomeFurnitureDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.KongiHomeDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.RecentDaysDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.WeekProgress
+import com.debugyu.kongi.domain.house.model.Ambience
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
+import com.debugyu.kongi.domain.house.model.EffectStrength
+import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
+import com.debugyu.kongi.domain.house.model.HouseTime
+import com.debugyu.kongi.domain.house.model.ItemColor
+import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.YardBackdrop
 import com.debugyu.kongi.domain.pet.model.KongiCare
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
@@ -96,6 +110,78 @@ internal class TodaySnapshotMapperTest {
 
         assertThat(today?.kongi?.recentDays).isEqualTo(KongiCare(due = 4, filled = 3))
         assertThat(today?.hapticsEnabled).isEqualTo(false)
+    }
+
+    private fun kongiAt(home: KongiHomeDto?, leavesToNextStage: Int? = null) = snapshot
+        .copy(kongi = snapshot.kongi?.copy(home = home, leavesToNextStage = leavesToNextStage))
+        .toWatchToday(pending = emptyList())
+        ?.kongi
+
+    @Test
+    fun toWatchToday_kongiAtHome_isInTheRoomOfThePhone() {
+        val home = KongiHomeDto(
+            view = "SummerSea",
+            wallpaper = "Clouds",
+            floor = "OiledPaper",
+            furniture = listOf(HomeFurnitureDto("Bed", column = 40, row = 20, flipped = true)),
+            colors = mapOf("Bed" to "Red"),
+            air = HomeAirDto(listOf("Rain", "Steam"), "Strong", time = "Dusk", changesDaily = true),
+        )
+
+        val kongi = kongiAt(home, leavesToNextStage = 12)
+
+        assertThat(kongi?.leavesToNextStage).isEqualTo(12)
+        assertThat(kongi?.cabin).isEqualTo(
+            Cabin(
+                view = YardBackdrop.SummerSea,
+                furniture = listOf(PlacedFurniture(Furniture.Bed, 40, 20, flipped = true)),
+                colors = mapOf(Furniture.Bed to ItemColor.Red),
+                wallpaper = CabinWallpaper.Clouds,
+                floor = CabinFloor.OiledPaper,
+            ),
+        )
+        assertThat(kongi?.ambience).isEqualTo(
+            Ambience(
+                effects = setOf(HouseEffect.Rain, HouseEffect.Steam),
+                strength = EffectStrength.Strong,
+                time = HouseTime.Dusk,
+                changesDaily = true,
+            ),
+        )
+    }
+
+    @Test
+    fun toWatchToday_thingsFromANewerPhoneApp_areLeftOutOfTheRoom() {
+        val home = KongiHomeDto(
+            view = "Moon",
+            wallpaper = "Stars",
+            floor = "Glass",
+            furniture = listOf(
+                HomeFurnitureDto("Piano", column = 10, row = 20),
+                HomeFurnitureDto("Rug", column = 49, row = 31),
+            ),
+            colors = mapOf("Piano" to "Red", "Rug" to "Rainbow", "Clock" to "Red"),
+            air = HomeAirDto(listOf("Aurora", "Snow"), strength = "Wild", time = "Dawn"),
+        )
+
+        val kongi = kongiAt(home)
+
+        assertThat(kongi?.cabin).isEqualTo(
+            Cabin.Default.copy(
+                furniture = listOf(PlacedFurniture(Furniture.Rug, column = 49, row = 31)),
+            ),
+        )
+        assertThat(kongi?.ambience)
+            .isEqualTo(Ambience(setOf(HouseEffect.Snow), EffectStrength.Normal))
+    }
+
+    @Test
+    fun toWatchToday_fromAnOlderPhone_isInTheRoomEveryoneStartsWith() {
+        val kongi = kongiAt(home = null)
+
+        assertThat(kongi?.cabin).isEqualTo(Cabin.Default)
+        assertThat(kongi?.ambience).isEqualTo(Ambience.Default)
+        assertThat(kongi?.leavesToNextStage).isNull()
     }
 
     @Test

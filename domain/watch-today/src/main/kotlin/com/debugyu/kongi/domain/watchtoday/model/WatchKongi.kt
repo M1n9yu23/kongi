@@ -16,6 +16,8 @@
 
 package com.debugyu.kongi.domain.watchtoday.model
 
+import com.debugyu.kongi.domain.house.model.Ambience
+import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.pet.model.KongiCare
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
@@ -27,10 +29,19 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
  *   [WatchToday] straight from the repository still has it as the phone last saw it.
  * @property recentDays how the days before the list's date went, or null when the phone's app is too
  *   old to say.
+ * @property leavesToNextStage the leaves Kongi still needs to grow, as the phone last counted them:
+ *   whether a tap here earns one is for the phone to say. Null once Kongi is grown, or when the
+ *   phone's app is too old to say.
+ * @property cabin the room Kongi lives in: as arranged on the phone, or the one every house starts
+ *   with when the phone's app is too old to say.
+ * @property ambience the air of the house, likewise.
  */
 data class WatchKongi(
     val name: String,
     val stage: KongiStage,
     val mood: KongiMood,
     val recentDays: KongiCare? = null,
+    val leavesToNextStage: Int? = null,
+    val cabin: Cabin = Cabin.Default,
+    val ambience: Ambience = Ambience.Default,
 )

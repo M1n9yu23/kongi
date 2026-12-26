@@ -21,9 +21,10 @@ plugins {
 
 // Today as the watch knows it: the phone's list, mirrored, and the taps the watch sends back.
 dependencies {
-    // Public signatures name Outcome, AppClock and Flow, and the habit and Kongi value types.
+    // Public signatures name Outcome, AppClock and Flow, and the habit, house and Kongi value types.
     api(projects.core.domain)
     api(projects.domain.habit)
+    api(projects.domain.house)
     api(projects.domain.pet)
     api(libs.kotlinx.coroutines.core)
 
