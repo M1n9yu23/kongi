@@ -23,6 +23,7 @@ import com.debugyu.kongi.data.watchsync.mapper.toTodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitsOnUseCase
+import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
@@ -39,8 +40,8 @@ import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /**
- * Today's habits and Kongi as the watch shows them and whether it may vibrate, without the request
- * ids, which [WatchSync] adds.
+ * Today's habits, Kongi in its room as the watch shows them and whether it may vibrate, without the
+ * request ids, which [WatchSync] adds.
  *
  * It follows the phone's clock like the today screen does: the habits move to the next day at
  * midnight and Kongi's mood is read again on the hour.
@@ -54,6 +55,7 @@ internal class TodaySnapshotSource @Inject constructor(
     private val observeRecentCare: ObserveRecentCareUseCase,
     private val observeKongiGrowth: ObserveKongiGrowthUseCase,
     private val observePet: ObservePetUseCase,
+    private val observeHouse: ObserveHouseUseCase,
     private val observeSettings: ObserveSettingsUseCase,
 ) {
 
@@ -85,5 +87,8 @@ internal class TodaySnapshotSource @Inject constructor(
         observeRecentCare(hour.toLocalDate()),
         observeKongiGrowth(),
         observePet(),
-    ) { mood, recentDays, growth, pet -> pet?.toKongiDto(growth.stage, mood, recentDays) }
+        observeHouse(),
+    ) { mood, recentDays, growth, pet, house ->
+        pet?.toKongiDto(growth, mood, recentDays, house)
+    }
 }

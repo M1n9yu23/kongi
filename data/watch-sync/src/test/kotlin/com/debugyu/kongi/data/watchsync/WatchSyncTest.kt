@@ -18,6 +18,7 @@ package com.debugyu.kongi.data.watchsync
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -35,6 +36,9 @@ import com.debugyu.kongi.data.watchsync.protocol.dto.CheckActions
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestsDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.HomeAirDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.HomeFurnitureDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.KongiHomeDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.RecentDaysDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
@@ -48,6 +52,19 @@ import com.debugyu.kongi.domain.habit.repository.HabitRepository
 import com.debugyu.kongi.domain.habit.usecase.CheckInHabitUseCase
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitsOnUseCase
 import com.debugyu.kongi.domain.habit.usecase.UndoCheckInUseCase
+import com.debugyu.kongi.domain.house.model.Ambience
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.CabinFloor
+import com.debugyu.kongi.domain.house.model.CabinWallpaper
+import com.debugyu.kongi.domain.house.model.EffectStrength
+import com.debugyu.kongi.domain.house.model.Furniture
+import com.debugyu.kongi.domain.house.model.HouseEffect
+import com.debugyu.kongi.domain.house.model.HouseTime
+import com.debugyu.kongi.domain.house.model.PlacedFurniture
+import com.debugyu.kongi.domain.house.model.Yard
+import com.debugyu.kongi.domain.house.model.YardBackdrop
+import com.debugyu.kongi.domain.house.repository.FakeHouseRepository
+import com.debugyu.kongi.domain.house.usecase.ObserveHouseUseCase
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.Pet
 import com.debugyu.kongi.domain.pet.repository.FakePetRepository
@@ -86,6 +103,7 @@ internal class WatchSyncTest {
     private val habits = FakeHabitRepository(initialHabits = listOf(water, book))
     private val pets = FakePetRepository(initialPet = Pet("콩이", adoptedOn = today.minusDays(3)))
     private val settings = FakeSettingsRepository()
+    private val house = FakeHouseRepository()
 
     private fun habit(id: Long, name: String, icon: HabitIcon, dailyTarget: Int) = Habit(
         id = HabitId(id),
@@ -109,6 +127,7 @@ internal class WatchSyncTest {
             observeRecentCare = ObserveRecentCareUseCase(habits, clock),
             observeKongiGrowth = ObserveKongiGrowthUseCase(habits, pets),
             observePet = ObservePetUseCase(pets),
+            observeHouse = ObserveHouseUseCase(house),
             observeSettings = ObserveSettingsUseCase(settings),
         ),
         checkInHabit = CheckInHabitUseCase(habits, clock),
@@ -154,6 +173,77 @@ internal class WatchSyncTest {
         val (_, job) = start()
 
         assertThat(published()?.kongi?.recentDays).isEqualTo(RecentDaysDto(due = 4, filled = 1))
+        job.cancel()
+    }
+
+    @Test
+    fun publish_growingKongi_tellsTheLeavesItStillNeeds() = runTest {
+        habits.checkIn(water.id, today)
+        val (_, job) = start()
+
+        assertThat(published()?.kongi?.leavesToNextStage).isEqualTo(6)
+        job.cancel()
+    }
+
+    @Test
+    fun publish_roomArrangedAnew_sendsItAgain() = runTest {
+        val (_, job) = start()
+        assertThat(published()?.kongi?.home?.furniture?.size)
+            .isEqualTo(Cabin.Default.furniture.size)
+
+        val room = Cabin.Default.copy(
+            view = YardBackdrop.SummerSea,
+            furniture = listOf(PlacedFurniture(Furniture.Bed, 40, 20, flipped = true)),
+            wallpaper = CabinWallpaper.Clouds,
+            floor = CabinFloor.OiledPaper,
+        ).recolor(Furniture.Bed)
+        house.saveCabin(room)
+        house.saveAmbience(
+            Ambience(
+                effects = setOf(HouseEffect.Steam, HouseEffect.Rain),
+                strength = EffectStrength.Strong,
+                time = HouseTime.Dusk,
+                changesDaily = true,
+            ),
+        )
+
+        assertThat(published()?.kongi?.home).isEqualTo(
+            KongiHomeDto(
+                view = "SummerSea",
+                wallpaper = "Clouds",
+                floor = "OiledPaper",
+                furniture = listOf(HomeFurnitureDto("Bed", 40, 20, flipped = true)),
+                colors = mapOf("Bed" to "Green"),
+                air = HomeAirDto(
+                    effects = listOf("Rain", "Steam"),
+                    strength = "Strong",
+                    time = "Dusk",
+                    changesDaily = true,
+                ),
+            ),
+        )
+        job.cancel()
+    }
+
+    @Test
+    fun publish_yardArrangedAnew_sendsNothing() = runTest {
+        val (_, job) = start()
+        val before = items.writes.size
+
+        house.saveYard(Yard.Default.copy(items = emptyList()))
+
+        assertThat(items.writes.size).isEqualTo(before)
+        job.cancel()
+    }
+
+    @Test
+    fun publish_everythingDeleted_takesTheRoomBackWithKongi() = runTest {
+        val (_, job) = start()
+        assertThat(published()?.kongi?.home).isNotNull()
+
+        pets.pet.value = null
+
+        assertThat(items.own[WatchSyncPaths.TODAY]!!.decodeToString()).doesNotContain("Rug")
         job.cancel()
     }
 

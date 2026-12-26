@@ -50,6 +50,10 @@ data class TodaySnapshotDto(
  *   out themselves.
  * @property recentDays how the days before the snapshot's date went, from which the watch works out
  *   the mood after its own taps and at its own hour; null from phones that do not say.
+ * @property leavesToNextStage the leaves Kongi still needs to grow; null once it is grown, and from
+ *   phones that do not say.
+ * @property home where Kongi lives; null from phones that do not say. It is part of Kongi so that
+ *   the watch forgets it as well once the user deletes everything on the phone.
  */
 @Serializable
 data class KongiDto(
@@ -57,6 +61,8 @@ data class KongiDto(
     @SerialName("stage") val stage: String,
     @SerialName("mood") val mood: String,
     @SerialName("recentDays") val recentDays: RecentDaysDto? = null,
+    @SerialName("leavesToNextStage") val leavesToNextStage: Int? = null,
+    @SerialName("home") val home: KongiHomeDto? = null,
 )
 
 /**

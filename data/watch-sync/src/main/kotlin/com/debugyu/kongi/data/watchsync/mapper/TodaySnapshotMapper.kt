@@ -21,9 +21,10 @@ import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.RecentDaysDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.domain.habit.model.HabitProgress
+import com.debugyu.kongi.domain.house.model.House
 import com.debugyu.kongi.domain.pet.model.KongiCare
+import com.debugyu.kongi.domain.pet.model.KongiGrowth
 import com.debugyu.kongi.domain.pet.model.KongiMood
-import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.pet.model.Pet
 
 internal fun HabitProgress.toTodayHabitDto(): TodayHabitDto = TodayHabitDto(
@@ -41,10 +42,16 @@ internal fun HabitProgress.toTodayHabitDto(): TodayHabitDto = TodayHabitDto(
     },
 )
 
-internal fun Pet.toKongiDto(stage: KongiStage, mood: KongiMood, recentDays: KongiCare): KongiDto =
-    KongiDto(
-        name = name,
-        stage = stage.name,
-        mood = mood.name,
-        recentDays = RecentDaysDto(due = recentDays.due, filled = recentDays.filled),
-    )
+internal fun Pet.toKongiDto(
+    growth: KongiGrowth,
+    mood: KongiMood,
+    recentDays: KongiCare,
+    house: House,
+): KongiDto = KongiDto(
+    name = name,
+    stage = growth.stage.name,
+    mood = mood.name,
+    recentDays = RecentDaysDto(due = recentDays.due, filled = recentDays.filled),
+    leavesToNextStage = growth.bambooLeavesToNextStage,
+    home = house.toKongiHomeDto(),
+)

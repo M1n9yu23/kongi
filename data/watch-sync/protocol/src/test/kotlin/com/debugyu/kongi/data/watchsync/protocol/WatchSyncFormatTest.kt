@@ -23,7 +23,10 @@ import com.debugyu.kongi.data.watchsync.protocol.dto.CheckActions
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestsDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.HomeAirDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.HomeFurnitureDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.KongiHomeDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.RecentDaysDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
@@ -112,7 +115,48 @@ internal class WatchSyncFormatTest {
     }
 
     @Test
-    fun decodeSnapshot_fromAnOlderPhone_vibratesAndHasNoRecentDays() {
+    fun encode_kongiAtHome_writesTheAgreedFieldNames() {
+        val told = TodaySnapshotDto(
+            date = "2026-12-13",
+            kongi = KongiDto(
+                name = "콩이",
+                stage = "Baby",
+                mood = "Cheerful",
+                leavesToNextStage = 12,
+                home = KongiHomeDto(
+                    view = "SummerSea",
+                    wallpaper = "Clouds",
+                    floor = "OiledPaper",
+                    furniture = listOf(
+                        HomeFurnitureDto("Rug", column = 49, row = 31),
+                        HomeFurnitureDto("Bed", column = 3, row = 8, flipped = true),
+                    ),
+                    colors = mapOf("Bed" to "Red"),
+                    air = HomeAirDto(
+                        effects = listOf("Rain"),
+                        strength = "Strong",
+                        time = "Night",
+                        changesDaily = true,
+                    ),
+                ),
+            ),
+        )
+
+        val json = WatchSyncFormat.encode(told).decodeToString()
+
+        assertThat(json).isEqualTo(
+            """{"date":"2026-12-13","kongi":{"name":"콩이","stage":"Baby","mood":"Cheerful",""" +
+                """"leavesToNextStage":12,"home":{"view":"SummerSea","wallpaper":"Clouds",""" +
+                """"floor":"OiledPaper","furniture":[{"item":"Rug","column":49,"row":31},""" +
+                """{"item":"Bed","column":3,"row":8,"flipped":true}],"colors":{"Bed":"Red"},""" +
+                """"air":{"effects":["Rain"],"strength":"Strong","time":"Night",""" +
+                """"changesDaily":true}}}}""",
+        )
+        assertThat(WatchSyncFormat.decodeSnapshot(json.encodeToByteArray())).isEqualTo(told)
+    }
+
+    @Test
+    fun decodeSnapshot_fromAnOlderPhone_vibratesAndHasNoRecentDaysOrHome() {
         val json = """{"date":"2026-12-13",""" +
             """"kongi":{"name":"콩이","stage":"Baby","mood":"Cheerful"}}"""
 
@@ -120,6 +164,8 @@ internal class WatchSyncFormatTest {
 
         assertThat(decoded?.hapticsEnabled).isEqualTo(true)
         assertThat(decoded?.kongi?.recentDays).isNull()
+        assertThat(decoded?.kongi?.leavesToNextStage).isNull()
+        assertThat(decoded?.kongi?.home).isNull()
     }
 
     @Test
