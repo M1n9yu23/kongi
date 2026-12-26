@@ -52,3 +52,10 @@ data class CheckIn(val habitId: HabitId, val date: LocalDate, val count: Int, va
     fun retargeted(newTarget: Int): CheckIn =
         copy(count = count.coerceAtMost(newTarget), target = newTarget)
 }
+
+/**
+ * Returns the days each habit was filled on ([CheckIn.isFilled]); a habit without any is left out.
+ */
+fun List<CheckIn>.filledDaysByHabit(): Map<HabitId, Set<LocalDate>> = filter { it.isFilled }
+    .groupBy({ it.habitId }, { it.date })
+    .mapValues { (_, dates) -> dates.toSet() }

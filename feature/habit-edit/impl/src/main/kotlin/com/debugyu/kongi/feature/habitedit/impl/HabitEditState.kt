@@ -29,6 +29,8 @@ import java.time.LocalTime
  * beside this one.
  *
  * @property isNew true when the form makes a new habit, false when it edits a stored one.
+ * @property repeat which of [days] and [timesPerWeek] is in use. The other is kept, so switching
+ *   back brings it back.
  * @property days the days the habit repeats on; all seven means every day.
  * @property hasReminder whether the habit sends reminders at [reminderTimes].
  * @property reminderTimes the reminders in the order they were added, always at least one; kept
@@ -60,7 +62,9 @@ internal data class HabitEditState(
     val isNew: Boolean,
     val content: HabitEditContent = if (isNew) HabitEditContent.FORM else HabitEditContent.LOADING,
     val icon: HabitIcon = HabitIcon.BAMBOO,
+    val repeat: HabitRepeat = HabitRepeat.ON_DAYS,
     val days: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
+    val timesPerWeek: Int = DEFAULT_TIMES_PER_WEEK,
     val dailyTarget: Int = Habit.DAILY_TARGETS.first,
     val hasReminder: Boolean = false,
     val reminderTimes: List<ReminderTime> = listOf(DEFAULT_REMINDER),
@@ -104,6 +108,9 @@ internal data class HabitEditState(
         }
 
     companion object {
+        /** The number the form starts with when the user first switches to times a week. */
+        const val DEFAULT_TIMES_PER_WEEK: Int = 3
+
         /** The reminder a habit starts with when the user first turns reminders on. */
         val DEFAULT_REMINDER = ReminderTime(id = 0, time = LocalTime.of(9, 0))
     }

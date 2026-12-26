@@ -37,7 +37,7 @@ internal fun HabitEntity.toHabit(): Habit = Habit(
     id = HabitId(id),
     name = name,
     icon = HabitIcon.entries.find { it.name == icon } ?: HabitIcon.BAMBOO,
-    schedule = scheduleDays.toSchedule(),
+    schedule = scheduleOf(scheduleDays, timesPerWeek),
     dailyTarget = dailyTarget,
     reminderTimes = reminderTimes.orEmpty(),
     archived = archived,
@@ -56,6 +56,7 @@ internal fun HabitDraft.toNewEntity(
     name = name,
     icon = icon.name,
     scheduleDays = schedule.toDaysMask(),
+    timesPerWeek = (schedule as? Schedule.TimesPerWeek)?.times,
     dailyTarget = dailyTarget,
     reminderTimes = reminderTimes.ifEmpty { null },
     archived = false,
@@ -77,6 +78,7 @@ internal fun Habit.toEntity(stored: HabitEntity, updatedAt: Instant): HabitEntit
     name = name,
     icon = icon.name,
     scheduleDays = schedule.toDaysMask(),
+    timesPerWeek = (schedule as? Schedule.TimesPerWeek)?.times,
     dailyTarget = dailyTarget,
     reminderTimes = reminderTimes.ifEmpty { null },
     archived = archived,
@@ -95,13 +97,17 @@ internal fun newSyncId(): String = UUID.randomUUID().toString().replace("-", "")
  * reads back as weekly.
  */
 private fun Schedule.toDaysMask(): Int? = when (this) {
-    Schedule.Daily -> null
+    Schedule.Daily, is Schedule.TimesPerWeek -> null
     is Schedule.Weekly -> days.fold(0) { mask, day -> mask or day.bit }
 }
 
-private fun Int?.toSchedule(): Schedule = when (this) {
-    null -> Schedule.Daily
-    else -> Schedule.Weekly(DayOfWeek.entries.filterTo(mutableSetOf()) { this and it.bit != 0 })
+private fun scheduleOf(daysMask: Int?, timesPerWeek: Int?): Schedule = when {
+    daysMask != null ->
+        Schedule.Weekly(DayOfWeek.entries.filterTo(mutableSetOf()) { daysMask and it.bit != 0 })
+
+    timesPerWeek != null -> Schedule.TimesPerWeek(timesPerWeek)
+
+    else -> Schedule.Daily
 }
 
 /** ISO numbers the days 1 (Monday) to 7 (Sunday). */

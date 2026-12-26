@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.domain.pet.usecase
 
+import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.domain.habit.repository.HabitRepository
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiMoodCalculator
@@ -29,22 +30,25 @@ import javax.inject.Inject
  * Emits Kongi's mood at the local date and time [now][invoke], by the rules of
  * [KongiMoodCalculator].
  *
- * It re-emits when a habit or a check-in of the last three days changes the mood. The flow never
+ * It re-emits when a habit or a recent check-in changes the mood. The flow never
  * moves its clock: the caller asks again when the hour crosses Kongi's bedtime or wake-up time,
  * and after midnight.
  */
-class ObserveKongiMoodUseCase @Inject constructor(private val repository: HabitRepository) {
+class ObserveKongiMoodUseCase @Inject constructor(
+    private val repository: HabitRepository,
+    private val clock: AppClock,
+) {
 
     operator fun invoke(now: LocalDateTime): Flow<KongiMood> {
         val today = now.toLocalDate()
         return combine(
             repository.observeHabits(),
             repository.observeCheckIns(
-                from = today.minusDays(KongiMoodCalculator.RECENT_DAYS - 1),
+                from = KongiMoodCalculator.firstDayNeeded(today),
                 to = today,
             ),
         ) { habits, checkIns ->
-            KongiMoodCalculator.calculate(habits, checkIns, now)
+            KongiMoodCalculator.calculate(habits, checkIns, now, clock.firstDayOfWeek())
         }.distinctUntilChanged()
     }
 }

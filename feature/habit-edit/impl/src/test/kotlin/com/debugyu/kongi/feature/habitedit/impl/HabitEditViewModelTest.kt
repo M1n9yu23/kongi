@@ -183,6 +183,60 @@ internal class HabitEditViewModelTest {
     }
 
     @Test
+    fun save_timesPerWeek_createsItWithoutTheDays() = runTest {
+        val viewModel = viewModel(habitId = null)
+        viewModel.typeName("헬스장 가기")
+        viewModel.clearDays()
+        viewModel.onAction(HabitEditAction.OnRepeatClick(HabitRepeat.TIMES_PER_WEEK))
+        viewModel.onAction(HabitEditAction.OnTimesPerWeekChange(4))
+
+        viewModel.onAction(HabitEditAction.OnSaveClick)
+
+        assertThat(habits.habits.value.last().schedule).isEqualTo(Schedule.TimesPerWeek(4))
+    }
+
+    @Test
+    fun timesPerWeek_outOfRange_staysWithinTheWeek() = runTest {
+        val viewModel = viewModel(habitId = null)
+
+        viewModel.onAction(HabitEditAction.OnTimesPerWeekChange(0))
+        assertThat(viewModel.state.value.timesPerWeek).isEqualTo(1)
+
+        viewModel.onAction(HabitEditAction.OnTimesPerWeekChange(8))
+        assertThat(viewModel.state.value.timesPerWeek).isEqualTo(7)
+    }
+
+    @Test
+    fun repeat_switchedAndBack_keepsBothValuesAndIsNoChange() = runTest {
+        val viewModel = viewModel(habitId = STORED_ID)
+
+        viewModel.onAction(HabitEditAction.OnRepeatClick(HabitRepeat.TIMES_PER_WEEK))
+        viewModel.onAction(HabitEditAction.OnTimesPerWeekChange(5))
+        assertThat(viewModel.state.value.hasUnsavedChanges).isTrue()
+
+        viewModel.onAction(HabitEditAction.OnRepeatClick(HabitRepeat.ON_DAYS))
+        assertThat(viewModel.state.value.hasUnsavedChanges).isFalse()
+        assertThat(viewModel.state.value.days)
+            .isEqualTo(setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY))
+        assertThat(viewModel.state.value.timesPerWeek).isEqualTo(5)
+    }
+
+    @Test
+    fun edit_storedTimesPerWeek_fillsTheFormAndSurvivesProcessDeath() = runTest {
+        habits.habits.value = listOf(stored.copy(schedule = Schedule.TimesPerWeek(2)))
+        val handle = SavedStateHandle()
+        val viewModel = viewModel(STORED_ID, handle)
+
+        assertThat(viewModel.state.value.repeat).isEqualTo(HabitRepeat.TIMES_PER_WEEK)
+        assertThat(viewModel.state.value.timesPerWeek).isEqualTo(2)
+        assertThat(viewModel.state.value.hasUnsavedChanges).isFalse()
+
+        viewModel.onAction(HabitEditAction.OnTimesPerWeekChange(6))
+
+        assertThat(viewModel(STORED_ID, handle).state.value.timesPerWeek).isEqualTo(6)
+    }
+
+    @Test
     fun save_blankName_showsErrorUnderNameUntilEdited() = runTest {
         val viewModel = viewModel(habitId = null)
         viewModel.typeName("   ")

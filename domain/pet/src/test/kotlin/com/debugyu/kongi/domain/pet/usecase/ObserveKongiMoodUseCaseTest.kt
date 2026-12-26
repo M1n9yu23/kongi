@@ -19,6 +19,8 @@ package com.debugyu.kongi.domain.pet.usecase
 import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import com.debugyu.kongi.core.domain.FakeAppClock
+import com.debugyu.kongi.domain.habit.model.Schedule
 import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.NOON
@@ -27,13 +29,16 @@ import com.debugyu.kongi.domain.pet.model.day
 import com.debugyu.kongi.domain.pet.model.habit
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
+import java.time.ZoneOffset
 
 internal class ObserveKongiMoodUseCaseTest {
 
     private val first = habit(id = 1)
     private val second = habit(id = 2)
     private val repository = FakeHabitRepository(initialHabits = listOf(first, second))
-    private val observeMood = ObserveKongiMoodUseCase(repository)
+    private val clock = FakeAppClock(NOON.toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
+    private val observeMood = ObserveKongiMoodUseCase(repository, clock)
 
     @Test
     fun invoke_eachCheckInToday_reEmitsTheNewMood() = runTest {
@@ -73,5 +78,17 @@ internal class ObserveKongiMoodUseCaseTest {
         observeMood(NOON).test {
             assertThat(awaitItem()).isEqualTo(KongiMood.Gloomy)
         }
+    }
+
+    @Test
+    fun invoke_timesPerWeek_readsTheWeekOfTheEarliestDay() = runTest {
+        val twice = habit(id = 1, schedule = Schedule.TimesPerWeek(2))
+        repository.habits.value = listOf(twice)
+        // Weeks end on Tuesday, two days ago, whose two are the Wednesday and Thursday before.
+        clock.firstDayOfWeek = DayOfWeek.WEDNESDAY
+        repository.checkIns.value = listOf(day(twice, 7), day(twice, 8))
+
+        // Without them Tuesday would look like a day both were still missing.
+        observeMood(NOON).test { assertThat(awaitItem()).isEqualTo(KongiMood.Calm) }
     }
 }

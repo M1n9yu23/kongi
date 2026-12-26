@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.domain.habit.model
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
@@ -32,11 +33,27 @@ internal object HabitStatsCalculator {
     /**
      * Returns the stats of [habit] as of [today] from [checkIns], which may arrive in any order.
      * Check-ins of other habits, before the creation date or after [today] are ignored.
+     *
+     * [firstDayOfWeek] bounds the weeks of a habit counted by the week.
      */
-    fun calculate(habit: Habit, checkIns: List<CheckIn>, today: LocalDate): HabitStats {
+    fun calculate(
+        habit: Habit,
+        checkIns: List<CheckIn>,
+        today: LocalDate,
+        firstDayOfWeek: DayOfWeek,
+    ): HabitStats {
         val filledDays = checkIns
-            .filter { it.habitId == habit.id && it.isFilled }
+            .filter { it.habitId == habit.id && it.isFilled && it.date in habit.createdOn..today }
             .mapTo(HashSet()) { it.date }
+        val schedule = habit.schedule
+        return if (schedule is Schedule.TimesPerWeek) {
+            byWeek(habit, schedule.times, filledDays, today, firstDayOfWeek)
+        } else {
+            byDay(habit, filledDays, today)
+        }
+    }
+
+    private fun byDay(habit: Habit, filledDays: Set<LocalDate>, today: LocalDate): HabitStats {
         val recentFrom = today.minusDays(HabitStats.RECENT_DAYS - 1L)
 
         var run = 0
@@ -67,6 +84,48 @@ internal object HabitStatsCalculator {
             longestStreak = longest,
             recentFilledDays = recentFilled,
             recentDueDays = recentDue,
+        )
+    }
+
+    private fun byWeek(
+        habit: Habit,
+        times: Int,
+        filledDays: Set<LocalDate>,
+        today: LocalDate,
+        firstDayOfWeek: DayOfWeek,
+    ): HabitStats {
+        val filledPerWeek = filledDays.groupingBy { it.startOfWeek(firstDayOfWeek) }.eachCount()
+        val thisWeek = today.startOfWeek(firstDayOfWeek)
+        val recentFrom = thisWeek.minusWeeks(HabitStats.RECENT_WEEKS - 1L)
+
+        var run = 0
+        var longest = 0
+        var recentFilled = 0
+        var recentDue = 0
+        var week = habit.createdOn.startOfWeek(firstDayOfWeek)
+        while (!week.isAfter(thisWeek)) {
+            val filled = (filledPerWeek[week] ?: 0).coerceAtMost(times)
+            val isOver = week.isBefore(thisWeek)
+            if (filled == times) {
+                run++
+                longest = maxOf(longest, run)
+            } else if (isOver) {
+                run = 0
+            }
+            if (!week.isBefore(recentFrom)) {
+                val isWhole = isOver && !habit.createdOn.isAfter(week)
+                recentFilled += filled
+                recentDue += if (isWhole) times else filled
+            }
+            week = week.plusWeeks(1)
+        }
+
+        return HabitStats(
+            currentStreak = run,
+            longestStreak = longest,
+            recentFilledDays = recentFilled,
+            recentDueDays = recentDue,
+            thisWeek = habit.weekProgressOn(today, filledDays, firstDayOfWeek),
         )
     }
 }

@@ -24,6 +24,8 @@ import com.debugyu.kongi.core.notifications.ReminderAlarms
 import com.debugyu.kongi.core.notifications.ReminderNotifier
 import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.habit.model.filledDaysByHabit
+import com.debugyu.kongi.domain.habit.model.startOfWeek
 import com.debugyu.kongi.domain.habit.repository.HabitReminderScheduler
 import com.debugyu.kongi.domain.habit.repository.HabitRepository
 import com.debugyu.kongi.domain.settings.model.AppSettings
@@ -44,9 +46,10 @@ import javax.inject.Singleton
  * shows the reminder and sets the following one. A habit's newer reminder replaces an older one
  * still showing.
  *
- * Each alarm is named by the habit's id. It goes off only once, so the next one is worked out
- * again from the stored habit when it does, and a habit edited, archived or deleted meanwhile
- * gets the reminder it has now. A reminder is skipped on a day the habit is already filled.
+ * Each alarm is named by the habit's id. It goes off only once, so the next one is worked out again
+ * from the stored habit when it does, and a habit edited, archived or deleted meanwhile gets the
+ * reminder it has now. A reminder is skipped on a day the habit is already filled, and in a week
+ * that already has all the days a habit done some times a week asks for.
  *
  * The settings' reminder switch and the choice of exact reminders are followed for as long as the
  * process lives, from their first values at start: with reminders on, which is also every start,
@@ -140,12 +143,18 @@ internal class HabitReminders @Inject constructor(
         }
     }
 
-    /** Whether the habit is due today and not yet filled, so a reminder still helps. */
+    /**
+     * Whether the habit is due today with the day and its week not yet filled, so a reminder helps.
+     */
     private suspend fun isOwedToday(habit: Habit): Boolean {
         val today = clock.today()
         if (habit.reminderTimes.isEmpty() || !habit.isDueOn(today)) return false
-        return habits.observeCheckIns(today, today).first()
-            .none { it.habitId == habit.id && it.isFilled }
+        val firstDayOfWeek = clock.firstDayOfWeek()
+        val filledDays = habits.observeCheckIns(today.startOfWeek(firstDayOfWeek), today).first()
+            .filledDaysByHabit()[habit.id]
+            .orEmpty()
+        val isWeekDone = habit.weekProgressOn(today, filledDays, firstDayOfWeek)?.isDone == true
+        return today !in filledDays && !isWeekDone
     }
 
     private suspend fun currentSettings(): AppSettings = settings.observeSettings().first()

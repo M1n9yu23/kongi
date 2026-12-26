@@ -27,8 +27,21 @@
     <string name="habit_edit_name_placeholder">Drink a glass of water</string>
     <!-- Heading above the grid of pixel icons on the habit form; the user picks one for the habit. [CHAR LIMIT=24] -->
     <string name="habit_edit_icon_label">Icon</string>
-    <!-- Heading above the weekday buttons on the habit form; the user picks the days the habit repeats on. [CHAR LIMIT=30] -->
-    <string name="habit_edit_days_label">Repeat on</string>
+    <!-- Heading above how a habit repeats on the habit form: two buttons, habit_edit_repeat_on_days and habit_edit_repeat_times_per_week, and what the picked one asks for. [CHAR LIMIT=30] -->
+    <string name="habit_edit_repeat_label">Repeat</string>
+    <!-- One of two buttons on the habit form for how a habit repeats: on days of the week the user picks below it, or every day. [CHAR LIMIT=20] -->
+    <string name="habit_edit_repeat_on_days">Pick days</string>
+    <!-- The other of two buttons on the habit form for how a habit repeats: some number of times a week, whichever days they are. Also what a screen reader calls the field with that number. [CHAR LIMIT=20] -->
+    <string name="habit_edit_repeat_times_per_week">Times a week</string>
+    <!-- What a screen reader says for the minus button that lowers how many times a week the habit is done. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_times_per_week_decrease">Fewer times a week</string>
+    <!-- What a screen reader says for the plus button that raises how many times a week the habit is done. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_times_per_week_increase">More times a week</string>
+    <!-- Line under the number of times a week on the habit form. The days are free to choose each week, and a day counts once. %1$d is the number of days. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_edit_times_per_week_note">
+        <item quantity="one">Any <xliff:g id="count" example="1">%1$d</xliff:g> day of the week will do.</item>
+        <item quantity="other">Any <xliff:g id="count" example="3">%1$d</xliff:g> days of the week will do.</item>
+    </plurals>
     <!-- Line under the weekday buttons on the habit form when every day is picked. [CHAR LIMIT=NONE] -->
     <string name="habit_edit_days_every">Every day</string>
     <!-- Line under the weekday buttons on the habit form when some days are picked. %1$d is how many days a week. [CHAR LIMIT=NONE] -->
@@ -97,6 +110,8 @@
     <string name="habit_edit_reminder_label">Reminder</string>
     <!-- Label of the switch on the habit form that turns the habit's daily reminder notification on or off. [CHAR LIMIT=NONE] -->
     <string name="habit_edit_reminder_switch">Remind me on scheduled days</string>
+    <!-- In place of habit_edit_reminder_switch for a habit done some number of times a week: it reminds every day and stops for the rest of the week once the habit is done that many times. [CHAR LIMIT=NONE] -->
+    <string name="habit_edit_reminder_switch_times_per_week">Remind me daily until the week is done</string>
     <!-- Line under habit_edit_reminder_switch when every reminder is turned off in the app's settings, so this one would not arrive either. [CHAR LIMIT=NONE] -->
     <string name="habit_edit_reminder_switched_off">Reminders are off in Settings</string>
     <!-- Screen reader label of the field with the hour of one of the habit's reminders. %1$d counts the reminders from 1. [CHAR LIMIT=NONE] -->

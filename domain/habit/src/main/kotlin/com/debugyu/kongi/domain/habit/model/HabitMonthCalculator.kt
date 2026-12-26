@@ -26,6 +26,8 @@ import java.time.YearMonth
  * because the calendar is the habit's record rather than its streak. The rest follows the
  * schedule and, like [HabitStatsCalculator], leaves the archive state out of the past: archived
  * periods are not stored. Only from today on does an archived habit stop expecting anything.
+ *
+ * A habit done some [times a week][Schedule.TimesPerWeek] names no days, so none is missed or due.
  */
 internal object HabitMonthCalculator {
 
@@ -56,7 +58,8 @@ internal object HabitMonthCalculator {
         today: LocalDate,
     ): HabitDayStatus {
         val upcoming = !date.isBefore(today)
-        val scheduled = habit.schedule.isScheduledOn(date)
+        val scheduled = habit.schedule !is Schedule.TimesPerWeek &&
+            habit.schedule.isScheduledOn(date)
         return when {
             date.isBefore(habit.createdOn) -> HabitDayStatus.BEFORE_START
 

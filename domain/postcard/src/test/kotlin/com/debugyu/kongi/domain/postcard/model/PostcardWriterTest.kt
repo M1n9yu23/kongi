@@ -224,4 +224,22 @@ internal class PostcardWriterTest {
 
         assertThat(postcard.place).isEqualTo(PostcardPlace.RiceFields)
     }
+
+    @Test
+    fun write_timesPerWeek_asksForItsNumberOfDays() {
+        val thrice = habit(id = 3, schedule = Schedule.TimesPerWeek(3))
+        fun distance(days: Int, habit: Habit = thrice) =
+            write(filled(habit, days = days), habits = listOf(habit)).single().place.distance
+
+        assertThat((1..4).map { distance(it) }).containsExactly(
+            TravelDistance.Halfway,
+            TravelDistance.Far,
+            TravelDistance.Far,
+            TravelDistance.Far,
+        )
+        // Created after the week began, it asks for nothing beyond what was done.
+        assertThat(distance(1, thrice.copy(createdOn = LAST_WEEK.plusDays(1))))
+            .isEqualTo(TravelDistance.Far)
+        assertThat(distance(1, thrice.copy(archived = true))).isEqualTo(TravelDistance.Far)
+    }
 }

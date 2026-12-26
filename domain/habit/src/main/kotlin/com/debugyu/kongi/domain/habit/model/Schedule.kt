@@ -19,10 +19,13 @@ package com.debugyu.kongi.domain.habit.model
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-/** The days of the week on which a habit is due. */
+/** When a habit is due: on days of the week, or on some number of days a week. */
 sealed interface Schedule {
 
-    /** Returns whether a habit with this schedule is due on [date]. */
+    /**
+     * Returns whether a habit with this schedule is due on [date]. One without days of its own can
+     * be done on any day.
+     */
     fun isScheduledOn(date: LocalDate): Boolean
 
     /** Due every day. */
@@ -36,5 +39,22 @@ sealed interface Schedule {
      */
     data class Weekly(val days: Set<DayOfWeek>) : Schedule {
         override fun isScheduledOn(date: LocalDate): Boolean = date.dayOfWeek in days
+    }
+
+    /**
+     * Due on any [times] days of each week, whichever the user likes. A day counts once, when it
+     * reaches the habit's daily target.
+     */
+    data class TimesPerWeek(val times: Int) : Schedule {
+        init {
+            require(times in TIMES) { "A week has $TIMES days to do a habit on, not $times" }
+        }
+
+        override fun isScheduledOn(date: LocalDate): Boolean = true
+
+        companion object {
+            /** The days a week a habit can ask for. */
+            val TIMES: IntRange = 1..7
+        }
     }
 }

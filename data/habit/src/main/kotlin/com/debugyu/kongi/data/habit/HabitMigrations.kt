@@ -99,5 +99,15 @@ internal val MIGRATION_4_5: Migration = object : Migration(4, 5) {
     }
 }
 
+/**
+ * Version 6 adds how many days a week a habit asks for, when it names no days. No habit did before,
+ * so every row stays null.
+ */
+internal val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE habits ADD COLUMN times_per_week INTEGER")
+    }
+}
+
 /** The migration's own time in epoch milliseconds, as SQLite computes it. */
 private const val NOW_MILLIS = "CAST(strftime('%s', 'now') AS INTEGER) * 1000"

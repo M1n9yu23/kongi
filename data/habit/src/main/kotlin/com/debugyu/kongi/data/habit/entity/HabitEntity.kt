@@ -31,8 +31,10 @@ import java.time.LocalTime
  *
  * @property icon the [com.debugyu.kongi.domain.habit.model.HabitIcon] constant's name. Names
  *   survive constants being appended; ordinals would not survive a reorder.
- * @property scheduleDays null for a habit due every day, otherwise a bit mask of the days it is
- *   due, bit 0 being Monday.
+ * @property scheduleDays a bit mask of the days the habit is due, bit 0 being Monday, or null for
+ *   one that names no days.
+ * @property timesPerWeek how many days a week the habit asks for when it names none. Null together
+ *   with [scheduleDays] means every day; with both set, [scheduleDays] counts.
  * @property reminderTimes the times of day the habit reminds at, or null for none. The column is
  *   named for the single time it held at first, and one time is stored the same way as before.
  * @property createdAt when the habit was made, on whichever device made it.
@@ -53,6 +55,7 @@ internal data class HabitEntity(
     val name: String,
     val icon: String,
     @ColumnInfo(name = "schedule_days") val scheduleDays: Int?,
+    @ColumnInfo(name = "times_per_week") val timesPerWeek: Int?,
     @ColumnInfo(name = "daily_target") val dailyTarget: Int,
     @ColumnInfo(name = "reminder_time") val reminderTimes: List<LocalTime>?,
     val archived: Boolean,

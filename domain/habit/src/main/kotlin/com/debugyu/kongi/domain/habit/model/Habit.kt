@@ -16,9 +16,11 @@
 
 package com.debugyu.kongi.domain.habit.model
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /**
  * A habit the user keeps, as stored.
@@ -46,9 +48,59 @@ data class Habit(
     val createdOn: LocalDate,
 ) {
 
-    /** Returns whether the habit expects completions on [date]. */
+    /**
+     * Returns whether the habit is on the list of [date]. A habit done some
+     * [times a week][Schedule.TimesPerWeek] is on every day's; [isExpectedOn] tells the days it
+     * really asks for.
+     */
     fun isDueOn(date: LocalDate): Boolean =
         !archived && !date.isBefore(createdOn) && schedule.isScheduledOn(date)
+
+    /**
+     * Returns whether [date] counts as a day to keep the habit on, so that leaving it unfilled is
+     * leaving something undone.
+     *
+     * For a habit with days of its own these are the days it [isDueOn]. One done some
+     * [times a week][Schedule.TimesPerWeek] leaves the choice of days to the user, so only two
+     * kinds count: a day it was filled on, and a day the week cannot do without because every day
+     * left in it is needed. Once the week is out of reach nothing more is asked, nor is anything in
+     * the week the habit was created in, unless it was created on the first day.
+     *
+     * @param filledDays the days the habit was filled on, at least those of the week of [date] up
+     *   to it.
+     */
+    fun isExpectedOn(
+        date: LocalDate,
+        filledDays: Set<LocalDate>,
+        firstDayOfWeek: DayOfWeek,
+    ): Boolean {
+        if (!isDueOn(date)) return false
+        val times = (schedule as? Schedule.TimesPerWeek)?.times ?: return true
+        if (date in filledDays) return true
+        val weekStart = date.startOfWeek(firstDayOfWeek)
+        if (createdOn.isAfter(weekStart)) return false
+        val filledBefore = filledDays.count { !it.isBefore(weekStart) && it.isBefore(date) }
+        val daysLeft = ChronoUnit.DAYS.between(date, weekStart.plusWeeks(1))
+        return (times - filledBefore).toLong() == daysLeft
+    }
+
+    /**
+     * Returns how far the week of [date] has come, or null for a habit with days of its own.
+     *
+     * @param filledDays the days the habit was filled on, at least those of that week.
+     */
+    fun weekProgressOn(
+        date: LocalDate,
+        filledDays: Set<LocalDate>,
+        firstDayOfWeek: DayOfWeek,
+    ): WeekProgress? {
+        val times = (schedule as? Schedule.TimesPerWeek)?.times ?: return null
+        val week = date.startOfWeek(firstDayOfWeek)
+        return WeekProgress(
+            filledDays = filledDays.count { it.startOfWeek(firstDayOfWeek) == week },
+            target = times,
+        )
+    }
 
     /**
      * Returns when the habit's next reminder is due after [now], both in local time: the

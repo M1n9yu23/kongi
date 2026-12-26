@@ -104,7 +104,10 @@ internal class HabitEditViewModel @AssistedInject constructor(
         savedStateHandle.saveable(KEY_NAME, saver = TextFieldState.Saver) { TextFieldState() }
 
     private val icon = savedStateHandle.getStateFlow(KEY_ICON, HabitIcon.BAMBOO.name)
+    private val repeat = savedStateHandle.getStateFlow(KEY_REPEAT, HabitRepeat.ON_DAYS.name)
     private val days = savedStateHandle.getStateFlow(KEY_DAYS, EVERY_DAY)
+    private val timesPerWeek =
+        savedStateHandle.getStateFlow(KEY_TIMES_PER_WEEK, HabitEditState.DEFAULT_TIMES_PER_WEEK)
     private val dailyTarget = savedStateHandle.getStateFlow(KEY_TARGET, Habit.DAILY_TARGETS.first)
     private val isSeeded = savedStateHandle.getStateFlow(KEY_SEEDED, false)
     private val isConfirmingDelete = savedStateHandle.getStateFlow(KEY_CONFIRMING_DELETE, false)
@@ -141,14 +144,19 @@ internal class HabitEditViewModel @AssistedInject constructor(
             Dialogs(isConfirmingDelete = delete, isConfirmingDiscard = discard)
         }
 
+    private val repetition: Flow<Repetition> =
+        combine(repeat, days, timesPerWeek) { repeat, days, times ->
+            Repetition(HabitRepeat.valueOf(repeat), days.toDays(), times)
+        }
+
     private val fields: Flow<Fields> = combine(
         icon,
-        days,
+        repetition,
         dailyTarget,
         isSeeded,
         dialogs,
-    ) { icon, days, target, seeded, dialogs ->
-        Fields(HabitIcon.valueOf(icon), days.toDays(), target, seeded, dialogs)
+    ) { icon, repetition, target, seeded, dialogs ->
+        Fields(HabitIcon.valueOf(icon), repetition, target, seeded, dialogs)
     }
 
     private val reminder: Flow<Reminder> = combine(
@@ -174,7 +182,9 @@ internal class HabitEditViewModel @AssistedInject constructor(
             isNew = habitId == null,
             content = contentFor(stored, fields.isSeeded, form),
             icon = fields.icon,
-            days = fields.days,
+            repeat = fields.repetition.repeat,
+            days = fields.repetition.days,
+            timesPerWeek = fields.repetition.timesPerWeek,
             dailyTarget = fields.dailyTarget,
             hasReminder = reminder.isOn,
             reminderTimes = reminder.times,
@@ -187,7 +197,7 @@ internal class HabitEditViewModel @AssistedInject constructor(
             isArchived = (stored as? Stored.Found)?.habit?.archived == true,
             isSaving = form.isSaving,
             nameError = form.nameError?.messageFor(nameText),
-            daysError = form.daysError?.messageFor(fields.days),
+            daysError = form.daysError?.messageFor(fields.repetition.days),
             isConfirmingDelete = fields.dialogs.isConfirmingDelete,
             hasUnsavedChanges = !form.isFinished &&
                 savedValues(fields.isSeeded)?.let { saved ->
@@ -209,6 +219,12 @@ internal class HabitEditViewModel @AssistedInject constructor(
             is HabitEditAction.OnIconClick -> savedStateHandle[KEY_ICON] = action.icon.name
 
             is HabitEditAction.OnDayClick -> toggleDay(action.day)
+
+            is HabitEditAction.OnRepeatClick -> savedStateHandle[KEY_REPEAT] = action.repeat.name
+
+            is HabitEditAction.OnTimesPerWeekChange ->
+                savedStateHandle[KEY_TIMES_PER_WEEK] =
+                    action.times.coerceIn(Schedule.TimesPerWeek.TIMES)
 
             HabitEditAction.OnTargetDecreaseClick -> changeTarget(dailyTarget.value - 1)
 
@@ -290,9 +306,15 @@ internal class HabitEditViewModel @AssistedInject constructor(
         if (isSeeded.value) return
         name.setTextAndPlaceCursorAtEnd(habit.name)
         savedStateHandle[KEY_ICON] = habit.icon.name
-        savedStateHandle[KEY_DAYS] = when (val schedule = habit.schedule) {
-            Schedule.Daily -> EVERY_DAY
-            is Schedule.Weekly -> schedule.days.toArray()
+        when (val schedule = habit.schedule) {
+            Schedule.Daily -> Unit
+
+            is Schedule.Weekly -> savedStateHandle[KEY_DAYS] = schedule.days.toArray()
+
+            is Schedule.TimesPerWeek -> {
+                savedStateHandle[KEY_REPEAT] = HabitRepeat.TIMES_PER_WEEK.name
+                savedStateHandle[KEY_TIMES_PER_WEEK] = schedule.times
+            }
         }
         savedStateHandle[KEY_TARGET] = habit.dailyTarget
         if (habit.reminderTimes.isNotEmpty()) {
@@ -354,14 +376,12 @@ internal class HabitEditViewModel @AssistedInject constructor(
         if (form.value.isBusy) return
         val nameText = name.text.toString()
         val chosenDays = days.value.toDays()
+        val repetition =
+            Repetition(HabitRepeat.valueOf(repeat.value), chosenDays, timesPerWeek.value)
         val draft = HabitDraft(
             name = nameText,
             icon = HabitIcon.valueOf(icon.value),
-            schedule = if (chosenDays.size == DayOfWeek.entries.size) {
-                Schedule.Daily
-            } else {
-                Schedule.Weekly(chosenDays)
-            },
+            schedule = repetition.toSchedule(),
             dailyTarget = dailyTarget.value,
             reminderTimes = if (hasReminder.value) {
                 reminderTimes.value.toReminders().map { it.time }
@@ -471,11 +491,23 @@ internal class HabitEditViewModel @AssistedInject constructor(
     /** The form's values that live in the handle. */
     private data class Fields(
         val icon: HabitIcon,
-        val days: Set<DayOfWeek>,
+        val repetition: Repetition,
         val dailyTarget: Int,
         val isSeeded: Boolean,
         val dialogs: Dialogs,
     )
+
+    /** How the habit repeats, with the values of both ways. */
+    private data class Repetition(
+        val repeat: HabitRepeat,
+        val days: Set<DayOfWeek>,
+        val timesPerWeek: Int,
+    ) {
+        fun toSchedule(): Schedule = when (repeat) {
+            HabitRepeat.ON_DAYS -> Schedule.Weekly(days).orDaily()
+            HabitRepeat.TIMES_PER_WEEK -> Schedule.TimesPerWeek(timesPerWeek)
+        }
+    }
 
     /** Which question the form is asking, if any. */
     private data class Dialogs(val isConfirmingDelete: Boolean, val isConfirmingDiscard: Boolean)
@@ -488,14 +520,14 @@ internal class HabitEditViewModel @AssistedInject constructor(
     private data class FormValues(
         val name: String,
         val icon: HabitIcon,
-        val days: Set<DayOfWeek>,
+        val schedule: Schedule,
         val dailyTarget: Int,
         val reminderTimes: List<LocalTime>,
     ) {
         constructor(name: String, fields: Fields, reminder: Reminder) : this(
             name = name.trim(),
             icon = fields.icon,
-            days = fields.days,
+            schedule = fields.repetition.toSchedule(),
             dailyTarget = fields.dailyTarget,
             reminderTimes = if (reminder.isOn) {
                 reminder.times.map { it.time }.distinct().sorted()
@@ -508,7 +540,7 @@ internal class HabitEditViewModel @AssistedInject constructor(
             val NEW = FormValues(
                 name = "",
                 icon = HabitIcon.BAMBOO,
-                days = DayOfWeek.entries.toSet(),
+                schedule = Schedule.Daily,
                 dailyTarget = Habit.DAILY_TARGETS.first,
                 reminderTimes = emptyList(),
             )
@@ -516,10 +548,7 @@ internal class HabitEditViewModel @AssistedInject constructor(
             fun of(habit: Habit) = FormValues(
                 name = habit.name,
                 icon = habit.icon,
-                days = when (val schedule = habit.schedule) {
-                    Schedule.Daily -> DayOfWeek.entries.toSet()
-                    is Schedule.Weekly -> schedule.days
-                },
+                schedule = habit.schedule.orDaily(),
                 dailyTarget = habit.dailyTarget,
                 reminderTimes = habit.reminderTimes,
             )
@@ -580,7 +609,9 @@ internal class HabitEditViewModel @AssistedInject constructor(
     private companion object {
         const val KEY_NAME = "name"
         const val KEY_ICON = "icon"
+        const val KEY_REPEAT = "repeat"
         const val KEY_DAYS = "days"
+        const val KEY_TIMES_PER_WEEK = "times_per_week"
         const val KEY_TARGET = "daily_target"
         const val KEY_SEEDED = "seeded"
         const val KEY_CONFIRMING_DELETE = "confirming_delete"
@@ -596,6 +627,14 @@ internal class HabitEditViewModel @AssistedInject constructor(
 
         /** Days in the handle are their ISO numbers, Monday 1 to Sunday 7. */
         val EVERY_DAY: IntArray = DayOfWeek.entries.map { it.value }.toIntArray()
+
+        /** All seven days picked one by one are every day. */
+        fun Schedule.orDaily(): Schedule =
+            if (this is Schedule.Weekly && days.size == DayOfWeek.entries.size) {
+                Schedule.Daily
+            } else {
+                this
+            }
 
         fun IntArray.toDays(): Set<DayOfWeek> = mapTo(mutableSetOf()) { DayOfWeek.of(it) }
 

@@ -16,11 +16,17 @@
 
 package com.debugyu.kongi.domain.habit.model
 
+import assertk.assertFailure
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.time.DayOfWeek
 
 internal class HabitTest {
@@ -101,5 +107,93 @@ internal class HabitTest {
         val recorded = CheckIn(habit.id, TODAY, count = 2, target = 2)
 
         assertThat(habit.dayOn(TODAY, recorded, TODAY)).isEqualTo(recorded.copy(target = 5))
+    }
+
+    @Test
+    fun isExpectedOn_habitWithDaysOfItsOwn_isEveryDayItIsDue() {
+        val habit = habit(schedule = Schedule.Weekly(setOf(DayOfWeek.THURSDAY)))
+
+        assertThat(habit.isExpectedOn(TODAY, emptySet(), DayOfWeek.SUNDAY)).isTrue()
+        assertThat(habit.isExpectedOn(TODAY.plusDays(1), emptySet(), DayOfWeek.SUNDAY)).isFalse()
+    }
+
+    /** The week runs from Sunday 6 to Saturday 12 December. */
+    @Test
+    fun isExpectedOn_timesPerWeek_isOnlyTheDaysTheWeekCannotDoWithout() {
+        val habit = habit(schedule = Schedule.TimesPerWeek(3))
+        fun expected(vararg filled: Int) = (6..12).filter { day ->
+            habit.isExpectedOn(
+                TODAY.withDayOfMonth(day),
+                filled.map { TODAY.withDayOfMonth(it) }.toSet(),
+                DayOfWeek.SUNDAY,
+            )
+        }
+
+        // Nothing done: Thursday is the last day to start on, and after it three no longer fit.
+        assertThat(expected()).containsExactly(10)
+        // One done leaves two to do, so Friday is the last chance.
+        assertThat(expected(7)).containsExactly(7, 11)
+        // All three done: the rest is free, and a day beyond them still counts as done.
+        assertThat(expected(6, 7, 8)).containsExactly(6, 7, 8)
+        assertThat(expected(6, 7, 8, 12)).containsExactly(6, 7, 8, 12)
+    }
+
+    @Test
+    fun isExpectedOn_sevenTimesPerWeek_isEveryDayUntilOneIsMissed() {
+        val habit = habit(schedule = Schedule.TimesPerWeek(7))
+        val sunday = TODAY.withDayOfMonth(6)
+
+        assertThat(habit.isExpectedOn(sunday, emptySet(), DayOfWeek.SUNDAY)).isTrue()
+        assertThat(habit.isExpectedOn(sunday.plusDays(1), setOf(sunday), DayOfWeek.SUNDAY)).isTrue()
+        assertThat(habit.isExpectedOn(sunday.plusDays(1), emptySet(), DayOfWeek.SUNDAY)).isFalse()
+    }
+
+    @Test
+    fun isExpectedOn_daysOfTheWeekBefore_doNotCountTowardsThisOne() {
+        val habit = habit(schedule = Schedule.TimesPerWeek(3))
+        val lastWeek = setOf(3, 4, 5).map { TODAY.withDayOfMonth(it) }.toSet()
+
+        assertThat(habit.isExpectedOn(TODAY, lastWeek, DayOfWeek.SUNDAY)).isTrue()
+    }
+
+    @Test
+    fun isExpectedOn_weekTheHabitWasCreatedIn_asksForNothing() {
+        val tuesday = TODAY.withDayOfMonth(8)
+        val habit = habit(schedule = Schedule.TimesPerWeek(3), createdOn = tuesday)
+
+        assertThat(habit.isExpectedOn(TODAY, emptySet(), DayOfWeek.SUNDAY)).isFalse()
+        assertThat(habit.isExpectedOn(TODAY, setOf(TODAY), DayOfWeek.SUNDAY)).isTrue()
+        // With weeks from Tuesday on, it was there from the first day and Sunday 13 is needed.
+        assertThat(habit.isExpectedOn(TODAY.plusDays(2), emptySet(), DayOfWeek.TUESDAY)).isTrue()
+    }
+
+    @Test
+    fun isExpectedOn_archivedTimesPerWeek_isNever() {
+        val habit = habit(schedule = Schedule.TimesPerWeek(3), archived = true)
+
+        assertThat(habit.isExpectedOn(TODAY, setOf(TODAY), DayOfWeek.SUNDAY)).isFalse()
+    }
+
+    @Test
+    fun weekProgressOn_countsTheFilledDaysOfThatWeek() {
+        val habit = habit(schedule = Schedule.TimesPerWeek(2))
+        val filled = setOf(5, 6, 8, 12, 13).map { TODAY.withDayOfMonth(it) }.toSet()
+
+        val progress = habit.weekProgressOn(TODAY, filled, DayOfWeek.SUNDAY)
+
+        assertThat(progress).isEqualTo(WeekProgress(filledDays = 3, target = 2))
+        assertThat(progress?.isDone).isEqualTo(true)
+    }
+
+    @Test
+    fun weekProgressOn_habitWithDaysOfItsOwn_isNull() {
+        assertThat(habit().weekProgressOn(TODAY, setOf(TODAY), DayOfWeek.SUNDAY)).isNull()
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, 8])
+    fun timesPerWeek_outsideAWeek_isRefused(times: Int) {
+        assertFailure { Schedule.TimesPerWeek(times) }
+            .isInstanceOf(IllegalArgumentException::class)
     }
 }

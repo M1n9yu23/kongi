@@ -22,6 +22,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.prop
+import com.debugyu.kongi.core.domain.FakeAppClock
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.model.HabitStats
@@ -30,6 +31,7 @@ import com.debugyu.kongi.domain.habit.model.habit
 import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import java.time.ZoneOffset
 
 internal class ObserveHabitStatsUseCaseTest {
 
@@ -38,7 +40,11 @@ internal class ObserveHabitStatsUseCaseTest {
         initialHabits = listOf(stored),
         initialCheckIns = listOf(CheckIn(stored.id, TODAY.minusDays(1), count = 1, target = 1)),
     )
-    private val observeStats = ObserveHabitStatsUseCase(repository)
+    private val observeStats =
+        ObserveHabitStatsUseCase(
+            repository,
+            FakeAppClock(TODAY.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
+        )
 
     @Test
     fun invoke_emitsStatsOfTheStoredHistory() = runTest {

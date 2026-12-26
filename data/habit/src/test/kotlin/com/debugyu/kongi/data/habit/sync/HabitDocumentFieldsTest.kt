@@ -21,8 +21,10 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import assertk.assertions.prop
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -161,6 +163,33 @@ internal class HabitDocumentFieldsTest {
             .isEqualTo(listOf(LocalTime.of(7, 30)))
     }
 
+    @Test
+    fun timesPerWeek_readsBackAsWritten() {
+        val record = RECORD.copy(scheduleDays = null, timesPerWeek = 3)
+        val fields = HabitUpload(SYNC_ID, HabitChange.Saved(record, UPDATED_AT), emptyList())
+            .toFields()
+
+        assertThat(fields[HabitFields.TIMES_PER_WEEK]).isEqualTo(3L)
+        assertThat(habitDocumentOf(SYNC_ID, fields).habit).isEqualTo(record)
+    }
+
+    @Test
+    fun timesPerWeek_absentOutOfRangeOrBesideDays_isLeftOut() {
+        val everyDay = savedFields() + (HabitFields.SCHEDULE_DAYS to null)
+        val unreadable = listOf(
+            everyDay - HabitFields.TIMES_PER_WEEK,
+            everyDay + (HabitFields.TIMES_PER_WEEK to 0L),
+            everyDay + (HabitFields.TIMES_PER_WEEK to 8L),
+            // Version 0.1.0 chose days and left the number as it was.
+            savedFields() + (HabitFields.TIMES_PER_WEEK to 3L),
+        )
+
+        for (fields in unreadable) {
+            assertThat(habitDocumentOf(SYNC_ID, fields).habit).isNotNull()
+                .prop(HabitRecord::timesPerWeek).isNull()
+        }
+    }
+
     private fun savedFields(): Map<String, Any?> =
         HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), emptyList()).toFields()
 
@@ -177,6 +206,7 @@ internal class HabitDocumentFieldsTest {
             name = "Stretch",
             icon = "STRETCH",
             scheduleDays = 0b1000101,
+            timesPerWeek = null,
             dailyTarget = 3,
             reminderTimes = listOf(LocalTime.of(7, 30), LocalTime.of(21, 5)),
             archived = true,

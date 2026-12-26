@@ -21,15 +21,18 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import com.debugyu.kongi.core.domain.FakeAppClock
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.HabitProgress
 import com.debugyu.kongi.domain.habit.model.Schedule
 import com.debugyu.kongi.domain.habit.model.TODAY
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.domain.habit.model.habit
 import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import java.time.DayOfWeek
+import java.time.ZoneOffset
 
 internal class ObserveHabitsOnUseCaseTest {
 
@@ -41,7 +44,10 @@ internal class ObserveHabitsOnUseCaseTest {
     private val repository = FakeHabitRepository(
         listOf(daily, thursdays, fridays, archived, tomorrowsNew),
     )
-    private val observeHabitsOn = ObserveHabitsOnUseCase(repository)
+    private val observeHabitsOn = ObserveHabitsOnUseCase(
+        repository,
+        FakeAppClock(TODAY.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
+    )
 
     @Test
     fun invoke_listsOnlyHabitsDueThatDayInCreationOrder() = runTest {
@@ -84,5 +90,27 @@ internal class ObserveHabitsOnUseCaseTest {
         repository.habits.value = emptyList()
 
         observeHabitsOn(TODAY).test { assertThat(awaitItem()).isEmpty() }
+    }
+
+    @Test
+    fun invoke_timesPerWeek_isListedEveryDayWithItsWeek() = runTest {
+        val gym = habit(id = 6, schedule = Schedule.TimesPerWeek(2))
+        repository.habits.value = listOf(gym)
+        // Sunday counts for this week, the Saturday before it does not.
+        repository.checkIns.value = listOf(5, 6).map {
+            CheckIn(gym.id, TODAY.withDayOfMonth(it), count = 1, target = 1)
+        }
+
+        observeHabitsOn(TODAY).test {
+            assertThat(awaitItem()).containsExactly(
+                HabitProgress(gym, count = 0, isExpected = false, WeekProgress(1, target = 2)),
+            )
+
+            repository.checkIn(gym.id, TODAY)
+
+            assertThat(awaitItem()).containsExactly(
+                HabitProgress(gym, count = 1, isExpected = true, WeekProgress(2, target = 2)),
+            )
+        }
     }
 }

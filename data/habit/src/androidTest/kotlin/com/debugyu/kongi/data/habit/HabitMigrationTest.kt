@@ -166,6 +166,31 @@ internal class HabitMigrationTest {
         )
     }
 
+    @Test
+    fun migrate5To6_keepsEveryScheduleAsItWas() {
+        helper.createDatabase(NAME, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO habits (id, name, icon, schedule_days, daily_target, reminder_time, " +
+                    "archived, created_on, created_at, position, sync_id, updated_at, pending, " +
+                    "deleted) VALUES " +
+                    "(1, 'Read', 'BOOK', NULL, 1, NULL, 0, '2026-12-02', 2, 2, 'read', 7, 0, 0), " +
+                    "(2, 'Walk', 'WALK', 5, 1, NULL, 0, '2026-12-01', 1, 1, 'walk', 7, 0, 0)",
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(NAME, 6, true, MIGRATION_5_6)
+
+        val rows = db.query("SELECT schedule_days, times_per_week, pending FROM habits ORDER BY id")
+            .use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(List(cursor.columnCount) { cursor.getString(it) })
+                    }
+                }
+            }
+        assertThat(rows).containsExactly(listOf(null, null, "0"), listOf("5", null, "0"))
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
     }

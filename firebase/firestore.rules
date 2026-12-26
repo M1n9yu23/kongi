@@ -72,11 +72,11 @@ service cloud.firestore {
     }
 
     // A habit with its days, or only days when the habit fields have not arrived yet.
-    // `createdAt`, `position` and `reminderTimes` come with the habit fields; documents written
-    // before they existed lack them.
+    // `createdAt`, `position`, `reminderTimes` and `timesPerWeek` come with the habit fields;
+    // documents written before they existed lack them.
     function isHabitDocument(data) {
       return data.keys().hasOnly(habitFields().concat(
-          ['createdAt', 'position', 'reminderTimes', 'days', 'serverUpdatedAt']))
+          ['createdAt', 'position', 'reminderTimes', 'timesPerWeek', 'days', 'serverUpdatedAt']))
         && (!data.keys().hasAny(habitFields()) || hasHabitFields(data))
         && (!('createdAt' in data)
           || (data.keys().hasAny(habitFields()) && data.createdAt is int && data.createdAt >= 0))
@@ -84,7 +84,14 @@ service cloud.firestore {
           || (data.keys().hasAny(habitFields()) && data.position is int))
         && (!('reminderTimes' in data)
           || (data.keys().hasAny(habitFields()) && isReminderTimes(data.reminderTimes)))
+        && (!('timesPerWeek' in data)
+          || (data.keys().hasAny(habitFields()) && isTimesPerWeek(data.timesPerWeek)))
         && data.get('days', {}) is map;
+    }
+
+    // How many days a week the habit asks for, or null when it names its days or is due every day.
+    function isTimesPerWeek(value) {
+      return value == null || (value is int && value >= 1 && value <= 7);
     }
 
     // Times of day such as '07:30', at most one for each minute of the day. Rules cannot loop
@@ -123,7 +130,7 @@ service cloud.firestore {
     // field and passes.
     function isNewerHabitChange(before, after) {
       return !after.diff(before).affectedKeys()
-          .hasAny(habitFields().concat(['position', 'reminderTimes']))
+          .hasAny(habitFields().concat(['position', 'reminderTimes', 'timesPerWeek']))
         || after.updatedAt > before.get('updatedAt', -1);
     }
 

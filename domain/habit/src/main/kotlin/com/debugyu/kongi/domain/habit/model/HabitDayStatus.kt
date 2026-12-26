@@ -31,8 +31,8 @@ enum class HabitDayStatus {
     DUE,
 
     /**
-     * A day the schedule skips, with no completion. From today on it also covers every day of an
-     * archived habit, which expects nothing until it is brought back.
+     * A day the schedule does not name, with no completion. From today on it also covers every day
+     * of an archived habit, which expects nothing until it is brought back.
      */
     NOT_DUE,
 

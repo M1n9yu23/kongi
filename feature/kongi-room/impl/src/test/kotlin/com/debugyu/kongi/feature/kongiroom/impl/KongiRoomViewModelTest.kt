@@ -93,7 +93,7 @@ internal class KongiRoomViewModelTest {
         clockTicks = ticks,
         observePet = ObservePetUseCase(petRepository),
         observeKongiGrowth = ObserveKongiGrowthUseCase(habitRepository, petRepository),
-        observeKongiMood = ObserveKongiMoodUseCase(habitRepository),
+        observeKongiMood = ObserveKongiMoodUseCase(habitRepository, clock),
     )
 
     private fun TestScope.viewModel(

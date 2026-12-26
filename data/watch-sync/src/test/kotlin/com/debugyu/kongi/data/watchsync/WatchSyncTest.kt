@@ -98,8 +98,8 @@ internal class WatchSyncTest {
         snapshots = TodaySnapshotSource(
             clock = clock,
             clockTicks = ticks,
-            observeHabitsOn = ObserveHabitsOnUseCase(habits),
-            observeKongiMood = ObserveKongiMoodUseCase(habits),
+            observeHabitsOn = ObserveHabitsOnUseCase(habits, clock),
+            observeKongiMood = ObserveKongiMoodUseCase(habits, clock),
             observeKongiGrowth = ObserveKongiGrowthUseCase(habits, pets),
             observePet = ObservePetUseCase(pets),
         ),

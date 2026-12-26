@@ -18,6 +18,9 @@ package com.debugyu.kongi.domain.pet.model
 
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.Habit
+import com.debugyu.kongi.domain.habit.model.filledDaysByHabit
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -39,6 +42,10 @@ import java.time.LocalTime
  * count every due habit, filled by the target recorded that day ([CheckIn.isFilled]); today uses
  * the current target, as the today list does.
  *
+ * A habit done some [times a week][com.debugyu.kongi.domain.habit.model.Schedule.TimesPerWeek] is
+ * due only on the days that count for it ([Habit.isExpectedOn]), so a day the user keeps free
+ * lowers nothing.
+ *
  * Archived habits are left out entirely: they are resting, not missed.
  */
 internal object KongiMoodCalculator {
@@ -59,19 +66,29 @@ internal object KongiMoodCalculator {
     val WAKE_UP: LocalTime = LocalTime.of(6, 0)
 
     private const val PERCENT = 100
+    private const val DAYS_BEFORE_IN_WEEK = 6L
 
     /**
-     * Returns the mood at [now], from [habits] and [checkIns] that cover at least the
-     * [RECENT_DAYS] days ending on the date of [now]. Check-ins outside those days are ignored.
+     * Returns the mood at [now], from [habits] and [checkIns] that cover at least the days from
+     * [firstDayNeeded] to the date of [now].
      */
-    fun calculate(habits: List<Habit>, checkIns: List<CheckIn>, now: LocalDateTime): KongiMood {
+    fun calculate(
+        habits: List<Habit>,
+        checkIns: List<CheckIn>,
+        now: LocalDateTime,
+        firstDayOfWeek: DayOfWeek,
+    ): KongiMood {
         if (isNight(now.toLocalTime())) return KongiMood.Asleep
 
         val today = now.toLocalDate()
         val active = habits.filterNot { it.archived }
         val byDay = checkIns.associateBy { it.habitId to it.date }
+        val filledDays = checkIns.filledDaysByHabit()
+        fun dueOn(date: LocalDate) = active.filter {
+            it.isExpectedOn(date, filledDays[it.id].orEmpty(), firstDayOfWeek)
+        }
 
-        val dueToday = active.filter { it.isDueOn(today) }
+        val dueToday = dueOn(today)
         val filledToday = dueToday.count { habit ->
             (byDay[habit.id to today]?.count ?: 0) >= habit.dailyTarget
         }
@@ -81,7 +98,7 @@ internal object KongiMoodCalculator {
         var due = filledToday
         for (daysAgo in 1L until RECENT_DAYS) {
             val date = today.minusDays(daysAgo)
-            active.filter { it.isDueOn(date) }.forEach { habit ->
+            dueOn(date).forEach { habit ->
                 due++
                 if (byDay[habit.id to date]?.isFilled == true) filled++
             }
@@ -95,6 +112,13 @@ internal object KongiMoodCalculator {
         }
         return if (byRate == KongiMood.Gloomy && filledToday > 0) KongiMood.Calm else byRate
     }
+
+    /**
+     * The first day whose check-ins the mood on [today] depends on: the earliest of the
+     * [RECENT_DAYS] days, with the days of its week before it, whichever day the week starts on.
+     */
+    fun firstDayNeeded(today: LocalDate): LocalDate =
+        today.minusDays(RECENT_DAYS - 1).minusDays(DAYS_BEFORE_IN_WEEK)
 
     private fun isNight(time: LocalTime): Boolean =
         !time.isBefore(SLEEP_START) || time.isBefore(WAKE_UP)

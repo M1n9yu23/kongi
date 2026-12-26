@@ -55,6 +55,8 @@ internal class HabitMapperTest {
             Schedule.Daily,
             Schedule.Weekly(setOf(DayOfWeek.SATURDAY)),
             Schedule.Weekly(DayOfWeek.entries.toSet()),
+            Schedule.TimesPerWeek(1),
+            Schedule.TimesPerWeek(7),
         )
 
         for (schedule in schedules) {
@@ -106,6 +108,7 @@ internal class HabitMapperTest {
                 name = "Read",
                 icon = "BOOK",
                 scheduleDays = null,
+                timesPerWeek = null,
                 dailyTarget = 2,
                 reminderTimes = listOf(LocalTime.of(21, 0)),
                 archived = false,
@@ -156,6 +159,7 @@ internal class HabitMapperTest {
             name = "Old name",
             icon = "BOOK",
             scheduleDays = null,
+            timesPerWeek = null,
             dailyTarget = 1,
             reminderTimes = emptyList(),
             archived = false,

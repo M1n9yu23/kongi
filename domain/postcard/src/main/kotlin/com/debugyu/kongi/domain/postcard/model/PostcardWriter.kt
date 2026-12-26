@@ -19,11 +19,13 @@ package com.debugyu.kongi.domain.postcard.model
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.habit.model.Schedule
+import com.debugyu.kongi.domain.habit.model.filledDaysByHabit
+import com.debugyu.kongi.domain.habit.model.startOfWeek
 import com.debugyu.kongi.domain.pet.model.GrowthMilestone
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 /**
  * Decides which postcards are still to come and where each is from.
@@ -65,9 +67,7 @@ internal object PostcardWriter {
             .mapTo(sortedSetOf()) { it.date.startOfWeek(firstDayOfWeek) }
         if (firstDays.isEmpty()) return emptyList()
 
-        val daysFilled = checkIns.filter { it.isFilled }
-            .groupBy({ it.habitId }, { it.date })
-            .mapValues { (_, dates) -> dates.toSet() }
+        val daysFilled = checkIns.filledDaysByHabit()
         val lastVisits = sent.groupBy { it.place }
             .mapValuesTo(mutableMapOf()) { (_, postcards) -> postcards.maxOf { it.firstDay } }
 
@@ -101,12 +101,9 @@ internal object PostcardWriter {
                 .thenByDescending { it.distance },
         )
 
-    private fun LocalDate.startOfWeek(firstDayOfWeek: DayOfWeek): LocalDate =
-        with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
-
     /** The seven days from [firstDay] on, over all [habits]. */
     private class Week(
-        firstDay: LocalDate,
+        private val firstDay: LocalDate,
         private val habits: List<Habit>,
         private val daysFilled: Map<HabitId, Set<LocalDate>>,
     ) {
@@ -125,15 +122,26 @@ internal object PostcardWriter {
          */
         val reach: TravelDistance = run {
             val filled = keptHabits.sumOf { it.days }
-            val expected = habits.sumOf { habit ->
-                days.count { habit.isFilledOn(it) || habit.isDueOn(it) }
-            }
+            val expected = habits.sumOf { it.expectedDays() }
             when {
                 filled == 0 -> TravelDistance.Near
                 filled * PARTS >= expected * PARTS_FOR_FAR -> TravelDistance.Far
                 filled * PARTS >= expected -> TravelDistance.Halfway
                 else -> TravelDistance.Near
             }
+        }
+
+        /**
+         * The days this week asked of the habit, with every day it was filled on. A habit done some
+         * times a week asks for that many, unless it was created after the week began.
+         */
+        private fun Habit.expectedDays(): Int {
+            val schedule = schedule
+            if (schedule !is Schedule.TimesPerWeek) {
+                return days.count { isFilledOn(it) || isDueOn(it) }
+            }
+            val filled = days.count { isFilledOn(it) }
+            return if (isDueOn(firstDay)) maxOf(filled, schedule.times) else filled
         }
 
         private fun Habit.isFilledOn(day: LocalDate): Boolean = day in daysFilled[id].orEmpty()

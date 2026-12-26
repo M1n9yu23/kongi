@@ -82,6 +82,8 @@ import com.debugyu.kongi.feature.habitedit.impl.component.HabitIconPicker
 import com.debugyu.kongi.feature.habitedit.impl.component.NotificationNotice
 import com.debugyu.kongi.feature.habitedit.impl.component.PunctualityNotice
 import com.debugyu.kongi.feature.habitedit.impl.component.ReminderTimeRow
+import com.debugyu.kongi.feature.habitedit.impl.component.RepeatPicker
+import com.debugyu.kongi.feature.habitedit.impl.component.TimesPerWeekStepper
 import com.debugyu.kongi.feature.habitedit.impl.component.WeekdayPicker
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -217,7 +219,7 @@ internal fun HabitEditRoot(
 }
 
 /**
- * A top bar with back, then the form: the name, the icon, the days, how many times a day, the
+ * A top bar with back, then the form: the name, the icon, how it repeats, how many times a day, the
  * reminders and, for a stored habit, archiving and deleting, scrolling above the save button, which
  * stays above the keyboard. While a stored habit loads the screen below the bar stays empty; a
  * habit that is gone or could not be read gets a message and a way back instead of the form.
@@ -303,13 +305,26 @@ private fun ColumnScope.HabitForm(
                 enabled = enabled,
             )
         }
-        FormSection(stringResource(R.string.habit_edit_days_label)) {
-            WeekdayPicker(
-                days = state.days,
-                onDayClick = { onAction(HabitEditAction.OnDayClick(it)) },
-                errorText = state.daysError?.asString(),
+        FormSection(stringResource(R.string.habit_edit_repeat_label)) {
+            RepeatPicker(
+                selected = state.repeat,
+                onSelect = { onAction(HabitEditAction.OnRepeatClick(it)) },
                 enabled = enabled,
             )
+            when (state.repeat) {
+                HabitRepeat.ON_DAYS -> WeekdayPicker(
+                    days = state.days,
+                    onDayClick = { onAction(HabitEditAction.OnDayClick(it)) },
+                    errorText = state.daysError?.asString(),
+                    enabled = enabled,
+                )
+
+                HabitRepeat.TIMES_PER_WEEK -> TimesPerWeekStepper(
+                    times = state.timesPerWeek,
+                    onTimesChange = { onAction(HabitEditAction.OnTimesPerWeekChange(it)) },
+                    enabled = enabled,
+                )
+            }
         }
         FormSection(stringResource(R.string.habit_edit_target_label)) {
             DailyTargetStepper(
@@ -370,7 +385,12 @@ private fun ReminderFields(
     onAction: (HabitEditAction) -> Unit,
 ) {
     PixelSwitchRow(
-        text = stringResource(R.string.habit_edit_reminder_switch),
+        text = stringResource(
+            when (state.repeat) {
+                HabitRepeat.ON_DAYS -> R.string.habit_edit_reminder_switch
+                HabitRepeat.TIMES_PER_WEEK -> R.string.habit_edit_reminder_switch_times_per_week
+            },
+        ),
         description = if (state.areRemindersSwitchedOff) {
             stringResource(R.string.habit_edit_reminder_switched_off)
         } else {
@@ -496,6 +516,13 @@ private fun EditPreview() = HabitEditScreenPreview(
         notificationPermission = PermissionState.NOT_DETERMINED,
     ),
     name = "책 열 쪽 읽기",
+)
+
+@Preview(name = "Times a week", showBackground = true, heightDp = 1200)
+@Composable
+private fun TimesPerWeekPreview() = HabitEditScreenPreview(
+    HabitEditState(isNew = true, repeat = HabitRepeat.TIMES_PER_WEEK),
+    name = "헬스장 가기",
 )
 
 @Preview(name = "Errors", showBackground = true, heightDp = 1200)

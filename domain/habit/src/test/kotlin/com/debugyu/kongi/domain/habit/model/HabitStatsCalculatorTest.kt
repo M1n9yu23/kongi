@@ -18,6 +18,7 @@ package com.debugyu.kongi.domain.habit.model
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import org.junit.jupiter.api.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -30,6 +31,12 @@ internal class HabitStatsCalculatorTest {
     private val monWedFri = habit(
         id = 1,
         schedule = Schedule.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)),
+        createdOn = TODAY.minusDays(DAYS_BEFORE_WINDOW),
+    )
+
+    private val twiceAWeek = habit(
+        id = 1,
+        schedule = Schedule.TimesPerWeek(2),
         createdOn = TODAY.minusDays(DAYS_BEFORE_WINDOW),
     )
 
@@ -260,14 +267,100 @@ internal class HabitStatsCalculatorTest {
         assertThat(stats.longestStreak).isEqualTo(400)
     }
 
+    /** Weeks run from Sunday; this one began on 6 December. */
+    @Test
+    fun calculate_timesPerWeek_countsWeeksInARowThatHadThemAll() {
+        // Two each in the weeks of 22 and 29 November, one so far in this one.
+        val stats = calculate(
+            twiceAWeek,
+            filled(november(23), november(27), november(30), date(5), date(7)),
+        )
+
+        assertThat(stats.currentStreak).isEqualTo(2)
+        assertThat(stats.longestStreak).isEqualTo(2)
+        assertThat(stats.thisWeek).isEqualTo(WeekProgress(filledDays = 1, target = 2))
+    }
+
+    @Test
+    fun calculate_timesPerWeek_countsThisWeekOnceItIsDone() {
+        val stats = calculate(twiceAWeek, filled(november(30), date(5), date(7), TODAY))
+
+        assertThat(stats.currentStreak).isEqualTo(2)
+    }
+
+    @Test
+    fun calculate_timesPerWeek_weekShortOfItsNumberBreaksTheStreak() {
+        val stats = calculate(
+            twiceAWeek,
+            filled(november(16), november(17), november(23), november(24), date(1)),
+        )
+
+        assertThat(stats.currentStreak).isEqualTo(0)
+        assertThat(stats.longestStreak).isEqualTo(2)
+    }
+
+    @Test
+    fun calculate_timesPerWeek_rateIsOverFiveWeeksWithoutDaysBeyondTheNumber() {
+        // The window starts on 8 November; 7 is outside it. Four in one week count as two.
+        val stats = calculate(
+            twiceAWeek,
+            filled(november(7), november(9), november(10), november(11), november(12), date(7)),
+        )
+
+        assertThat(stats.recentFilledDays).isEqualTo(3)
+        // Two for each of the four weeks that are over, and the one day of this week.
+        assertThat(stats.recentDueDays).isEqualTo(9)
+    }
+
+    @Test
+    fun calculate_timesPerWeekCreatedMidWeek_firstWeekCountsOnlyWhatWasFilled() {
+        // Created on Friday 27 November, in the week of the 22nd.
+        val young = twiceAWeek.copy(createdOn = november(27))
+
+        val stats = calculate(young, filled(november(28), november(30), date(1)))
+
+        assertThat(stats).isEqualTo(
+            HabitStats(
+                currentStreak = 1,
+                longestStreak = 1,
+                recentFilledDays = 3,
+                recentDueDays = 3,
+                thisWeek = WeekProgress(filledDays = 0, target = 2),
+            ),
+        )
+    }
+
+    @Test
+    fun calculate_timesPerWeekCreatedToday_hasNoRateYet() {
+        val stats = calculate(twiceAWeek.copy(createdOn = TODAY), emptyList())
+
+        assertThat(stats.recentCompletionPercent).isNull()
+    }
+
+    @Test
+    fun calculate_timesPerWeek_weeksFollowTheFirstDay() {
+        // Sunday 6 and Monday 7: one week from Sunday on, two from Monday on.
+        val days = filled(date(6), date(7))
+
+        val fromSunday =
+            HabitStatsCalculator.calculate(twiceAWeek, days, TODAY, DayOfWeek.SUNDAY)
+        val fromMonday =
+            HabitStatsCalculator.calculate(twiceAWeek, days, TODAY, DayOfWeek.MONDAY)
+
+        assertThat(fromSunday.currentStreak).isEqualTo(1)
+        assertThat(fromMonday.currentStreak).isEqualTo(0)
+    }
+
     private fun calculate(habit: Habit, checkIns: List<CheckIn>): HabitStats =
-        HabitStatsCalculator.calculate(habit, checkIns, TODAY)
+        HabitStatsCalculator.calculate(habit, checkIns, TODAY, DayOfWeek.SUNDAY)
 
     private fun filled(vararg dates: LocalDate): List<CheckIn> =
         dates.map { CheckIn(HabitId(1), it, count = 1, target = 1) }
 
     /** Returns a date in December 2026, the month of [TODAY]. */
     private fun date(dayOfMonth: Int): LocalDate = TODAY.withDayOfMonth(dayOfMonth)
+
+    private fun november(dayOfMonth: Int): LocalDate = LocalDate.of(2026, 11, dayOfMonth)
 
     private companion object {
         /** Old enough that the whole recent window lies after creation. */

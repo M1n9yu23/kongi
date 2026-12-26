@@ -140,7 +140,7 @@ internal class DecorateViewModelTest {
             observeOwnedItems = ObserveOwnedItemsUseCase(repository),
             observeLeafBalance = ObserveLeafBalanceUseCase(habits, repository),
             observeKongiGrowth = ObserveKongiGrowthUseCase(habits, pets),
-            observeKongiMood = ObserveKongiMoodUseCase(habits),
+            observeKongiMood = ObserveKongiMoodUseCase(habits, clock),
             bringHome = BringHomeItemUseCase(habits, repository),
             giveSnack = GiveSnackUseCase(habits, repository),
             saveCabin = SaveCabinUseCase(repository),

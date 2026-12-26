@@ -29,6 +29,12 @@ internal sealed interface HabitEditAction {
     /** Adds [day] to the days the habit repeats on, or takes it away. */
     data class OnDayClick(val day: DayOfWeek) : HabitEditAction
 
+    /** Switches between days of the week and a number of times a week; both keep their values. */
+    data class OnRepeatClick(val repeat: HabitRepeat) : HabitEditAction
+
+    /** Sets how many days a week the habit is done on. */
+    data class OnTimesPerWeekChange(val times: Int) : HabitEditAction
+
     data object OnTargetDecreaseClick : HabitEditAction
 
     data object OnTargetIncreaseClick : HabitEditAction

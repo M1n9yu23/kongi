@@ -18,6 +18,7 @@ package com.debugyu.kongi.domain.pet.model
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEqualTo
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.Schedule
@@ -36,7 +37,12 @@ internal class KongiMoodCalculatorTest {
         vararg checkIns: CheckIn,
         habits: List<Habit> = listOf(first, second),
         time: LocalTime = LocalTime.NOON,
-    ): KongiMood = KongiMoodCalculator.calculate(habits, checkIns.toList(), TODAY.atTime(time))
+    ): KongiMood = KongiMoodCalculator.calculate(
+        habits,
+        checkIns.toList(),
+        TODAY.atTime(time),
+        DayOfWeek.SUNDAY,
+    )
 
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource(
@@ -170,5 +176,39 @@ internal class KongiMoodCalculatorTest {
     fun calculate_checkInOlderThanWindow_isIgnored() {
         // Three days ago is outside the three days ending today.
         assertThat(mood(day(first, 3), day(second, 3))).isEqualTo(KongiMood.Gloomy)
+    }
+
+    /** The week began on Sunday the 6th, so on Thursday three days are left. */
+    @Test
+    fun calculate_timesPerWeekWithDaysToSpare_doesNotKeepTheDayFromSparkling() {
+        val twice = habit(id = 2, schedule = Schedule.TimesPerWeek(2))
+        val thrice = habit(id = 2, schedule = Schedule.TimesPerWeek(3))
+
+        assertThat(mood(day(first, 0), habits = listOf(first, twice)))
+            .isEqualTo(KongiMood.Sparkling)
+        assertThat(mood(day(first, 0), habits = listOf(first, thrice)))
+            .isNotEqualTo(KongiMood.Sparkling)
+    }
+
+    @Test
+    fun calculate_timesPerWeekFilledToday_isSparkling() {
+        val twice = habit(schedule = Schedule.TimesPerWeek(2))
+
+        assertThat(mood(day(twice, 0), habits = listOf(twice))).isEqualTo(KongiMood.Sparkling)
+    }
+
+    @Test
+    fun calculate_timesPerWeekLeftForLater_missesNothing() {
+        val twice = habit(schedule = Schedule.TimesPerWeek(2))
+
+        assertThat(mood(habits = listOf(twice))).isEqualTo(KongiMood.Calm)
+    }
+
+    @Test
+    fun calculate_timesPerWeekNeededDayPassed_countsAsMissed() {
+        // Four a week, none done: Wednesday was the last day all four still fitted.
+        val four = habit(schedule = Schedule.TimesPerWeek(4))
+
+        assertThat(mood(habits = listOf(four))).isEqualTo(KongiMood.Gloomy)
     }
 }

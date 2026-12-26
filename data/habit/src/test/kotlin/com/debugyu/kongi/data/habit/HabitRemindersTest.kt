@@ -325,4 +325,21 @@ internal class HabitRemindersTest {
             shown.remove(id)
         }
     }
+
+    /** The week began on Sunday 2026-12-06. */
+    @Test
+    fun onAlarm_timesPerWeek_staysQuietOnceTheWeekIsDone() = runTest {
+        clock.instant = seoulInstant(today, 8)
+        val twice = water.copy(schedule = Schedule.TimesPerWeek(2))
+        val lastWeek = CheckIn(water.id, today.minusDays(5), count = 1, target = 1)
+        val days = listOf(today.minusDays(4), today.minusDays(1)).map { lastWeek.copy(date = it) }
+
+        reminders(FakeHabitRepository(listOf(twice), days.take(1) + lastWeek)).onAlarm(1)
+        assertThat(notifier.shown.keys).containsOnly(1L)
+        notifier.shown.clear()
+
+        reminders(FakeHabitRepository(listOf(twice), days)).onAlarm(1)
+        assertThat(notifier.shown).isEmpty()
+        assertThat(alarms.set).isEqualTo(mapOf(1L to seoulInstant(today.plusDays(1), 8)))
+    }
 }

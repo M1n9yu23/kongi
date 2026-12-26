@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.habit.sync
 
+import com.debugyu.kongi.domain.habit.model.Schedule
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -30,6 +31,13 @@ internal object HabitFields {
     const val NAME = "name"
     const val ICON = "icon"
     const val SCHEDULE_DAYS = "scheduleDays"
+
+    /**
+     * How many days a week the habit asks for, or null when it names its days or is due every day.
+     * Absent from documents version 0.1.0 made; that version shows such a habit as due every day
+     * and leaves the field alone when it changes others.
+     */
+    const val TIMES_PER_WEEK = "timesPerWeek"
     const val DAILY_TARGET = "dailyTarget"
 
     /** The first reminder time, or null for none: all that version 0.1.0 reads and writes. */
@@ -94,6 +102,7 @@ internal fun HabitUpload.toFields(): Map<String, Any?> = buildMap {
             put(HabitFields.NAME, habit.name)
             put(HabitFields.ICON, habit.icon)
             put(HabitFields.SCHEDULE_DAYS, habit.scheduleDays?.toLong())
+            put(HabitFields.TIMES_PER_WEEK, habit.timesPerWeek?.toLong())
             put(HabitFields.DAILY_TARGET, habit.dailyTarget.toLong())
             put(HabitFields.REMINDER_TIME, habit.reminderTimes.firstOrNull()?.toString())
             put(HabitFields.REMINDER_TIMES, habit.reminderTimes.map { it.toString() })
@@ -130,10 +139,15 @@ private fun habitRecordOf(fields: Map<String, Any?>): HabitRecord? {
         ?: createdOn.atStartOfDay(ZoneOffset.UTC).toInstant()
     val reminderText = fields[HabitFields.REMINDER_TIME] as? String
     val firstReminder = reminderText?.let { parseOrNull { LocalTime.parse(it) } ?: return null }
+    val scheduleDays = fields.int(HabitFields.SCHEDULE_DAYS)
     return HabitRecord(
         name = fields[HabitFields.NAME] as? String ?: return null,
         icon = fields[HabitFields.ICON] as? String ?: return null,
-        scheduleDays = fields.int(HabitFields.SCHEDULE_DAYS),
+        scheduleDays = scheduleDays,
+        // Days are written together with a null here, so a number beside days is one version 0.1.0
+        // left behind when it chose them.
+        timesPerWeek = fields.int(HabitFields.TIMES_PER_WEEK)
+            ?.takeIf { scheduleDays == null && it in Schedule.TimesPerWeek.TIMES },
         dailyTarget = fields.int(HabitFields.DAILY_TARGET) ?: return null,
         reminderTimes = reminderTimesOf(fields[HabitFields.REMINDER_TIMES], firstReminder),
         archived = fields[HabitFields.ARCHIVED] as? Boolean ?: return null,

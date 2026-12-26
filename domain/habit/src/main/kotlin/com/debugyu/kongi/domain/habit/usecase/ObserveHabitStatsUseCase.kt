@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.domain.habit.usecase
 
+import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.model.HabitStats
 import com.debugyu.kongi.domain.habit.model.HabitStatsCalculator
@@ -35,12 +36,15 @@ import javax.inject.Inject
  * caller passes the date and asks again with the next one after midnight; the flow itself never
  * moves to a new day.
  */
-class ObserveHabitStatsUseCase @Inject constructor(private val repository: HabitRepository) {
+class ObserveHabitStatsUseCase @Inject constructor(
+    private val repository: HabitRepository,
+    private val clock: AppClock,
+) {
 
     operator fun invoke(id: HabitId, today: LocalDate): Flow<HabitStats?> = combine(
         repository.observeHabit(id),
         repository.observeCheckIns(id),
     ) { habit, checkIns ->
-        habit?.let { HabitStatsCalculator.calculate(it, checkIns, today) }
+        habit?.let { HabitStatsCalculator.calculate(it, checkIns, today, clock.firstDayOfWeek()) }
     }.distinctUntilChanged()
 }

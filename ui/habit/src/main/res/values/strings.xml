@@ -59,6 +59,16 @@
         <item quantity="one"><xliff:g id="times" example="1">%2$d</xliff:g> time a day on <xliff:g id="days" example="Mon, Wed, Fri">%1$s</xliff:g></item>
         <item quantity="other"><xliff:g id="times" example="3">%2$d</xliff:g> times a day on <xliff:g id="days" example="Mon, Wed, Fri">%1$s</xliff:g></item>
     </plurals>
+    <!-- How often a habit repeats when it is done once a day on some number of days a week, whichever they are. Shown under the habit's name in the habit list and on its detail screen. %1$d is the number. [CHAR LIMIT=32] -->
+    <plurals name="habit_schedule_times_a_week">
+        <item quantity="one"><xliff:g id="times" example="1">%1$d</xliff:g> time a week</item>
+        <item quantity="other"><xliff:g id="times" example="3">%1$d</xliff:g> times a week</item>
+    </plurals>
+    <!-- The same as habit_schedule_times_a_week for a habit done more than once a day. Only used inside habit_schedule_days_times, where the days otherwise go, as in "2 times a day on 3 days a week". %1$d is the number of days. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_schedule_days_a_week">
+        <item quantity="one"><xliff:g id="days" example="1">%1$d</xliff:g> day a week</item>
+        <item quantity="other"><xliff:g id="days" example="3">%1$d</xliff:g> days a week</item>
+    </plurals>
     <!-- Put between the short names of the days a habit repeats on, as in "Mon, Wed, Fri". Keep the quotes so that spaces are not trimmed. [CHAR LIMIT=4] -->
     <string name="habit_schedule_day_separator">", "</string>
 </resources>

@@ -174,4 +174,18 @@ internal class HabitMonthCalculatorTest {
         dates.map { CheckIn(HabitId(1), it, count = 1, target = 1) }
 
     private fun HabitMonth.on(date: LocalDate): HabitDayStatus = days[date.dayOfMonth - 1]
+
+    @Test
+    fun calculate_timesPerWeek_showsWhatWasDoneAndNoDayMissedOrDue() {
+        val habit = habit(schedule = Schedule.TimesPerWeek(3))
+        val filled = TODAY.minusDays(2)
+        val checkIns = listOf(CheckIn(habit.id, filled, count = 1, target = 1))
+
+        val days =
+            HabitMonthCalculator.calculate(habit, checkIns, YearMonth.from(TODAY), TODAY).days
+
+        assertThat(days[filled.dayOfMonth - 1]).isEqualTo(HabitDayStatus.FILLED)
+        assertThat(days.filterNot { it == HabitDayStatus.FILLED }.toSet())
+            .isEqualTo(setOf(HabitDayStatus.NOT_DUE))
+    }
 }

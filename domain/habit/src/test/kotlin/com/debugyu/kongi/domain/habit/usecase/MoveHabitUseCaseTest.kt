@@ -20,6 +20,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import com.debugyu.kongi.core.domain.DataError
+import com.debugyu.kongi.core.domain.FakeAppClock
 import com.debugyu.kongi.core.domain.Outcome
 import com.debugyu.kongi.domain.habit.error.HabitError
 import com.debugyu.kongi.domain.habit.model.HabitId
@@ -29,6 +30,7 @@ import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import java.time.ZoneOffset
 
 internal class MoveHabitUseCaseTest {
 
@@ -43,7 +45,14 @@ internal class MoveHabitUseCaseTest {
         val result = moveHabit(first.id, after = second.id)
 
         assertThat(result).isEqualTo(Outcome.Success(Unit))
-        assertThat(ObserveHabitsOnUseCase(repository)(TODAY).first().map { it.habit.id })
+        assertThat(
+            ObserveHabitsOnUseCase(
+                repository,
+                FakeAppClock(TODAY.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
+            )(TODAY).first().map {
+                it.habit.id
+            },
+        )
             .containsExactly(second.id, first.id, third.id)
     }
 

@@ -28,21 +28,31 @@ import java.time.format.TextStyle
 /**
  * Returns how often a habit repeats, in a few words: "Every day", or its days in the order the
  * locale starts the week, such as "Mon, Wed, Fri", followed by how many times a day when it is
- * more than once. A weekly schedule that names all seven days reads as every day.
+ * more than once. A weekly schedule that names all seven days reads as every day, and a habit done
+ * some times a week as that number: "3 times a week".
  */
 @Composable
 @ReadOnlyComposable
 fun habitScheduleText(schedule: Schedule, dailyTarget: Int): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val days = (schedule as? Schedule.Weekly)?.days
-        ?.takeIf { it.size < DayOfWeek.entries.size }
-        ?.let { chosen ->
-            localeWeek(locale)
-                .filter { it in chosen }
-                .joinToString(stringResource(R.string.habit_schedule_day_separator)) {
-                    it.getDisplayName(TextStyle.SHORT, locale)
-                }
-        }
+    if (schedule is Schedule.TimesPerWeek && dailyTarget == 1) {
+        return pluralStringResource(
+            R.plurals.habit_schedule_times_a_week,
+            schedule.times,
+            schedule.times,
+        )
+    }
+    val days = when (schedule) {
+        Schedule.Daily -> null
+
+        is Schedule.Weekly -> weekdaysText(schedule.days)
+
+        // "Times" would be read as the times a day here.
+        is Schedule.TimesPerWeek -> pluralStringResource(
+            R.plurals.habit_schedule_days_a_week,
+            schedule.times,
+            schedule.times,
+        )
+    }
     return when {
         days == null && dailyTarget == 1 -> stringResource(R.string.habit_schedule_every_day)
 
@@ -58,4 +68,17 @@ fun habitScheduleText(schedule: Schedule, dailyTarget: Int): String {
             dailyTarget,
         )
     }
+}
+
+/** The short names of [days] in the locale's order, or null when they are all seven. */
+@Composable
+@ReadOnlyComposable
+private fun weekdaysText(days: Set<DayOfWeek>): String? {
+    if (days.size == DayOfWeek.entries.size) return null
+    val locale = LocalConfiguration.current.locales[0]
+    return localeWeek(locale)
+        .filter { it in days }
+        .joinToString(stringResource(R.string.habit_schedule_day_separator)) {
+            it.getDisplayName(TextStyle.SHORT, locale)
+        }
 }

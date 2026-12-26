@@ -23,6 +23,7 @@ import com.debugyu.kongi.data.habit.MIGRATION_1_2
 import com.debugyu.kongi.data.habit.MIGRATION_2_3
 import com.debugyu.kongi.data.habit.MIGRATION_3_4
 import com.debugyu.kongi.data.habit.MIGRATION_4_5
+import com.debugyu.kongi.data.habit.MIGRATION_5_6
 import com.debugyu.kongi.data.habit.dao.HabitDao
 import com.debugyu.kongi.data.habit.dao.HabitSyncDao
 import dagger.Module
@@ -44,7 +45,13 @@ internal object HabitStorageModule {
     @Singleton
     fun habitDatabase(@ApplicationContext context: Context): HabitDatabase =
         Room.databaseBuilder(context, HabitDatabase::class.java, HabitDatabase.NAME)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6,
+            )
             .build()
 
     @Provides

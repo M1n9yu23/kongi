@@ -76,6 +76,15 @@ class HabitEditScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = "+h1800dp")
+    fun timesPerWeek_whole_asksForANumber() = capture(TIMES_PER_WEEK, name = "헬스장 가기")
+
+    @Test
+    @Config(qualifiers = "+en-h2900dp-night", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun timesPerWeek_wholeEnglishNightLargeFont_wrapsWithoutClipping() =
+        capture(TIMES_PER_WEEK, name = "Go to the gym")
+
+    @Test
+    @Config(qualifiers = "+h1800dp")
     fun errors_whole_showUnderTheirFields() = capture(
         HabitEditState(
             isNew = true,
@@ -131,6 +140,8 @@ class HabitEditScreenScreenshotTest {
     @Test fun loading_showsOnlyTheBar() = capture(HabitEditState(isNew = false))
 
     private companion object {
+        val TIMES_PER_WEEK = HabitEditState(isNew = true, repeat = HabitRepeat.TIMES_PER_WEEK)
+
         val EDITED = HabitEditState(
             isNew = false,
             content = HabitEditContent.FORM,

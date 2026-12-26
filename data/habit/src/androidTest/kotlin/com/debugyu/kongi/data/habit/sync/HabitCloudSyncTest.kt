@@ -579,6 +579,7 @@ internal class HabitCloudSyncTest {
         name = name,
         icon = "BOOK",
         scheduleDays = null,
+        timesPerWeek = null,
         dailyTarget = 1,
         reminderTimes = reminderTimes,
         archived = false,

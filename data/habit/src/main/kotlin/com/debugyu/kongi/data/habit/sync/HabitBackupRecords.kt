@@ -46,6 +46,7 @@ internal data class HabitRecord(
     val name: String,
     val icon: String,
     val scheduleDays: Int?,
+    val timesPerWeek: Int?,
     val dailyTarget: Int,
     val reminderTimes: List<LocalTime>,
     val archived: Boolean,
