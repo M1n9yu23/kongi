@@ -26,6 +26,7 @@ import com.debugyu.kongi.core.designsystem.testing.captureScreen
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.Schedule
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitCalendarUi
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitDayUi
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitDetailUi
@@ -102,6 +103,13 @@ class HabitDetailScreenScreenshotTest {
     )
 
     @Test
+    fun timesPerWeek_light_countsInWeeks() = capture(TIMES_PER_WEEK)
+
+    @Test
+    @Config(qualifiers = "+en-night", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun timesPerWeek_englishNightLargeFont_wrapsWithoutClipping() = capture(TIMES_PER_WEEK)
+
+    @Test
     fun recordFailed_keepsHabit() =
         capture(FOUND.copy(stats = null, calendar = null, isRecordFailed = true))
 
@@ -137,6 +145,31 @@ class HabitDetailScreenScreenshotTest {
                 recordableDays = LocalDate.of(2026, 11, 2)..YearMonth.of(2026, 12).atDay(TODAY),
                 canShowPrevious = true,
                 canShowNext = false,
+            ),
+        )
+
+        val TIMES_PER_WEEK = FOUND.copy(
+            habit = HABIT.copy(
+                name = "헬스장 가기",
+                icon = HabitIcon.DUMBBELL,
+                schedule = Schedule.TimesPerWeek(3),
+            ),
+            stats = HabitStatsUi(
+                currentStreak = 2,
+                longestStreak = 6,
+                recentFilledDays = 11,
+                recentDueDays = 13,
+                recentPercent = 84,
+                thisWeek = WeekProgress(filledDays = 1, target = 3),
+            ),
+            calendar = FOUND.calendar?.copy(
+                marks = List(31) { index ->
+                    if (index in setOf(1, 3, 4, 7)) {
+                        PixelCalendarMark.DONE
+                    } else {
+                        PixelCalendarMark.OFF
+                    }
+                },
             ),
         )
 

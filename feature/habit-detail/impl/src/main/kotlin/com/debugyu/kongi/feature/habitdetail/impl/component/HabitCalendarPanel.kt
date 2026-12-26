@@ -39,6 +39,9 @@ import com.debugyu.kongi.ui.habit.localeWeek
  *
  * Tapping a day the habit has lived through picks it, and what is recorded for it can be changed
  * under the calendar. Until a [day] is picked, a line there says so.
+ *
+ * [hasOwnDays] tells whether the habit names the days it is due. For one done some times a week an
+ * empty day is no day off, so screen readers hear that nothing is recorded instead.
  */
 @Composable
 internal fun HabitCalendarPanel(
@@ -46,6 +49,7 @@ internal fun HabitCalendarPanel(
     day: HabitDayUi?,
     onAction: (HabitDetailAction) -> Unit,
     modifier: Modifier = Modifier,
+    hasOwnDays: Boolean = true,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     PixelPanel(modifier = modifier) {
@@ -69,6 +73,11 @@ internal fun HabitCalendarPanel(
                 clickableDays = calendar.recordableDays,
                 dayClickLabel = stringResource(R.string.habit_detail_day_change),
                 onDayClick = { onAction(HabitDetailAction.OnDayClick(it)) },
+                offLabel = if (hasOwnDays) {
+                    null
+                } else {
+                    stringResource(R.string.habit_detail_day_not_recorded)
+                },
             )
             if (day == null) {
                 Text(

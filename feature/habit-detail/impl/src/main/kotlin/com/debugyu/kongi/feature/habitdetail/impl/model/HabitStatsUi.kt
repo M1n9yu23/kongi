@@ -18,12 +18,15 @@ package com.debugyu.kongi.feature.habitdetail.impl.model
 
 import androidx.compose.runtime.Immutable
 import com.debugyu.kongi.domain.habit.model.HabitStats
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 
 /**
  * A habit's record as the detail screen shows it, from [HabitStats].
  *
  * @property recentPercent the share of the recent scheduled days that were filled, in whole
  * percent, or null when no day counts yet.
+ * @property thisWeek how far this week has come for a habit done some times a week, whose streaks
+ * are in weeks; null for one counted by the day.
  */
 @Immutable
 internal data class HabitStatsUi(
@@ -32,6 +35,7 @@ internal data class HabitStatsUi(
     val recentFilledDays: Int,
     val recentDueDays: Int,
     val recentPercent: Int?,
+    val thisWeek: WeekProgress? = null,
 )
 
 internal fun HabitStats.toUi(): HabitStatsUi = HabitStatsUi(
@@ -40,4 +44,5 @@ internal fun HabitStats.toUi(): HabitStatsUi = HabitStatsUi(
     recentFilledDays = recentFilledDays,
     recentDueDays = recentDueDays,
     recentPercent = recentCompletionPercent,
+    thisWeek = thisWeek,
 )

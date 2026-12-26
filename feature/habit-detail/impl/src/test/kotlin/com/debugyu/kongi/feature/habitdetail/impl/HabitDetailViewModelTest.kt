@@ -477,7 +477,7 @@ internal class HabitDetailViewModelTest {
         clock = clock,
         clockTicks = ticks,
         observeHabit = ObserveHabitUseCase(repository),
-        observeHabitStats = ObserveHabitStatsUseCase(repository),
+        observeHabitStats = ObserveHabitStatsUseCase(repository, clock),
         observeHabitMonth = ObserveHabitMonthUseCase(repository),
         observeHabitDay = ObserveHabitDayUseCase(repository),
         checkInHabit = CheckInHabitUseCase(repository, clock),

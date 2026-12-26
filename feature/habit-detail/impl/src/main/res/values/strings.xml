@@ -32,6 +32,20 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> day</item>
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> days</item>
     </plurals>
+    <!-- A number of weeks, shown next to habit_detail_current_streak and habit_detail_longest_streak for a habit done some number of times a week: weeks in a row that had them all. %1$d is the number. [CHAR LIMIT=16] -->
+    <plurals name="habit_detail_weeks">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> week</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> weeks</item>
+    </plurals>
+    <!-- Label of how many days this week a habit done some number of times a week has been done, on its detail screen. [CHAR LIMIT=32] -->
+    <string name="habit_detail_this_week">This week</string>
+    <!-- Shown next to habit_detail_this_week: days done this week out of the number the week asks for. %1$d is done, which can be more, %2$d the number. [CHAR LIMIT=8] -->
+    <string name="habit_detail_this_week_count"><xliff:g id="done" example="1">%1$d</xliff:g>/<xliff:g id="target" example="3">%2$d</xliff:g></string>
+    <!-- What a screen reader says for habit_detail_this_week with its number. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_detail_this_week_description">
+        <item quantity="one"><xliff:g id="done" example="0">%1$d</xliff:g> of <xliff:g id="target" example="1">%2$d</xliff:g> time this week</item>
+        <item quantity="other"><xliff:g id="done" example="1">%1$d</xliff:g> of <xliff:g id="target" example="3">%2$d</xliff:g> times this week</item>
+    </plurals>
     <!-- Label of the share of the habit's scheduled days in the last 30 days that were filled, on its detail screen. [CHAR LIMIT=32] -->
     <string name="habit_detail_recent_rate">Last 30 days</string>
     <!-- A share in whole percent, shown next to habit_detail_recent_rate. %1$d is the number, from 0 to 100. [CHAR LIMIT=8] -->
@@ -45,8 +59,19 @@
     <string name="habit_detail_recent_none">None yet</string>
     <!-- Line under habit_detail_recent_rate while no day counts yet. [CHAR LIMIT=NONE] -->
     <string name="habit_detail_recent_none_message">This shows up once a scheduled day has passed or today is filled.</string>
+    <!-- In place of habit_detail_recent_rate for a habit done some number of times a week: the share of those times done in the last 5 weeks, this week included. [CHAR LIMIT=32] -->
+    <string name="habit_detail_recent_rate_weeks">Last 5 weeks</string>
+    <!-- Line under habit_detail_recent_rate_weeks. %1$d is how many times the habit was done, %2$d how many times those weeks asked for. [CHAR LIMIT=NONE] -->
+    <plurals name="habit_detail_recent_days_of_weeks">
+        <item quantity="one">Done <xliff:g id="done" example="1">%1$d</xliff:g> of <xliff:g id="due" example="1">%2$d</xliff:g> time</item>
+        <item quantity="other">Done <xliff:g id="done" example="11">%1$d</xliff:g> of <xliff:g id="due" example="15">%2$d</xliff:g> times</item>
+    </plurals>
+    <!-- Line under habit_detail_recent_rate_weeks while nothing counts yet. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_recent_none_message_weeks">This shows up once a full week has passed or today is filled.</string>
     <!-- Line under the calendar on a habit's detail screen while no day is picked. Tapping a day of the calendar, from the day the habit was made to today, lets the user correct whether they did it. [CHAR LIMIT=NONE] -->
     <string name="habit_detail_day_hint">Tap a past day or today to change its record.</string>
+    <!-- What a screen reader says after the date of a day without a record, past or to come, in the calendar of a habit done some number of times a week on whichever days. [CHAR LIMIT=NONE] -->
+    <string name="habit_detail_day_not_recorded">Nothing recorded</string>
     <!-- What a screen reader says a tap on a day of the calendar does on a habit's detail screen. [CHAR LIMIT=NONE] -->
     <string name="habit_detail_day_change">Change record</string>
     <!-- Screen reader label of the box with the number of times the habit was done on the day picked in the calendar. [CHAR LIMIT=NONE] -->

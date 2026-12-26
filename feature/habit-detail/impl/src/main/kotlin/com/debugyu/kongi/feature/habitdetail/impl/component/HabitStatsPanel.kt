@@ -27,10 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.debugyu.kongi.core.designsystem.component.PixelPanel
 import com.debugyu.kongi.core.designsystem.component.PixelProgressBar
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.feature.habitdetail.impl.R
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitStatsUi
 
@@ -38,19 +40,23 @@ import com.debugyu.kongi.feature.habitdetail.impl.model.HabitStatsUi
  * A habit's record in one panel: the run of filled days it is on now, its longest run, and how
  * many of its scheduled days in the last 30 were filled, as a percentage with a bar and in days.
  * Before any day counts the last line says when it will. Each line is read out as one item.
+ *
+ * A habit done some times a week starts with how far this week has come, and the rest is counted in
+ * weeks.
  */
 @Composable
 internal fun HabitStatsPanel(stats: HabitStatsUi, modifier: Modifier = Modifier) {
     PixelPanel(modifier = modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.itemGap)) {
+            if (stats.thisWeek != null) ThisWeekLine(stats.thisWeek)
             StatLine(
                 label = stringResource(R.string.habit_detail_current_streak),
-                value = days(stats.currentStreak),
+                value = streak(stats.currentStreak, stats),
                 modifier = Modifier.semantics(mergeDescendants = true) {},
             )
             StatLine(
                 label = stringResource(R.string.habit_detail_longest_streak),
-                value = days(stats.longestStreak),
+                value = streak(stats.longestStreak, stats),
                 modifier = Modifier.semantics(mergeDescendants = true) {},
             )
             RecentLine(stats)
@@ -59,13 +65,39 @@ internal fun HabitStatsPanel(stats: HabitStatsUi, modifier: Modifier = Modifier)
 }
 
 @Composable
+private fun ThisWeekLine(week: WeekProgress) {
+    val spoken = pluralStringResource(
+        R.plurals.habit_detail_this_week_description,
+        week.target,
+        week.filledDays,
+        week.target,
+    )
+    StatLine(
+        label = stringResource(R.string.habit_detail_this_week),
+        value = stringResource(R.string.habit_detail_this_week_count, week.filledDays, week.target),
+        modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+    )
+}
+
+@Composable
 private fun RecentLine(stats: HabitStatsUi) {
     val percent = stats.recentPercent
+    val isByWeek = stats.thisWeek != null
     val detail = if (percent == null) {
-        stringResource(R.string.habit_detail_recent_none_message)
+        stringResource(
+            if (isByWeek) {
+                R.string.habit_detail_recent_none_message_weeks
+            } else {
+                R.string.habit_detail_recent_none_message
+            },
+        )
     } else {
         pluralStringResource(
-            R.plurals.habit_detail_recent_days,
+            if (isByWeek) {
+                R.plurals.habit_detail_recent_days_of_weeks
+            } else {
+                R.plurals.habit_detail_recent_days
+            },
             stats.recentDueDays,
             stats.recentFilledDays,
             stats.recentDueDays,
@@ -76,7 +108,13 @@ private fun RecentLine(stats: HabitStatsUi) {
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.itemGap),
     ) {
         StatLine(
-            label = stringResource(R.string.habit_detail_recent_rate),
+            label = stringResource(
+                if (isByWeek) {
+                    R.string.habit_detail_recent_rate_weeks
+                } else {
+                    R.string.habit_detail_recent_rate
+                },
+            ),
             value = if (percent == null) {
                 stringResource(R.string.habit_detail_recent_none)
             } else {
@@ -123,8 +161,12 @@ private fun StatLine(label: String, value: String, modifier: Modifier = Modifier
     }
 }
 
+/** The length of a streak in weeks or in days, whichever the habit is counted by. */
 @Composable
-private fun days(count: Int): String =
-    pluralStringResource(R.plurals.habit_detail_days, count, count)
+private fun streak(length: Int, stats: HabitStatsUi): String = pluralStringResource(
+    if (stats.thisWeek != null) R.plurals.habit_detail_weeks else R.plurals.habit_detail_days,
+    length,
+    length,
+)
 
 private const val FULL_PERCENT = 100f

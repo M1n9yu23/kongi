@@ -110,14 +110,26 @@ internal class HabitCalendarPanelTest {
         composeRule.onNodeWithContentDescription("Add one").assertIsNotEnabled()
     }
 
-    private fun show(initial: HabitDayUi? = null) {
+    @Test
+    fun habitWithoutDaysOfItsOwn_emptyDayIsNoDayOff() {
+        show(mark = PixelCalendarMark.OFF, hasOwnDays = false)
+
+        composeRule.onNodeWithContentDescription("Friday, December 11, Nothing recorded")
+            .assertExists()
+    }
+
+    private fun show(
+        initial: HabitDayUi? = null,
+        mark: PixelCalendarMark = PixelCalendarMark.DONE,
+        hasOwnDays: Boolean = true,
+    ) {
         day = initial
         composeRule.setContent {
             AppTheme {
                 HabitCalendarPanel(
                     calendar = HabitCalendarUi(
                         month = december,
-                        marks = List(december.lengthOfMonth()) { PixelCalendarMark.DONE },
+                        marks = List(december.lengthOfMonth()) { mark },
                         today = december.atDay(13),
                         recordableDays = LocalDate.of(2026, 11, 2)..december.atDay(13),
                         canShowPrevious = true,
@@ -125,6 +137,7 @@ internal class HabitCalendarPanelTest {
                     ),
                     day = day,
                     onAction = { actions += it },
+                    hasOwnDays = hasOwnDays,
                 )
             }
         }

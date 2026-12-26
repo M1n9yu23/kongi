@@ -18,9 +18,11 @@ package com.debugyu.kongi.feature.habitdetail.impl.component
 
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.feature.habitdetail.impl.model.HabitStatsUi
 import org.junit.Rule
 import org.junit.Test
@@ -61,6 +63,16 @@ internal class HabitStatsPanelTest {
         composeRule.onNodeWithText("Last 30 days")
             .assertTextContains("None yet")
             .assertTextContains("This shows up once", substring = true)
+    }
+
+    @Test
+    fun timesPerWeek_readsThisWeekAndCountsInWeeks() {
+        show(STATS.copy(thisWeek = WeekProgress(1, target = 3)))
+
+        composeRule.onNodeWithContentDescription("1 of 3 times this week").assertExists()
+        composeRule.onNodeWithText("Current streak").assertTextContains("4 weeks")
+        composeRule.onNodeWithText("Last 5 weeks")
+            .assertTextContains("Done 10 of 13 times")
     }
 
     private companion object {

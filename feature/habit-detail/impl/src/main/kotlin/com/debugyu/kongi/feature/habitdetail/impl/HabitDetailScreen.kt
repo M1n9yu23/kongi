@@ -193,7 +193,14 @@ private fun HabitRecord(
     ) {
         HabitSummary(habit)
         state.stats?.let { HabitStatsPanel(it) }
-        state.calendar?.let { HabitCalendarPanel(it, state.day, onAction) }
+        state.calendar?.let {
+            HabitCalendarPanel(
+                calendar = it,
+                day = state.day,
+                onAction = onAction,
+                hasOwnDays = habit.schedule !is Schedule.TimesPerWeek,
+            )
+        }
         if (state.isRecordFailed) {
             Text(
                 text = stringResource(R.string.habit_detail_stats_failed),
