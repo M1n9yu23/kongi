@@ -18,8 +18,10 @@ package com.debugyu.kongi.data.watchsync.mapper
 
 import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.RecentDaysDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.domain.habit.model.HabitProgress
+import com.debugyu.kongi.domain.pet.model.KongiCare
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.pet.model.Pet
@@ -39,5 +41,10 @@ internal fun HabitProgress.toTodayHabitDto(): TodayHabitDto = TodayHabitDto(
     },
 )
 
-internal fun Pet.toKongiDto(stage: KongiStage, mood: KongiMood): KongiDto =
-    KongiDto(name = name, stage = stage.name, mood = mood.name)
+internal fun Pet.toKongiDto(stage: KongiStage, mood: KongiMood, recentDays: KongiCare): KongiDto =
+    KongiDto(
+        name = name,
+        stage = stage.name,
+        mood = mood.name,
+        recentDays = RecentDaysDto(due = recentDays.due, filled = recentDays.filled),
+    )

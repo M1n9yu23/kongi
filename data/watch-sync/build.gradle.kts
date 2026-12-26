@@ -26,10 +26,13 @@ dependencies {
     implementation(projects.data.watchSync.protocol)
     implementation(projects.domain.habit)
     implementation(projects.domain.pet)
+    // The watch vibrates only while the phone's setting allows it.
+    implementation(projects.domain.settings)
     implementation(libs.timber)
 
     testImplementation(projects.core.datalayer.testing)
     testImplementation(projects.core.testing)
     testImplementation(projects.domain.habit.testing)
     testImplementation(projects.domain.pet.testing)
+    testImplementation(projects.domain.settings.testing)
 }

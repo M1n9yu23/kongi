@@ -24,6 +24,7 @@ import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestsDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.RecentDaysDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import org.junit.jupiter.api.Test
@@ -86,6 +87,39 @@ internal class WatchSyncFormatTest {
                 """"week":{"filledBefore":1,"target":3,"isNeeded":false}}]}""",
         )
         assertThat(WatchSyncFormat.decodeSnapshot(json.encodeToByteArray())).isEqualTo(weekly)
+    }
+
+    @Test
+    fun encode_recentDaysAndHapticsOff_writesTheAgreedFieldNames() {
+        val told = TodaySnapshotDto(
+            date = "2026-12-13",
+            kongi = KongiDto(
+                name = "콩이",
+                stage = "Baby",
+                mood = "Cheerful",
+                recentDays = RecentDaysDto(due = 4, filled = 3),
+            ),
+            hapticsEnabled = false,
+        )
+
+        val json = WatchSyncFormat.encode(told).decodeToString()
+
+        assertThat(json).isEqualTo(
+            """{"date":"2026-12-13","kongi":{"name":"콩이","stage":"Baby","mood":"Cheerful",""" +
+                """"recentDays":{"due":4,"filled":3}},"hapticsEnabled":false}""",
+        )
+        assertThat(WatchSyncFormat.decodeSnapshot(json.encodeToByteArray())).isEqualTo(told)
+    }
+
+    @Test
+    fun decodeSnapshot_fromAnOlderPhone_vibratesAndHasNoRecentDays() {
+        val json = """{"date":"2026-12-13",""" +
+            """"kongi":{"name":"콩이","stage":"Baby","mood":"Cheerful"}}"""
+
+        val decoded = WatchSyncFormat.decodeSnapshot(json.encodeToByteArray())
+
+        assertThat(decoded?.hapticsEnabled).isEqualTo(true)
+        assertThat(decoded?.kongi?.recentDays).isNull()
     }
 
     @Test

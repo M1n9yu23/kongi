@@ -18,6 +18,7 @@ package com.debugyu.kongi.domain.pet.model
 
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.Habit
+import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.model.filledDaysByHabit
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -78,39 +79,57 @@ internal object KongiMoodCalculator {
         now: LocalDateTime,
         firstDayOfWeek: DayOfWeek,
     ): KongiMood {
-        if (isNight(now.toLocalTime())) return KongiMood.Asleep
-
         val today = now.toLocalDate()
-        val active = habits.filterNot { it.archived }
-        val byDay = checkIns.associateBy { it.habitId to it.date }
-        val filledDays = checkIns.filledDaysByHabit()
-        fun dueOn(date: LocalDate) = active.filter {
-            it.isExpectedOn(date, filledDays[it.id].orEmpty(), firstDayOfWeek)
-        }
+        val counts = checkIns.filter { it.date == today }.associate { it.habitId to it.count }
+        val due = habits.expectedOn(today, checkIns.filledDaysByHabit(), firstDayOfWeek)
+        return moodAt(
+            time = now.toLocalTime(),
+            today = KongiCare(
+                due = due.size,
+                filled = due.count { (counts[it.id] ?: 0) >= it.dailyTarget },
+            ),
+            recentDays = careBefore(today, habits, checkIns, firstDayOfWeek),
+        )
+    }
 
-        val dueToday = dueOn(today)
-        val filledToday = dueToday.count { habit ->
-            (byDay[habit.id to today]?.count ?: 0) >= habit.dailyTarget
-        }
-        if (dueToday.isNotEmpty() && filledToday == dueToday.size) return KongiMood.Sparkling
+    /**
+     * Returns the mood at [time] of a day that has come as far as [today], after [recentDays]: the
+     * rules above, once the habits are counted.
+     */
+    fun moodAt(time: LocalTime, today: KongiCare, recentDays: KongiCare): KongiMood {
+        if (isNight(time)) return KongiMood.Asleep
+        if (today.due > 0 && today.filled == today.due) return KongiMood.Sparkling
 
-        var filled = filledToday
-        var due = filledToday
-        for (daysAgo in 1L until RECENT_DAYS) {
-            val date = today.minusDays(daysAgo)
-            dueOn(date).forEach { habit ->
-                due++
-                if (byDay[habit.id to date]?.isFilled == true) filled++
-            }
-        }
-
+        val due = recentDays.due + today.filled
+        val filled = recentDays.filled + today.filled
         val byRate = when {
             due == 0 -> KongiMood.Calm
             filled * PERCENT >= CHEERFUL_PERCENT * due -> KongiMood.Cheerful
             filled * PERCENT >= CALM_PERCENT * due -> KongiMood.Calm
             else -> KongiMood.Gloomy
         }
-        return if (byRate == KongiMood.Gloomy && filledToday > 0) KongiMood.Calm else byRate
+        return if (byRate == KongiMood.Gloomy && today.filled > 0) KongiMood.Calm else byRate
+    }
+
+    /**
+     * Returns how the last [RECENT_DAYS] days went without [today] itself, from [habits] and
+     * [checkIns] that cover at least the days from [firstDayNeeded] to the one before [today].
+     */
+    fun careBefore(
+        today: LocalDate,
+        habits: List<Habit>,
+        checkIns: List<CheckIn>,
+        firstDayOfWeek: DayOfWeek,
+    ): KongiCare {
+        val filledDays = checkIns.filledDaysByHabit()
+        val days = (1L until RECENT_DAYS).map { today.minusDays(it) }
+        return KongiCare(
+            due = days.sumOf { habits.expectedOn(it, filledDays, firstDayOfWeek).size },
+            filled = days.sumOf { date ->
+                habits.expectedOn(date, filledDays, firstDayOfWeek)
+                    .count { date in filledDays[it.id].orEmpty() }
+            },
+        )
     }
 
     /**
@@ -120,6 +139,14 @@ internal object KongiMoodCalculator {
     fun firstDayNeeded(today: LocalDate): LocalDate =
         today.minusDays(RECENT_DAYS - 1).minusDays(DAYS_BEFORE_IN_WEEK)
 
-    private fun isNight(time: LocalTime): Boolean =
-        !time.isBefore(SLEEP_START) || time.isBefore(WAKE_UP)
+    /** Whether Kongi is in bed at [time]. */
+    fun isNight(time: LocalTime): Boolean = !time.isBefore(SLEEP_START) || time.isBefore(WAKE_UP)
+}
+
+private fun List<Habit>.expectedOn(
+    date: LocalDate,
+    filledDays: Map<HabitId, Set<LocalDate>>,
+    firstDayOfWeek: DayOfWeek,
+): List<Habit> = filter {
+    !it.archived && it.isExpectedOn(date, filledDays[it.id].orEmpty(), firstDayOfWeek)
 }

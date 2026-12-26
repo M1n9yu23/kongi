@@ -20,11 +20,14 @@ import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.ClockTicks
 import com.debugyu.kongi.data.watchsync.mapper.toKongiDto
 import com.debugyu.kongi.data.watchsync.mapper.toTodayHabitDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitsOnUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
+import com.debugyu.kongi.domain.pet.usecase.ObserveRecentCareUseCase
+import com.debugyu.kongi.domain.settings.usecase.ObserveSettingsUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -36,8 +39,8 @@ import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /**
- * Today's habits and Kongi as the watch shows them, without the request ids, which [WatchSync]
- * adds.
+ * Today's habits and Kongi as the watch shows them and whether it may vibrate, without the request
+ * ids, which [WatchSync] adds.
  *
  * It follows the phone's clock like the today screen does: the habits move to the next day at
  * midnight and Kongi's mood is read again on the hour.
@@ -48,8 +51,10 @@ internal class TodaySnapshotSource @Inject constructor(
     private val clockTicks: ClockTicks,
     private val observeHabitsOn: ObserveHabitsOnUseCase,
     private val observeKongiMood: ObserveKongiMoodUseCase,
+    private val observeRecentCare: ObserveRecentCareUseCase,
     private val observeKongiGrowth: ObserveKongiGrowthUseCase,
     private val observePet: ObservePetUseCase,
+    private val observeSettings: ObserveSettingsUseCase,
 ) {
 
     fun snapshots(): Flow<TodaySnapshotDto> {
@@ -61,17 +66,24 @@ internal class TodaySnapshotSource @Inject constructor(
                 val date = hour.toLocalDate()
                 combine(
                     observeHabitsOn(date),
-                    observeKongiMood(hour),
-                    observeKongiGrowth(),
-                    observePet(),
-                ) { habits, mood, growth, pet ->
+                    kongiAt(hour),
+                    observeSettings().map { it.hapticsEnabled }.distinctUntilChanged(),
+                ) { habits, kongi, hapticsEnabled ->
                     TodaySnapshotDto(
                         date = date.toString(),
-                        kongi = pet?.toKongiDto(growth.stage, mood),
+                        kongi = kongi,
                         habits = habits.map { it.toTodayHabitDto() },
+                        hapticsEnabled = hapticsEnabled,
                     )
                 }
             }
             .distinctUntilChanged()
     }
+
+    private fun kongiAt(hour: LocalDateTime): Flow<KongiDto?> = combine(
+        observeKongiMood(hour),
+        observeRecentCare(hour.toLocalDate()),
+        observeKongiGrowth(),
+        observePet(),
+    ) { mood, recentDays, growth, pet -> pet?.toKongiDto(growth.stage, mood, recentDays) }
 }

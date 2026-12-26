@@ -35,6 +35,7 @@ import com.debugyu.kongi.data.watchsync.protocol.dto.CheckActions
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestsDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.RecentDaysDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import com.debugyu.kongi.domain.habit.model.CheckIn
@@ -53,6 +54,9 @@ import com.debugyu.kongi.domain.pet.repository.FakePetRepository
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
+import com.debugyu.kongi.domain.pet.usecase.ObserveRecentCareUseCase
+import com.debugyu.kongi.domain.settings.repository.FakeSettingsRepository
+import com.debugyu.kongi.domain.settings.usecase.ObserveSettingsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -81,6 +85,7 @@ internal class WatchSyncTest {
     private val book = habit(id = 2, name = "책 읽기", icon = HabitIcon.BOOK, dailyTarget = 3)
     private val habits = FakeHabitRepository(initialHabits = listOf(water, book))
     private val pets = FakePetRepository(initialPet = Pet("콩이", adoptedOn = today.minusDays(3)))
+    private val settings = FakeSettingsRepository()
 
     private fun habit(id: Long, name: String, icon: HabitIcon, dailyTarget: Int) = Habit(
         id = HabitId(id),
@@ -101,8 +106,10 @@ internal class WatchSyncTest {
             clockTicks = ticks,
             observeHabitsOn = ObserveHabitsOnUseCase(habits, clock),
             observeKongiMood = ObserveKongiMoodUseCase(habits, clock),
+            observeRecentCare = ObserveRecentCareUseCase(habits, clock),
             observeKongiGrowth = ObserveKongiGrowthUseCase(habits, pets),
             observePet = ObservePetUseCase(pets),
+            observeSettings = ObserveSettingsUseCase(settings),
         ),
         checkInHabit = CheckInHabitUseCase(habits, clock),
         undoCheckIn = UndoCheckInUseCase(habits, clock),
@@ -140,6 +147,26 @@ internal class WatchSyncTest {
 
     private fun countOn(habit: Habit, date: LocalDate = today): Int =
         habits.checkIns.value.find { it.habitId == habit.id && it.date == date }?.count ?: 0
+
+    @Test
+    fun publish_daysBeforeToday_tellsTheWatchHowTheyWent() = runTest {
+        habits.checkIn(water.id, today.minusDays(1))
+        val (_, job) = start()
+
+        assertThat(published()?.kongi?.recentDays).isEqualTo(RecentDaysDto(due = 4, filled = 1))
+        job.cancel()
+    }
+
+    @Test
+    fun publish_vibrationTurnedOff_tellsTheWatch() = runTest {
+        val (_, job) = start()
+        assertThat(published()?.hapticsEnabled).isEqualTo(true)
+
+        settings.setHapticsEnabled(false)
+
+        assertThat(published()?.hapticsEnabled).isEqualTo(false)
+        job.cancel()
+    }
 
     @Test
     fun initialize_publishesTodaysHabitsAndKongi() = runTest {

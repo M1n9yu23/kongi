@@ -32,6 +32,7 @@ import kotlinx.serialization.Serializable
  * @property habits the habits due on [date], in the user's order.
  * @property handledRequestIds the [CheckRequestDto.id]s the phone has applied and the watch still
  *   lists. A watch drops a request from its list once the id appears here.
+ * @property hapticsEnabled whether the user lets controls vibrate; true from phones that do not say.
  */
 @Serializable
 data class TodaySnapshotDto(
@@ -39,19 +40,33 @@ data class TodaySnapshotDto(
     @SerialName("kongi") val kongi: KongiDto? = null,
     @SerialName("habits") val habits: List<TodayHabitDto> = emptyList(),
     @SerialName("handledRequestIds") val handledRequestIds: List<String> = emptyList(),
+    @SerialName("hapticsEnabled") val hapticsEnabled: Boolean = true,
 )
 
 /**
  * Kongi on the snapshot's date.
  *
- * @property mood the mood at the hour the snapshot was published.
+ * @property mood the mood at the hour the snapshot was published, for watches that do not work it
+ *   out themselves.
+ * @property recentDays how the days before the snapshot's date went, from which the watch works out
+ *   the mood after its own taps and at its own hour; null from phones that do not say.
  */
 @Serializable
 data class KongiDto(
     @SerialName("name") val name: String,
     @SerialName("stage") val stage: String,
     @SerialName("mood") val mood: String,
+    @SerialName("recentDays") val recentDays: RecentDaysDto? = null,
 )
+
+/**
+ * How the days before the snapshot's date went, as far back as the mood looks.
+ *
+ * @property due how many habits those days asked for.
+ * @property filled how many of them were filled.
+ */
+@Serializable
+data class RecentDaysDto(@SerialName("due") val due: Int, @SerialName("filled") val filled: Int)
 
 /**
  * One habit due on the snapshot's date.
