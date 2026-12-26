@@ -19,6 +19,7 @@ package com.debugyu.kongi.feature.homewidget
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
 import com.debugyu.kongi.core.designsystem.theme.AppColorSchemes
+import com.debugyu.kongi.core.pixelart.ArtColors
 
 /**
  * The widget's colours, each a light and a dark one by the same role as in the app. The launcher
@@ -38,6 +39,17 @@ internal object WidgetColors {
 
     /** The status line, on [face]. */
     val text: ColorProvider = ColorProvider(day = light.onSurface, night = dark.onSurface)
+
+    /** A habit's count, under its name. */
+    val textVariant: ColorProvider =
+        ColorProvider(day = light.onSurfaceVariant, night = dark.onSurfaceVariant)
+
+    /** The inside of a checkbox, and its mark: painted alike in both themes, as in the app. */
+    val checkedFace: ColorProvider =
+        ColorProvider(day = ArtColors.Grove.blue, night = ArtColors.Grove.blue)
+    val checkMark: ColorProvider =
+        ColorProvider(day = ArtColors.Grove.ink, night = ArtColors.Grove.ink)
+    val uncheckedFace: ColorProvider = ColorProvider(day = light.surface, night = dark.surface)
 
     /** The done part of the bar. */
     val barFill: ColorProvider = ColorProvider(day = light.secondary, night = dark.secondary)

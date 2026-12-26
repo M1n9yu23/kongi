@@ -20,9 +20,9 @@ plugins {
     alias(libs.plugins.convention.screenshot)
 }
 
-// The phone's home screen widget: Kongi and how far today has come. Like the watch tile, it is not
-// a destination other screens open, so there is no api module: only the phone app depends on this
-// one, to merge its receiver into the manifest.
+// The phone's home screen widget: Kongi, how far today has come and the habits to tick off. Like
+// the watch tile, it is not a destination other screens open, so there is no api module: only the
+// phone app depends on this one, to merge its receiver into the manifest.
 dependencies {
     // Its colours by role, light and dark; PixelScale comes along through its api.
     implementation(projects.core.designsystem)
@@ -31,6 +31,7 @@ dependencies {
     implementation(projects.core.presentation)
     implementation(projects.domain.habit)
     implementation(projects.domain.pet)
+    implementation(projects.ui.habit)
     implementation(projects.ui.pet)
     implementation(libs.androidx.glance.appwidget)
     // Glance runs each widget session in WorkManager and asks for 2.7.1 at least. Without this,

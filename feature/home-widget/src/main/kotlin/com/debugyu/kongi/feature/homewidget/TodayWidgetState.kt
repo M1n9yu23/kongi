@@ -16,9 +16,13 @@
 
 package com.debugyu.kongi.feature.homewidget
 
+import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.model.HabitProgress
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
+import java.time.LocalDate
 
 /** What the today widget shows. */
 internal sealed interface TodayWidgetState {
@@ -29,13 +33,43 @@ internal sealed interface TodayWidgetState {
     /** Today's records could not be read; the app says what went wrong. */
     data object Unavailable : TodayWidgetState
 
-    /** Kongi as it feels now and how far today has come; [progress] is null when nothing is due. */
+    /**
+     * Kongi as it feels now, and [date] as it stands: the [habits] due, in the user's order, and
+     * how far the day has come. [progress] is null when the day asks for nothing, whether no habit
+     * is due or every one of them can wait for another day.
+     */
     data class Ready(
         val stage: KongiStage,
         val mood: KongiMood,
+        val date: LocalDate,
+        val habits: List<TodayWidgetHabit>,
         val progress: TodayWidgetProgress?,
     ) : TodayWidgetState
 }
+
+/**
+ * One habit as its row in the widget shows it: [count] of the [target] completions done, whether
+ * that fills the day, and how far the [week] has come for a habit done some times a week.
+ */
+internal data class TodayWidgetHabit(
+    val id: HabitId,
+    val name: String,
+    val icon: HabitIcon,
+    val count: Int,
+    val target: Int,
+    val isFilled: Boolean,
+    val week: WeekProgress?,
+)
+
+internal fun HabitProgress.toWidgetHabit() = TodayWidgetHabit(
+    id = habit.id,
+    name = habit.name,
+    icon = habit.icon,
+    count = count,
+    target = habit.dailyTarget,
+    isFilled = isFilled,
+    week = week,
+)
 
 /** [filled] of the [due] habits due today have met their daily target. [due] is at least 1. */
 internal data class TodayWidgetProgress(val filled: Int, val due: Int) {

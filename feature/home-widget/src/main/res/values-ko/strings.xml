@@ -17,8 +17,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Name of the home screen widget in the launcher's widget list. The widget shows the pet and how many of today's habits are done. [CHAR LIMIT=20] -->
     <string name="home_widget_label">오늘의 습관</string>
-    <!-- Under home_widget_label in the launcher's widget list: what the widget shows. The pet is a panda the user raises in the app; do not use its name, which the user picks. [CHAR LIMIT=60] -->
-    <string name="home_widget_description">판다 친구와 오늘 지킨 습관 수를 보여 줘요</string>
+    <!-- Under home_widget_label in the launcher's widget list: what the widget is for. The user ticks habits off on the widget itself. The pet is a panda the user raises in the app; do not use its name, which the user picks. [CHAR LIMIT=60] -->
+    <string name="home_widget_description">판다 친구 옆에서 오늘 습관을 바로 체크해요</string>
     <!-- On the home screen widget when the app has not been set up yet. Adopting the panda is the app's first step, where the user names the pet. The whole widget opens the app when tapped. [CHAR LIMIT=50] -->
     <string name="home_widget_not_adopted">앱에서 판다를 데려와 주세요.</string>
     <!-- On the home screen widget when today's records could not be read. The whole widget opens the app when tapped, where the error is explained. It has to fit a small widget at the largest font size, so keep it short. [CHAR LIMIT=35] -->
@@ -36,4 +36,29 @@
     <string name="home_widget_progress_all">오늘 모두 지켰어요</string>
     <!-- On the home screen widget, under the pet, when no habit is due today. [CHAR LIMIT=40] -->
     <string name="home_widget_progress_empty">오늘은 지킬 습관이 없어요</string>
+    <!-- On the home screen widget, under the pet, on a day when there are habits but every one of them is done some times a week and can wait for another day. [CHAR LIMIT=40] -->
+    <string name="home_widget_progress_free">오늘은 쉬어도 괜찮아요</string>
+
+    <!-- Under a habit's name on the home screen widget, for a habit done more than once a day. %1$d is how many times it is done today, %2$d how many times a day the user set. [CHAR LIMIT=8] -->
+    <string name="home_widget_habit_count"><xliff:g id="done" example="1">%1$d</xliff:g>/<xliff:g id="target" example="3">%2$d</xliff:g></string>
+    <!-- Under a habit's name on the home screen widget, for a habit done some times a week. %1$d is how many days of this week it is done, %2$d how many the user set. The row is narrow, so keep it short. [CHAR LIMIT=16] -->
+    <string name="home_widget_habit_week">이번 주 <xliff:g id="done" example="1">%1$d</xliff:g>/<xliff:g id="target" example="3">%2$d</xliff:g></string>
+    <!-- Under a habit's name on the home screen widget, and read by screen readers, once a habit done some times a week has all its days for this week. [CHAR LIMIT=20] -->
+    <string name="home_widget_habit_week_done">이번 주 목표를 채웠어요</string>
+    <!-- What a screen reader says for home_widget_habit_week. [CHAR LIMIT=NONE] -->
+    <plurals name="home_widget_habit_week_description">
+        <item quantity="other">이번 주 <xliff:g id="target" example="3">%2$d</xliff:g>번 중 <xliff:g id="done" example="1">%1$d</xliff:g>번 했어요</item>
+    </plurals>
+    <!-- What a screen reader says for a habit on the home screen widget that is done for today. [CHAR LIMIT=NONE] -->
+    <string name="home_widget_habit_done">다 했어요</string>
+    <!-- What a screen reader says for a habit on the home screen widget that is not done yet today. [CHAR LIMIT=NONE] -->
+    <string name="home_widget_habit_not_done">아직 안 했어요</string>
+    <!-- What a screen reader says for a habit on the home screen widget that is done more than once a day and not finished. %1$d is how many times it is done today, %2$d how many times a day the user set. [CHAR LIMIT=NONE] -->
+    <plurals name="home_widget_habit_partly_done">
+        <item quantity="other"><xliff:g id="target" example="3">%2$d</xliff:g>번 중 <xliff:g id="done" example="1">%1$d</xliff:g>번 했어요</item>
+    </plurals>
+    <!-- What a screen reader says for a habit on the home screen widget. %1$s is the habit's name, %2$s one of home_widget_habit_done, home_widget_habit_not_done and home_widget_habit_partly_done. [CHAR LIMIT=NONE] -->
+    <string name="home_widget_habit_description"><xliff:g id="name" example="Read">%1$s</xliff:g>. <xliff:g id="today" example="Not done yet">%2$s</xliff:g></string>
+    <!-- As home_widget_habit_description, for a habit done some times a week. %3$s is home_widget_habit_week_description or home_widget_habit_week_done. [CHAR LIMIT=NONE] -->
+    <string name="home_widget_habit_description_with_week"><xliff:g id="name" example="Read">%1$s</xliff:g>. <xliff:g id="today" example="Not done yet">%2$s</xliff:g>. <xliff:g id="week" example="1 of 3 times this week">%3$s</xliff:g></string>
 </resources>

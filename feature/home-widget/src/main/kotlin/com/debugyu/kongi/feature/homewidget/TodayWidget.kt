@@ -31,8 +31,8 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 
 /**
- * The today widget: Kongi and how far today has come, on the home screen. Tapping it opens the
- * app.
+ * The today widget: Kongi, how far today has come and, when there is room, today's habits to tick
+ * off, on the home screen. Tapping anything but a habit opens the app.
  *
  * Each time it is drawn it reads the records once, so the first picture is already right, then
  * follows them for as long as Glance keeps the session open. After that, [TodayWidgetUpdater]
@@ -45,7 +45,7 @@ import kotlinx.coroutines.flow.first
  */
 internal class TodayWidget : GlanceAppWidget() {
 
-    /** Drawn for the widget's own size, which decides how large Kongi can be. */
+    /** Drawn for the widget's own size, which decides how large Kongi can be and where the habits go. */
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {

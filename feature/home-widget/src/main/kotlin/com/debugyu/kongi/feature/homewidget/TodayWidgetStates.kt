@@ -66,7 +66,13 @@ internal class TodayWidgetStates @Inject constructor(
                     if (pet == null) {
                         TodayWidgetState.NotAdopted
                     } else {
-                        TodayWidgetState.Ready(growth.stage, mood, progressOf(habits))
+                        TodayWidgetState.Ready(
+                            stage = growth.stage,
+                            mood = mood,
+                            date = hour.toLocalDate(),
+                            habits = habits.map { it.toWidgetHabit() },
+                            progress = progressOf(habits),
+                        )
                     }
                 }
             }

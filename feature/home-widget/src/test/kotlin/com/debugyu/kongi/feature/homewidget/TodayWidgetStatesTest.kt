@@ -26,6 +26,7 @@ import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.model.Schedule
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import com.debugyu.kongi.domain.habit.repository.HabitRepository
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitsOnUseCase
@@ -135,6 +136,34 @@ internal class TodayWidgetStatesTest {
     }
 
     @Test
+    fun `lists the habits due today in the user's order`() = runTest {
+        habits.habits.value = listOf(book, fridayOnly, water)
+        habits.checkIns.value = listOf(filled(water))
+
+        states().test {
+            val state = awaitItem() as TodayWidgetState.Ready
+            assertThat(state.date).isEqualTo(today)
+            assertThat(state.habits.map { it.id to it.isFilled })
+                .isEqualTo(listOf(book.id to false, water.id to true))
+        }
+    }
+
+    @Test
+    fun `lists habits that can wait on a day that asks for nothing`() = runTest {
+        val twice = habit(id = 4, schedule = Schedule.TimesPerWeek(2))
+            .copy(createdOn = today.minusDays(30))
+        habits.habits.value = listOf(twice)
+
+        states().test {
+            val state = awaitItem() as TodayWidgetState.Ready
+            assertThat(state.progress).isEqualTo(null)
+            assertThat(
+                state.habits.single().week,
+            ).isEqualTo(WeekProgress(filledDays = 0, target = 2))
+        }
+    }
+
+    @Test
     fun `is not adopted before Kongi is`() = runTest {
         pets.pet.value = null
 
@@ -157,6 +186,7 @@ internal class TodayWidgetStatesTest {
 
             val state = awaitItem() as TodayWidgetState.Ready
             assertThat(state.progress).isEqualTo(TodayWidgetProgress(filled = 0, due = 3))
+            assertThat(state.date).isEqualTo(today.plusDays(1))
             assertThat(state.mood).isEqualTo(KongiMood.Asleep)
         }
     }

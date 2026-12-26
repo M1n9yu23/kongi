@@ -17,6 +17,7 @@
 package com.debugyu.kongi.feature.homewidget
 
 import android.app.Activity
+import android.appwidget.AppWidgetHostView
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Looper
@@ -28,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
+import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -39,6 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /**
@@ -80,9 +85,11 @@ class TodayWidgetScreenshotTest {
             configuration.fontScale = scale
             activity.createConfigurationContext(configuration)
         } ?: activity
-        val widget = composed.remoteViews.apply(layoutContext, root)
+        // Remote views fill a list only inside a launcher's own kind of parent.
+        val host = AppWidgetHostView(activity)
+        host.addView(composed.remoteViews.apply(layoutContext, host))
         root.addView(
-            widget,
+            host,
             FrameLayout.LayoutParams(widthPx, heightPx, Gravity.CENTER),
         )
         activity.setContentView(
@@ -126,7 +133,7 @@ class TodayWidgetScreenshotTest {
     )
 
     @Test
-    fun nothingDue_hasNoBar() = capture(READY.copy(progress = null))
+    fun nothingDue_hasNoBar() = capture(READY.copy(habits = emptyList(), progress = null))
 
     @Test
     fun asleep() = capture(READY.copy(mood = KongiMood.Asleep))
@@ -161,7 +168,70 @@ class TodayWidgetScreenshotTest {
 
     /** Stretched wide and tall: Kongi grows to its size on the today screen and no further. */
     @Test
-    fun large_kongiStopsAtTodaySize() = capture(READY, size = DpSize(360.dp, 300.dp))
+    fun large_kongiStopsAtTodaySize() =
+        capture(READY.copy(habits = emptyList(), progress = null), size = DpSize(360.dp, 300.dp))
+
+    @Test
+    fun free_saysTodayCanWait() = capture(FREE)
+
+    @Test
+    @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun free_largeFont() = capture(FREE)
+
+    @Test fun wide() = capture(READY, size = FOUR_BY_TWO)
+
+    @Test
+    @Config(qualifiers = "+en")
+    fun wide_english() = capture(READY_ENGLISH, size = FOUR_BY_TWO)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun wide_dark() = capture(READY, size = FOUR_BY_TWO)
+
+    @Test
+    fun wide_free_keepsTheList() = capture(FREE, size = FOUR_BY_TWO)
+
+    @Test
+    fun wide_many_cutsTheLastRow() = capture(MANY, size = FOUR_BY_TWO)
+
+    @Test
+    @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun wide_many_largeFont() = capture(MANY, size = FOUR_BY_TWO)
+
+    /** Counts of two digits need a third line beside the list. */
+    @Test
+    @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun wide_twoDigits_largeFont() = capture(
+        MANY.copy(progress = TodayWidgetProgress(filled = 12, due = 29)),
+        size = FOUR_BY_TWO,
+    )
+
+    /** The list drawn at one font size and laid out at another still fits its rows. */
+    @Test
+    fun wide_laidOutAgainAtLargeFont() = capture(
+        MANY,
+        size = FOUR_BY_TWO,
+        layoutFontScale = ScreenshotDevice.LARGE_FONT_SCALE,
+    )
+
+    @Test fun threeCellsWide() = capture(MANY, size = THREE_BY_TWO)
+
+    /** One row high: no room for Kongi, so the line and the bar stand beside the list. */
+    @Test fun wideAndLow() = capture(MANY, size = FOUR_BY_ONE)
+
+    @Test fun tall() = capture(MANY, size = TWO_BY_THREE)
+
+    /** The icons give their room to the names. */
+    @Test
+    @Config(fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun tall_largeFont() = capture(MANY, size = TWO_BY_THREE)
+
+    @Test
+    fun wideAndTall_showsEveryKindOfRow() = capture(MANY, size = FOUR_BY_FOUR)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun wideAndTall_dark() = capture(MANY, size = FOUR_BY_FOUR)
 
     internal companion object {
         const val KOREAN_PHONE = "ko-" + ScreenshotDevice.QUALIFIERS
@@ -175,7 +245,61 @@ class TodayWidgetScreenshotTest {
         val READY = TodayWidgetState.Ready(
             stage = KongiStage.Baby,
             mood = KongiMood.Cheerful,
+            date = LocalDate.of(2026, 12, 26),
+            habits = listOf(
+                habit(1, "물 마시기", HabitIcon.WATER, count = 1),
+                habit(2, "책 읽기", HabitIcon.BOOK),
+                habit(3, "산책", HabitIcon.RUN),
+            ),
             progress = TodayWidgetProgress(filled = 1, due = 3),
         )
+
+        val READY_ENGLISH = READY.copy(
+            habits = listOf(
+                habit(1, "Drink water", HabitIcon.WATER, count = 1),
+                habit(2, "Read", HabitIcon.BOOK),
+                habit(3, "Take a walk", HabitIcon.RUN),
+            ),
+        )
+
+        /** Only habits the week can still wait for. */
+        val FREE = READY.copy(
+            habits = listOf(
+                habit(1, "근력 운동", HabitIcon.DUMBBELL, week = WeekProgress(1, 2)),
+                habit(2, "산책", HabitIcon.RUN, week = WeekProgress(2, 3)),
+            ),
+            progress = null,
+        )
+
+        /** Every kind of row, in more rows than any widget here has room for. */
+        val MANY = READY.copy(
+            habits = listOf(
+                habit(1, "물 마시기", HabitIcon.WATER, count = 5, target = 8),
+                habit(2, "자기 전에 스트레칭하고 불 끄기", HabitIcon.STRETCH, count = 1),
+                habit(3, "근력 운동", HabitIcon.DUMBBELL, week = WeekProgress(1, 3)),
+                habit(4, "일기", HabitIcon.PENCIL, count = 1, week = WeekProgress(2, 2)),
+                habit(5, "피아노", HabitIcon.MUSIC, target = 2, week = WeekProgress(0, 2)),
+                habit(6, "청소", HabitIcon.BROOM),
+                habit(7, "약 먹기", HabitIcon.PILL),
+                habit(8, "일찍 자기", HabitIcon.MOON),
+            ),
+            progress = TodayWidgetProgress(filled = 2, due = 6),
+        )
+
+        /** Four cells by two, where the launcher puts a new widget. */
+        val FOUR_BY_TWO = DpSize(360.dp, 225.dp)
+        val THREE_BY_TWO = DpSize(266.dp, 225.dp)
+        val FOUR_BY_ONE = DpSize(360.dp, 110.dp)
+        val TWO_BY_THREE = DpSize(173.dp, 345.dp)
+        val FOUR_BY_FOUR = DpSize(360.dp, 460.dp)
+
+        fun habit(
+            id: Long,
+            name: String,
+            icon: HabitIcon,
+            count: Int = 0,
+            target: Int = 1,
+            week: WeekProgress? = null,
+        ) = TodayWidgetHabit(HabitId(id), name, icon, count, target, count >= target, week)
     }
 }

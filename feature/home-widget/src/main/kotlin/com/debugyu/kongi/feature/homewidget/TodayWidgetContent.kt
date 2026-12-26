@@ -18,6 +18,9 @@ package com.debugyu.kongi.feature.homewidget
 
 import android.content.Context
 import android.content.Intent
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.util.TypedValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -37,12 +40,14 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.Text
@@ -58,12 +63,9 @@ import com.debugyu.kongi.ui.pet.kongiSnoreBitmap
 import kotlin.math.ceil
 
 /**
- * The today widget for [state]: Kongi in a pixel frame with one line on how today is going, and
- * a bar when something is due. Tapping anywhere opens the app.
- *
- * Kongi is drawn as large as the widget allows, up to its size on the today screen, at a whole
- * number of device pixels per art pixel, and left out when it would come out smaller than the UI
- * pixel: the line and the bar are what the widget is for.
+ * The today widget for [state]: Kongi in a pixel frame with one line on how today is going, a bar
+ * when something is due and, when the widget is wide or tall enough, the habits to tick off
+ * ([todayWidgetLayout]). Tapping anything but a habit opens the app.
  */
 @Composable
 internal fun TodayWidgetContent(state: TodayWidgetState) {
@@ -82,69 +84,149 @@ internal fun TodayWidgetContent(state: TodayWidgetState) {
             .then(openApp),
     ) {
         WidgetFrame(unit = metrics.unit, steps = TodayWidgetTokens.FRAME_STEPS)
-        Column(
+        Box(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .padding(metrics.unit + TodayWidgetTokens.ContentPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             val content = LocalSize.current.inside(metrics.unit)
-            val kongi = state.kongi
-            val progress = (state as? TodayWidgetState.Ready)?.progress
-            val kongiScale = kongi?.let {
-                kongiScale(it.first, it.second, content, metrics, hasBar = progress != null)
-            }
-            if (kongi != null && kongiScale != null) {
-                // Kongi takes the room the line and the bar leave. The launcher lays an old
-                // picture out again when the font size changes, before it is drawn anew, and then
-                // Kongi is the one cut short rather than the line or the bar.
-                KongiImage(
-                    stage = kongi.first,
-                    mood = kongi.second,
-                    scale = kongiScale,
-                    modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
-                )
-                Spacer(GlanceModifier.height(metrics.gap))
-            }
-            val status = statusText(context, state)
-            Text(
-                text = status.breakOnlyBetweenWords(),
-                // Screen readers get the sentence without the joiners.
-                modifier = GlanceModifier.semantics { contentDescription = status },
-                style = TextStyle(
-                    color = WidgetColors.text,
-                    fontSize = TodayWidgetTokens.TEXT_SIZE_SP.sp,
-                    textAlign = TextAlign.Center,
-                ),
-                // A message without Kongi has the whole widget to itself.
-                maxLines = if (state is TodayWidgetState.Ready) {
-                    TodayWidgetTokens.TEXT_MAX_LINES
-                } else {
-                    TodayWidgetTokens.MESSAGE_MAX_LINES
-                },
-            )
-            if (progress != null) {
-                Spacer(GlanceModifier.height(metrics.gap))
-                WidgetProgressBar(
-                    fraction = progress.fraction,
-                    maxWidth = content.width,
-                    metrics = metrics,
-                )
+            if (state is TodayWidgetState.Ready && state.habits.isNotEmpty()) {
+                ReadyWithHabits(state, content, metrics)
+            } else {
+                TodaySummary(state, content, metrics, GlanceModifier.fillMaxSize())
             }
         }
     }
 }
 
+@Composable
+private fun ReadyWithHabits(
+    state: TodayWidgetState.Ready,
+    content: DpSize,
+    metrics: WidgetMetrics,
+) {
+    when (val layout = todayWidgetLayout(content, metrics.textSize)) {
+        TodayWidgetLayout.SummaryOnly ->
+            TodaySummary(state, content, metrics, GlanceModifier.fillMaxSize())
+
+        is TodayWidgetLayout.ListBeside -> Row(
+            modifier = GlanceModifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TodaySummary(
+                state = state,
+                room = layout.summary,
+                metrics = metrics,
+                modifier = GlanceModifier.size(layout.summary.width, layout.summary.height),
+            )
+            Spacer(GlanceModifier.width(metrics.gap))
+            WidgetHabitList(
+                habits = state.habits,
+                date = state.date,
+                showsIcons = layout.showsIcons,
+                metrics = metrics,
+                modifier = GlanceModifier.defaultWeight(),
+            )
+        }
+
+        is TodayWidgetLayout.ListBelow -> Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TodaySummary(
+                state = state,
+                room = DpSize(content.width, layout.summaryHeight),
+                metrics = metrics,
+                modifier = GlanceModifier.fillMaxWidth().height(layout.summaryHeight),
+            )
+            Spacer(GlanceModifier.height(metrics.gap))
+            WidgetHabitList(
+                habits = state.habits,
+                date = state.date,
+                showsIcons = layout.showsIcons,
+                metrics = metrics,
+                modifier = GlanceModifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
 /**
- * Device pixels per art pixel for Kongi in [content], with room left for the line under it and,
+ * Kongi, the line on how today is going and the bar, in the middle of [room].
+ *
+ * Kongi is drawn as large as [room] allows, up to its size on the today screen, at a whole number
+ * of device pixels per art pixel, and left out when it would come out smaller than the UI pixel:
+ * the line and the bar are what the widget is for.
+ */
+@Composable
+private fun TodaySummary(
+    state: TodayWidgetState,
+    room: DpSize,
+    metrics: WidgetMetrics,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val status = statusText(context, state)
+        val shownStatus = status.breakOnlyBetweenWords()
+        val kongi = state.kongi
+        val progress = (state as? TodayWidgetState.Ready)?.progress
+        val kongiScale = kongi?.let {
+            kongiScale(it.first, it.second, shownStatus, room, metrics, hasBar = progress != null)
+        }
+        if (kongi != null && kongiScale != null) {
+            // Kongi takes the room the line and the bar leave. The launcher lays an old picture
+            // out again when the font size changes, before it is drawn anew, and then Kongi is the
+            // one cut short rather than the line or the bar.
+            KongiImage(
+                stage = kongi.first,
+                mood = kongi.second,
+                scale = kongiScale,
+                modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
+            )
+            Spacer(GlanceModifier.height(metrics.gap))
+        }
+        Text(
+            text = shownStatus,
+            // Screen readers get the sentence without the joiners.
+            modifier = GlanceModifier.semantics { contentDescription = status },
+            style = TextStyle(
+                color = WidgetColors.text,
+                fontSize = TodayWidgetTokens.TEXT_SIZE_SP.sp,
+                textAlign = TextAlign.Center,
+            ),
+            // A message without Kongi has the whole widget to itself.
+            maxLines = if (state is TodayWidgetState.Ready) {
+                TodayWidgetTokens.TEXT_MAX_LINES
+            } else {
+                TodayWidgetTokens.MESSAGE_MAX_LINES
+            },
+        )
+        if (progress != null) {
+            Spacer(GlanceModifier.height(metrics.gap))
+            WidgetProgressBar(
+                fraction = progress.fraction,
+                maxWidth = room.width,
+                metrics = metrics,
+            )
+        }
+    }
+}
+
+/**
+ * Device pixels per art pixel for Kongi in [room], with room left for [status] under it and,
  * when [hasBar], the bar: as large as on the today screen at most, or null when Kongi would come
  * out smaller than the UI pixel.
  */
 private fun kongiScale(
     stage: KongiStage,
     mood: KongiMood,
-    content: DpSize,
+    status: String,
+    room: DpSize,
     metrics: WidgetMetrics,
     hasBar: Boolean,
 ): Int? {
@@ -158,8 +240,9 @@ private fun kongiScale(
         artWidth = art.width,
         artHeight = art.height,
         preferred = metrics.px(TodayWidgetTokens.KongiArtPixelSize),
-        maxWidth = metrics.px(content.width),
-        maxHeight = metrics.px(content.height) - metrics.gapPx - metrics.textHeightPx() - barPx,
+        maxWidth = metrics.px(room.width),
+        maxHeight = metrics.px(room.height) - metrics.gapPx -
+            metrics.statusHeightPx(status, room.width) - barPx,
     )
     return scale.takeIf { it >= metrics.unitPx }
 }
@@ -209,7 +292,11 @@ private fun statusText(context: Context, state: TodayWidgetState): String {
         is TodayWidgetState.Ready -> {
             val progress = state.progress
             when {
-                progress == null -> resources.getString(R.string.home_widget_progress_empty)
+                state.habits.isEmpty() ->
+                    resources.getString(R.string.home_widget_progress_empty)
+
+                // Every habit on the list can be left for another day.
+                progress == null -> resources.getString(R.string.home_widget_progress_free)
 
                 progress.filled == 0 -> resources.getQuantityString(
                     R.plurals.home_widget_progress_none,
@@ -251,7 +338,8 @@ private fun DpSize.inside(unit: Dp): DpSize {
  * size into pixels by rounding, which lands on the same whole pixels.
  */
 internal class WidgetMetrics(context: Context) {
-    private val density = context.resources.displayMetrics.density
+    private val displayMetrics = context.resources.displayMetrics
+    private val density = displayMetrics.density
     private val fontScale = context.resources.configuration.fontScale
 
     /** Device pixels per UI pixel. */
@@ -260,15 +348,32 @@ internal class WidgetMetrics(context: Context) {
     val gapPx: Int = unitPx * TodayWidgetTokens.GAP_UNITS
     val gap: Dp = dp(gapPx)
 
+    /** The status line's and a habit name's size at the user's font size. */
+    val textSize: Dp = (TodayWidgetTokens.TEXT_SIZE_SP * fontScale).dp
+
     fun px(size: Dp): Int = PixelScale.unitPx(size, Density(density))
 
     fun dp(px: Int): Dp = (px / density).dp
 
-    /** About how tall the status line is at its most lines, at the user's font size. */
-    fun textHeightPx(): Int {
+    /**
+     * About how tall [text] is as the status line in [width], at the user's font size. It counts at
+     * least the usual lines, so that Kongi keeps its size when the words change.
+     */
+    fun statusHeightPx(text: String, width: Dp): Int {
+        val paint = TextPaint().apply {
+            textSize = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                TodayWidgetTokens.TEXT_SIZE_SP,
+                displayMetrics,
+            )
+        }
+        val lines = StaticLayout.Builder.obtain(text, 0, text.length, paint, px(width))
+            .build()
+            .lineCount
+            .coerceIn(TodayWidgetTokens.TEXT_USUAL_LINES, TodayWidgetTokens.TEXT_MAX_LINES)
         val lineHeight = TodayWidgetTokens.TEXT_SIZE_SP * fontScale * density *
             TodayWidgetTokens.LINE_HEIGHT_RATIO
-        return ceil(lineHeight).toInt() * TodayWidgetTokens.TEXT_MAX_LINES
+        return ceil(lineHeight).toInt() * lines
     }
 }
 
@@ -283,7 +388,10 @@ private object TodayWidgetTokens {
     const val FRAME_STEPS = 2
     const val GAP_UNITS = 4
     const val TEXT_SIZE_SP = 14f
-    const val TEXT_MAX_LINES = 2
+    const val TEXT_USUAL_LINES = 2
+
+    /** Counts of two digits take a third line at the largest font size. */
+    const val TEXT_MAX_LINES = 3
     const val MESSAGE_MAX_LINES = 4
 
     /** A system font line is about this much taller than its font size. */
