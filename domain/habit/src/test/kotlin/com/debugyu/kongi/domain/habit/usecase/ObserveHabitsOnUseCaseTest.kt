@@ -21,6 +21,8 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
 import com.debugyu.kongi.core.domain.FakeAppClock
 import com.debugyu.kongi.domain.habit.model.CheckIn
 import com.debugyu.kongi.domain.habit.model.HabitProgress
@@ -102,15 +104,19 @@ internal class ObserveHabitsOnUseCaseTest {
         }
 
         observeHabitsOn(TODAY).test {
-            assertThat(awaitItem()).containsExactly(
-                HabitProgress(gym, count = 0, isExpected = false, WeekProgress(1, target = 2)),
+            val before = awaitItem()
+            assertThat(before).containsExactly(
+                HabitProgress(gym, count = 0, isNeeded = false, WeekProgress(1, target = 2)),
             )
+            assertThat(before.single().isExpected).isFalse()
 
             repository.checkIn(gym.id, TODAY)
 
-            assertThat(awaitItem()).containsExactly(
-                HabitProgress(gym, count = 1, isExpected = true, WeekProgress(2, target = 2)),
+            val after = awaitItem()
+            assertThat(after).containsExactly(
+                HabitProgress(gym, count = 1, isNeeded = false, WeekProgress(2, target = 2)),
             )
+            assertThat(after.single().isExpected).isTrue()
         }
     }
 }

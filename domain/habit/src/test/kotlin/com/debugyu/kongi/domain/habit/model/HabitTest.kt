@@ -175,6 +175,24 @@ internal class HabitTest {
     }
 
     @Test
+    fun isNeededOn_timesPerWeek_isTheSameBeforeAndAfterTheDayIsFilled() {
+        val habit = habit(schedule = Schedule.TimesPerWeek(3))
+        fun needed(vararg filled: Int) = (6..12).filter { day ->
+            habit.isNeededOn(
+                TODAY.withDayOfMonth(day),
+                filled.map { TODAY.withDayOfMonth(it) }.toSet(),
+                DayOfWeek.SUNDAY,
+            )
+        }
+
+        // Thursday is the last day to start on, filled or not.
+        assertThat(needed()).containsExactly(10)
+        assertThat(needed(10)).containsExactly(10, 11)
+        // Monday was the user's choice, so filling it does not make it needed.
+        assertThat(needed(7)).containsExactly(11)
+    }
+
+    @Test
     fun weekProgressOn_countsTheFilledDaysOfThatWeek() {
         val habit = habit(schedule = Schedule.TimesPerWeek(2))
         val filled = setOf(5, 6, 8, 12, 13).map { TODAY.withDayOfMonth(it) }.toSet()

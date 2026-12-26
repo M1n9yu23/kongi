@@ -22,19 +22,24 @@ package com.debugyu.kongi.domain.habit.model
  * Progress is measured against the habit's current [Habit.dailyTarget], so a target changed today
  * shows its effect on today's list straight away.
  *
- * @property isExpected whether the day counts for the habit ([Habit.isExpectedOn]). A habit that is
- *   listed but not expected can be left for another day, and how far the day has come leaves it
- *   out.
+ * @property isNeeded whether the habit asks for the day whatever is done on it
+ *   ([Habit.isNeededOn]).
  * @property week how far the day's week has come for a habit done some times a week, otherwise
  *   null.
  */
 data class HabitProgress(
     val habit: Habit,
     val count: Int,
-    val isExpected: Boolean = true,
+    val isNeeded: Boolean = true,
     val week: WeekProgress? = null,
 ) {
 
     /** Whether today's completions reached the target. */
     val isFilled: Boolean get() = count >= habit.dailyTarget
+
+    /**
+     * Whether the day counts for the habit ([Habit.isExpectedOn]). A habit that is listed but not
+     * expected can be left for another day, and how far the day has come leaves it out.
+     */
+    val isExpected: Boolean get() = isNeeded || isFilled
 }

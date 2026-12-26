@@ -62,9 +62,7 @@ data class Habit(
      *
      * For a habit with days of its own these are the days it [isDueOn]. One done some
      * [times a week][Schedule.TimesPerWeek] leaves the choice of days to the user, so only two
-     * kinds count: a day it was filled on, and a day the week cannot do without because every day
-     * left in it is needed. Once the week is out of reach nothing more is asked, nor is anything in
-     * the week the habit was created in, unless it was created on the first day.
+     * kinds count: a day it was filled on, and a day the week [needs][isNeededOn].
      *
      * @param filledDays the days the habit was filled on, at least those of the week of [date] up
      *   to it.
@@ -73,10 +71,29 @@ data class Habit(
         date: LocalDate,
         filledDays: Set<LocalDate>,
         firstDayOfWeek: DayOfWeek,
+    ): Boolean = isDueOn(date) &&
+        (date in filledDays || isNeededOn(date, filledDays, firstDayOfWeek))
+
+    /**
+     * Returns whether the habit asks for [date] whatever is done on it: the answer is the same
+     * before and after the day is filled.
+     *
+     * A habit with days of its own needs every day it [isDueOn]. One done some
+     * [times a week][Schedule.TimesPerWeek] needs a day only when the week cannot do without it,
+     * because every day left in the week is needed. Once the week is out of reach nothing more is
+     * asked, nor is anything in the week the habit was created in, unless it was created on the
+     * first day.
+     *
+     * @param filledDays the days the habit was filled on, at least those of the week of [date]
+     *   before it.
+     */
+    fun isNeededOn(
+        date: LocalDate,
+        filledDays: Set<LocalDate>,
+        firstDayOfWeek: DayOfWeek,
     ): Boolean {
         if (!isDueOn(date)) return false
         val times = (schedule as? Schedule.TimesPerWeek)?.times ?: return true
-        if (date in filledDays) return true
         val weekStart = date.startOfWeek(firstDayOfWeek)
         if (createdOn.isAfter(weekStart)) return false
         val filledBefore = filledDays.count { !it.isBefore(weekStart) && it.isBefore(date) }

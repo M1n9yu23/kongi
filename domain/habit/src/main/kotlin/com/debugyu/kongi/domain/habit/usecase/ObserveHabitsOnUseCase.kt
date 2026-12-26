@@ -53,7 +53,7 @@ class ObserveHabitsOnUseCase @Inject constructor(
                 HabitProgress(
                     habit = habit,
                     count = counts[habit.id] ?: 0,
-                    isExpected = habit.isExpectedOn(date, filled, firstDayOfWeek),
+                    isNeeded = habit.isNeededOn(date, filled, firstDayOfWeek),
                     week = habit.weekProgressOn(date, filled, firstDayOfWeek),
                 )
             }
