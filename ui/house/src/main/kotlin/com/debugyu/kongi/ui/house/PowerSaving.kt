@@ -27,10 +27,12 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * Returns whether the system's battery saver is on, kept up to date while in the composition.
+ * Returns whether to save power, kept up to date while in the composition: the system's battery
+ * saver is on, or the screen is off or dimmed. A watch keeps the app on its dimmed screen after the
+ * wrist is lowered, and would go on drawing every frame of an animation there.
  *
- * Compose follows the animation speed setting on its own, but not the battery saver. The scenes
- * hold still while it is on, and so should whatever stands in them.
+ * Compose follows the animation speed setting on its own, but none of these. The scenes hold still
+ * meanwhile, and so should whatever stands in them.
  */
 @Composable
 fun rememberPowerSaving(): State<Boolean> {
@@ -39,14 +41,20 @@ fun rememberPowerSaving(): State<Boolean> {
         val power = context.getSystemService(PowerManager::class.java)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                value = power.isPowerSaveMode
+                value = power.isSavingPower
             }
         }
         context.registerReceiver(
             receiver,
-            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED).apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            },
         )
-        value = power.isPowerSaveMode
+        value = power.isSavingPower
         awaitDispose { context.unregisterReceiver(receiver) }
     }
 }
+
+private val PowerManager.isSavingPower: Boolean
+    get() = isPowerSaveMode || !isInteractive
