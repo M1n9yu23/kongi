@@ -19,12 +19,14 @@ package com.debugyu.kongi.feature.weartoday.impl.component
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import com.debugyu.kongi.core.designsystemwear.theme.WearAppTheme
 import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.feature.weartoday.impl.WearTodayScreenScreenshotTest
 import com.debugyu.kongi.feature.weartoday.impl.model.WearHabitUi
 import org.junit.Rule
@@ -42,7 +44,7 @@ import org.robolectric.annotation.Config
 internal class WearHabitButtonTest {
     @get:Rule val composeRule = createComposeRule()
 
-    private fun readOut(count: Int, target: Int): Pair<String?, List<String>> {
+    private fun setButton(count: Int, target: Int, week: WeekProgress? = null) {
         composeRule.setContent {
             WearAppTheme {
                 WearHabitButton(
@@ -53,12 +55,17 @@ internal class WearHabitButtonTest {
                         count = count,
                         target = target,
                         isFilled = count >= target,
+                        week = week,
                     ),
                     onClick = {},
                     onLongClick = null,
                 )
             }
         }
+    }
+
+    private fun readOut(count: Int, target: Int): Pair<String?, List<String>> {
+        setButton(count, target)
         val config = composeRule.onNodeWithText("Water").fetchSemanticsNode().config
         val state = config.getOrNull(SemanticsProperties.StateDescription)
         val texts = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
@@ -79,6 +86,22 @@ internal class WearHabitButtonTest {
 
         assertThat(state).isEqualTo("Done 1 of 3 times")
         assertThat(texts).containsExactly("Water")
+    }
+
+    @Test
+    fun habitButton_someTimesAWeek_showsTheWeekInPlaceOfOnceADay() {
+        setButton(count = 0, target = 1, week = WeekProgress(filledDays = 1, target = 3))
+
+        composeRule.onNodeWithText("This week 1/3").assertExists()
+        composeRule.onNodeWithContentDescription("1 of 3 times this week").assertExists()
+        composeRule.onNodeWithText("0/1", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun habitButton_weekHasAllItsDays_saysSo() {
+        setButton(count = 1, target = 1, week = WeekProgress(filledDays = 4, target = 3))
+
+        composeRule.onNodeWithText("This week is done").assertExists()
     }
 
     @Test

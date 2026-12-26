@@ -86,6 +86,9 @@ private fun description(context: Context, state: TodayComplicationState): String
     TodayComplicationState.NothingDue ->
         context.getString(WatchTodayR.string.watch_today_progress_empty)
 
+    TodayComplicationState.Free ->
+        context.getString(WatchTodayR.string.watch_today_progress_free)
+
     TodayComplicationState.NotReceived -> context.getString(R.string.wear_complication_not_received)
 
     TodayComplicationState.NotAdopted -> context.getString(R.string.wear_complication_not_adopted)

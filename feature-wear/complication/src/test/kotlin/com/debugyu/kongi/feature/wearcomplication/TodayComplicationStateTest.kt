@@ -30,6 +30,7 @@ import com.debugyu.kongi.domain.watchtoday.model.WatchDayTimeline
 import com.debugyu.kongi.domain.watchtoday.model.WatchHabit
 import com.debugyu.kongi.domain.watchtoday.model.WatchKongi
 import com.debugyu.kongi.domain.watchtoday.model.WatchToday
+import com.debugyu.kongi.domain.watchtoday.model.WatchWeek
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -78,6 +79,27 @@ internal class TodayComplicationStateTest {
     }
 
     @Test
+    fun current_countsOnlyTheHabitsTodayAsksFor() {
+        val habits = listOf(habit(1, count = 1, target = 1), habit(2, 0, 1).copy(week = FREE))
+        val day = WatchDay.Current(WatchToday(TODAY, KONGI, habits))
+
+        val state = day.toTodayComplicationState()
+
+        assertThat(state).isInstanceOf<TodayComplicationState.Progress>().given { progress ->
+            assertThat(progress.filled).isEqualTo(1)
+            assertThat(progress.due).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun currentWithOnlyHabitsThatCanWait_isFree() {
+        val habits = listOf(habit(1, count = 0, target = 1).copy(week = FREE))
+        val day = WatchDay.Current(WatchToday(TODAY, KONGI, habits))
+
+        assertThat(day.toTodayComplicationState()).isEqualTo(TodayComplicationState.Free)
+    }
+
+    @Test
     fun timeline_countToday_turnsOutdatedAtMidnight() {
         val timeline = WatchDayTimeline(
             now = WatchDay.Current(WatchToday(TODAY, KONGI, listOf(habit(1, 0, 1)))),
@@ -113,5 +135,6 @@ internal class TodayComplicationStateTest {
         val TODAY: LocalDate = LocalDate.of(2026, 12, 13)
         val MIDNIGHT: Instant = Instant.parse("2026-12-13T15:00:00Z")
         val KONGI = WatchKongi(name = "Kongi", stage = KongiStage.Baby, mood = KongiMood.Calm)
+        val FREE = WatchWeek(filledBefore = 1, target = 3, isNeeded = false)
     }
 }

@@ -28,6 +28,14 @@
     <plurals name="wear_today_count_description">
         <item quantity="other"><xliff:g id="target" example="3">%2$d</xliff:g>번 중 <xliff:g id="count" example="2">%1$d</xliff:g>번 했어요</item>
     </plurals>
+    <!-- Small line on the button of a habit done some number of times a week, on the watch: how many days of this week it is done, out of that number. %1$d is done, %2$d the number. [CHAR LIMIT=16] -->
+    <string name="wear_today_week">이번 주 <xliff:g id="done" example="1">%1$d</xliff:g>/<xliff:g id="target" example="3">%2$d</xliff:g></string>
+    <!-- Read by screen readers for wear_today_week. [CHAR LIMIT=NONE] -->
+    <plurals name="wear_today_week_description">
+        <item quantity="other">이번 주 <xliff:g id="target" example="3">%2$d</xliff:g>번 중 <xliff:g id="done" example="1">%1$d</xliff:g>번 했어요</item>
+    </plurals>
+    <!-- In place of wear_today_week once the habit is done as many times as the week asks for; it can still be done more. [CHAR LIMIT=20] -->
+    <string name="wear_today_week_done">이번 주 목표를 채웠어요</string>
     <!-- Read by screen readers for a habit's button on the watch: what a long press does once the habit has a completion today. [CHAR LIMIT=NONE] -->
     <string name="wear_today_undo_label">하나 되돌리기</string>
 

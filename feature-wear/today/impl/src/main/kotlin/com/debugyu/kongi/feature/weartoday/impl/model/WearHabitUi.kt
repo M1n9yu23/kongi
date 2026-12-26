@@ -18,8 +18,12 @@ package com.debugyu.kongi.feature.weartoday.impl.model
 
 import androidx.compose.runtime.Immutable
 import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 
-/** One habit on the watch's today list, as its button shows it. */
+/**
+ * One habit on the watch's today list, as its button shows it. [week] is how far the week has come
+ * for a habit done some times a week, otherwise null.
+ */
 @Immutable
 internal data class WearHabitUi(
     val id: Long,
@@ -28,4 +32,5 @@ internal data class WearHabitUi(
     val count: Int,
     val target: Int,
     val isFilled: Boolean,
+    val week: WeekProgress? = null,
 )

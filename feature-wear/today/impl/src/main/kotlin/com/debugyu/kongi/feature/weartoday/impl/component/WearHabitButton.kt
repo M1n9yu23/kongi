@@ -16,12 +16,15 @@
 
 package com.debugyu.kongi.feature.weartoday.impl.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +34,7 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Text
 import com.debugyu.kongi.core.designsystemwear.theme.WearAppTheme
 import com.debugyu.kongi.core.pixelart.SteppedCornerShape
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.feature.weartoday.impl.R
 import com.debugyu.kongi.feature.weartoday.impl.model.WearHabitUi
 import com.debugyu.kongi.ui.habit.HabitIconImage
@@ -46,8 +50,10 @@ private object WearHabitButtonTokens {
 }
 
 /**
- * One habit on the watch's today list: its icon, name and count so far. Screen readers hear the
- * name and whether it is done, as on the phone, rather than the "1/3" written on it.
+ * One habit on the watch's today list: its icon, name and count so far. One done some times a week
+ * shows how far the week has come, under its count, or in place of it when once a day is enough:
+ * the colour already tells whether today is done. Screen readers hear the name and whether it is
+ * done, as on the phone, rather than the "1/3" written on it.
  *
  * A tap checks it off, or takes one completion back once it is filled, as on the phone's today
  * screen; a long press always takes one back. A filled habit turns moss green, the colour of a
@@ -92,15 +98,21 @@ internal fun WearHabitButton(
             HabitIconImage(icon = habit.icon, artPixelSize = WearHabitButtonTokens.UiPixel)
         },
         secondaryLabel = {
-            Text(
-                text = stringResource(R.string.wear_today_count, habit.count, habit.target),
-                color = if (habit.isFilled) {
-                    WearAppTheme.colorScheme.onPrimaryContainer
-                } else {
-                    WearAppTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.clearAndSetSemantics {},
-            )
+            val color = if (habit.isFilled) {
+                WearAppTheme.colorScheme.onPrimaryContainer
+            } else {
+                WearAppTheme.colorScheme.onSurfaceVariant
+            }
+            Column {
+                if (habit.week == null || habit.target > 1) {
+                    Text(
+                        text = stringResource(R.string.wear_today_count, habit.count, habit.target),
+                        color = color,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
+                if (habit.week != null) WeekLine(habit.week, color)
+            }
         },
         label = {
             Text(
@@ -109,5 +121,29 @@ internal fun WearHabitButton(
                 overflow = TextOverflow.Ellipsis,
             )
         },
+    )
+}
+
+/** How many days of the week a habit done some times a week has, or that it has them all. */
+@Composable
+private fun WeekLine(week: WeekProgress, color: Color) {
+    val spoken = if (week.isDone) {
+        stringResource(R.string.wear_today_week_done)
+    } else {
+        pluralStringResource(
+            R.plurals.wear_today_week_description,
+            week.target,
+            week.filledDays,
+            week.target,
+        )
+    }
+    Text(
+        text = if (week.isDone) {
+            spoken
+        } else {
+            stringResource(R.string.wear_today_week, week.filledDays, week.target)
+        },
+        color = color,
+        modifier = Modifier.semantics { contentDescription = spoken },
     )
 }

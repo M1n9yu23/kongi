@@ -31,6 +31,15 @@
         <item quantity="one">Done <xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="target" example="1">%2$d</xliff:g> time</item>
         <item quantity="other">Done <xliff:g id="count" example="2">%1$d</xliff:g> of <xliff:g id="target" example="3">%2$d</xliff:g> times</item>
     </plurals>
+    <!-- Small line on the button of a habit done some number of times a week, on the watch: how many days of this week it is done, out of that number. %1$d is done, %2$d the number. [CHAR LIMIT=16] -->
+    <string name="wear_today_week">This week <xliff:g id="done" example="1">%1$d</xliff:g>/<xliff:g id="target" example="3">%2$d</xliff:g></string>
+    <!-- Read by screen readers for wear_today_week. [CHAR LIMIT=NONE] -->
+    <plurals name="wear_today_week_description">
+        <item quantity="one"><xliff:g id="done" example="1">%1$d</xliff:g> of <xliff:g id="target" example="1">%2$d</xliff:g> time this week</item>
+        <item quantity="other"><xliff:g id="done" example="1">%1$d</xliff:g> of <xliff:g id="target" example="3">%2$d</xliff:g> times this week</item>
+    </plurals>
+    <!-- In place of wear_today_week once the habit is done as many times as the week asks for; it can still be done more. [CHAR LIMIT=20] -->
+    <string name="wear_today_week_done">This week is done</string>
     <!-- Read by screen readers for a habit's button on the watch: what a long press does once the habit has a completion today. [CHAR LIMIT=NONE] -->
     <string name="wear_today_undo_label">Take one back</string>
 

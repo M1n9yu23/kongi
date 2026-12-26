@@ -27,11 +27,13 @@ import com.debugyu.kongi.core.domain.FakeClockTicks
 import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.watchtoday.model.WatchHabit
 import com.debugyu.kongi.domain.watchtoday.model.WatchKongi
 import com.debugyu.kongi.domain.watchtoday.model.WatchToday
+import com.debugyu.kongi.domain.watchtoday.model.WatchWeek
 import com.debugyu.kongi.domain.watchtoday.repository.FakeWatchTodayRepository
 import com.debugyu.kongi.domain.watchtoday.repository.FakeWatchTodayRepository.Tap
 import com.debugyu.kongi.domain.watchtoday.usecase.CheckInFromWatchUseCase
@@ -156,6 +158,26 @@ internal class WearTodayViewModelTest {
         assertThat(viewModel.state.value.progress).isEqualTo(
             UiText.PluralResource(WatchTodayR.plurals.watch_today_progress_some, 2, listOf(1, 2)),
         )
+    }
+
+    @Test
+    fun onHabitClick_habitThatCanWait_countsForTheDayAndItsWeekAtOnce() = runTest {
+        val week = WatchWeek(filledBefore = 1, target = 2, isNeeded = false)
+        repository.today.value =
+            repository.today.value!!.copy(habits = listOf(WATER.copy(week = week)))
+        val viewModel = viewModel()
+
+        assertThat(viewModel.state.value.progress)
+            .isEqualTo(UiText.StringResource(WatchTodayR.string.watch_today_progress_free))
+        assertThat(viewModel.state.value.habits.single().week)
+            .isEqualTo(WeekProgress(filledDays = 1, target = 2))
+
+        viewModel.onAction(WearTodayAction.OnHabitClick(habitId = 1))
+
+        assertThat(viewModel.state.value.progress)
+            .isEqualTo(UiText.StringResource(WatchTodayR.string.watch_today_progress_all))
+        assertThat(viewModel.state.value.habits.single().week)
+            .isEqualTo(WeekProgress(filledDays = 2, target = 2))
     }
 
     @Test

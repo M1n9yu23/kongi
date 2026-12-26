@@ -39,7 +39,7 @@ internal sealed interface TodayTileState {
      */
     data class Outdated(val stage: KongiStage?) : TodayTileState
 
-    /** Kongi as it feels today and how far today has come; [progress] is null when nothing is due. */
+    /** Kongi as it feels today and how far today has come; [progress] is null when none is listed. */
     data class Ready(val stage: KongiStage, val mood: KongiMood, val progress: WatchProgressUi?) :
         TodayTileState
 }

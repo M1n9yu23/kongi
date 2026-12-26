@@ -148,4 +148,5 @@ private fun WatchHabit.toUi(): WearHabitUi = WearHabitUi(
     count = count,
     target = target,
     isFilled = isFilled,
+    week = weekProgress,
 )

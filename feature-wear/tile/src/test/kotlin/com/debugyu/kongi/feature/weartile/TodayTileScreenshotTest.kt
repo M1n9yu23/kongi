@@ -37,6 +37,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.concurrent.TimeUnit
+import com.debugyu.kongi.ui.watchtoday.R as WatchTodayR
 
 /**
  * The today tile as the watch's tile renderer draws it, on the large round watch the app is
@@ -104,6 +105,17 @@ class TodayTileScreenshotTest {
 
     @Test
     fun nothingDue_saysSoWithoutABar() = capture(READY.copy(mood = KongiMood.Calm, progress = null))
+
+    @Test
+    fun everyHabitCanWait_saysSoWithoutABar() = capture(
+        READY.copy(
+            mood = KongiMood.Calm,
+            progress = WatchProgressUi(
+                UiText.StringResource(WatchTodayR.string.watch_today_progress_free),
+                fraction = null,
+            ),
+        ),
+    )
 
     @Test
     fun outdated_keepsKongiCalmAndWaits() = capture(TodayTileState.Outdated(KongiStage.Baby))

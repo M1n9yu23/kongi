@@ -23,6 +23,7 @@ import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.watchtoday.model.WatchHabit
+import com.debugyu.kongi.domain.watchtoday.model.WatchWeek
 import org.junit.jupiter.api.Test
 
 class WatchProgressUiTest {
@@ -71,6 +72,43 @@ class WatchProgressUiTest {
         )
     }
 
-    private fun habit(id: Long, count: Int = 0, target: Int = 1) =
-        WatchHabit(HabitId(id), "habit $id", HabitIcon.WATER, count = count, target = target)
+    @Test
+    fun habitThatCanWait_isLeftOutUntilItIsDone() {
+        val free = WatchWeek(filledBefore = 1, target = 3, isNeeded = false)
+
+        val waiting = listOf(habit(1, count = 1), habit(2, week = free)).toWatchProgressUi()
+        val done = listOf(habit(1), habit(2, count = 1, week = free)).toWatchProgressUi()
+
+        assertThat(waiting?.text)
+            .isEqualTo(UiText.StringResource(R.string.watch_today_progress_all))
+        assertThat(done?.text).isEqualTo(
+            UiText.PluralResource(R.plurals.watch_today_progress_some, 2, listOf(1, 2)),
+        )
+    }
+
+    @Test
+    fun habitTheWeekNeedsToday_counts() {
+        val needed = WatchWeek(filledBefore = 1, target = 3, isNeeded = true)
+
+        val progress = listOf(habit(1, count = 1), habit(2, week = needed)).toWatchProgressUi()
+
+        assertThat(progress?.fraction).isEqualTo(0.5f)
+    }
+
+    @Test
+    fun everyHabitCanWait_saysSoWithoutAFraction() {
+        val free = WatchWeek(filledBefore = 3, target = 3, isNeeded = false)
+
+        val progress = listOf(habit(1, week = free)).toWatchProgressUi()
+
+        assertThat(progress).isEqualTo(
+            WatchProgressUi(
+                text = UiText.StringResource(R.string.watch_today_progress_free),
+                fraction = null,
+            ),
+        )
+    }
+
+    private fun habit(id: Long, count: Int = 0, target: Int = 1, week: WatchWeek? = null) =
+        WatchHabit(HabitId(id), "habit $id", HabitIcon.WATER, count, target, week)
 }

@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.debugyu.kongi.ui.watchtoday.R as WatchTodayR
 
 /**
  * Kongi's screen on the large round watch the app is checked on (454 px across at 2x), in Korean
@@ -68,6 +69,17 @@ class WearPetScreenScreenshotTest {
     @Test
     fun gloomyAndNothingDue_saysSoWithoutABar() = capture(
         READY.copy(mood = KongiMood.Gloomy, progress = null),
+    )
+
+    @Test
+    fun everyHabitCanWait_saysSoWithoutABar() = capture(
+        READY.copy(
+            mood = KongiMood.Calm,
+            progress = WatchProgressUi(
+                UiText.StringResource(WatchTodayR.string.watch_today_progress_free),
+                fraction = null,
+            ),
+        ),
     )
 
     @Test

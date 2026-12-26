@@ -173,7 +173,7 @@ private fun MoodLine(mood: KongiMood) {
     )
 }
 
-/** Today's progress as a line and a bar under it, or only a line when nothing is due. */
+/** Today's progress as a line and a bar under it, or only a line when today asks for nothing. */
 @Composable
 private fun Progress(progress: WatchProgressUi?) {
     Column(
@@ -190,9 +190,10 @@ private fun Progress(progress: WatchProgressUi?) {
             color = WearAppTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
-        if (progress != null) {
+        val fraction = progress?.fraction
+        if (fraction != null) {
             WearProgressBar(
-                progress = progress.fraction,
+                progress = fraction,
                 modifier = Modifier.width(WearPetTokens.ProgressBarWidth),
             )
         }

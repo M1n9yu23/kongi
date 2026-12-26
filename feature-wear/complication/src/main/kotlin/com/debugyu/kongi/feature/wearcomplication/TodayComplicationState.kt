@@ -22,15 +22,18 @@ import com.debugyu.kongi.domain.watchtoday.model.WatchDayTimeline
 import com.debugyu.kongi.ui.watchtoday.toWatchProgressUi
 import java.time.Instant
 
-/** What the today complication shows: a count when habits are due, otherwise why there is none. */
+/** What the today complication shows: a count when today asks for habits, otherwise why not. */
 internal sealed interface TodayComplicationState {
 
-    /** [filled] of the [due] habits due today are done; [description] says so in words. */
+    /** [filled] of the [due] habits today asks for are done; [description] says so in words. */
     data class Progress(val filled: Int, val due: Int, val description: UiText) :
         TodayComplicationState
 
     /** Kongi is adopted, but no habit is due today. */
     data object NothingDue : TodayComplicationState
+
+    /** Habits are listed today, but each can wait for another day of the week. */
+    data object Free : TodayComplicationState
 
     /** Nothing has come from the phone yet. */
     data object NotReceived : TodayComplicationState
@@ -49,14 +52,17 @@ internal fun WatchDay.toTodayComplicationState(): TodayComplicationState = when 
 
     is WatchDay.Current -> {
         val progress = today.habits.toWatchProgressUi()
+        val expected = today.habits.filter { it.isExpected }
         when {
             today.kongi == null -> TodayComplicationState.NotAdopted
 
             progress == null -> TodayComplicationState.NothingDue
 
+            expected.isEmpty() -> TodayComplicationState.Free
+
             else -> TodayComplicationState.Progress(
-                filled = today.habits.count { it.isFilled },
-                due = today.habits.size,
+                filled = expected.count { it.isFilled },
+                due = expected.size,
                 description = progress.text,
             )
         }

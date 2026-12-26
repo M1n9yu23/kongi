@@ -61,7 +61,7 @@ private object TodayTileTokens {
 
 /**
  * The tile's layout for [state]: Kongi in the middle with one line on how today is going, and a
- * bar when something is due. Tapping anywhere opens the watch app.
+ * bar when today asks for something. Tapping anywhere opens the watch app.
  *
  * Kongi and the bar are bitmaps drawn for [device]'s density and registered with [scope], which
  * sends them along with the layout.

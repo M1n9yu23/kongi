@@ -25,6 +25,8 @@
     </plurals>
     <!-- On the watch, near the pet, once every habit due today is done. [CHAR LIMIT=30] -->
     <string name="watch_today_progress_all">오늘 모두 지켰어요</string>
+    <!-- On the watch, near the pet, when habits are listed but none has to be done today: each is done some number of times a week, and enough days are left. [CHAR LIMIT=30] -->
+    <string name="watch_today_progress_free">오늘은 쉬어도 괜찮아요</string>
     <!-- On the watch, near the pet, when no habit is due today. [CHAR LIMIT=40] -->
     <string name="watch_today_progress_empty">오늘은 지킬 습관이 없어요</string>
 </resources>
