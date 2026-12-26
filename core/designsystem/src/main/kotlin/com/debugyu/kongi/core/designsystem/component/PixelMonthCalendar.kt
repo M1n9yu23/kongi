@@ -81,7 +81,8 @@ import java.util.Locale
  * Every column is the same whole number of UI pixels wide, so marks stay on the pixel grid at any
  * width, and the grid is centred in what is left. A screen reader reads each day as one item, such
  * as "Today, Sunday, December 13, Done", skips the weekday labels, and announces the month's name
- * when it changes.
+ * when it changes. [offLabel] replaces what it says for [PixelCalendarMark.OFF] when "Day off" does
+ * not fit, such as for a habit without days of its own.
  *
  * Days take no taps unless [onDayClick] is set; then the days in [clickableDays] do, every row is
  * at least 48 dp high, and [dayClickLabel] names what the tap does for screen readers, such as
@@ -100,6 +101,7 @@ fun PixelMonthCalendar(
     clickableDays: ClosedRange<LocalDate>? = null,
     dayClickLabel: String? = null,
     onDayClick: ((LocalDate) -> Unit)? = null,
+    offLabel: String? = null,
 ) {
     require(marks.size == month.lengthOfMonth()) { "Expected one mark per day of $month" }
     val locale = LocalConfiguration.current.locales[0]
@@ -118,6 +120,7 @@ fun PixelMonthCalendar(
             DayCell(
                 date = date,
                 mark = marks[index],
+                markText = markLabel(marks[index], offLabel),
                 isToday = date == today,
                 isSelected = date == selectedDay,
                 format = format,
@@ -259,6 +262,7 @@ private fun WeekdayLabel(day: DayOfWeek, style: TextStyle, locale: Locale) {
 private fun DayCell(
     date: LocalDate,
     mark: PixelCalendarMark,
+    markText: String?,
     isToday: Boolean,
     isSelected: Boolean,
     format: DateTimeFormatter,
@@ -269,7 +273,6 @@ private fun DayCell(
     val unit = AppTheme.spacing.uiPixel
     val dateText = remember(date, format) { format.format(date) }
     val dayText = if (isToday) stringResource(R.string.calendar_today, dateText) else dateText
-    val markText = markLabel(mark)
     val description =
         if (markText == null) dayText else stringResource(R.string.calendar_day, dayText, markText)
     Column(
@@ -411,12 +414,12 @@ private fun DrawScope.drawMark(
 }
 
 @Composable
-private fun markLabel(mark: PixelCalendarMark): String? = when (mark) {
+private fun markLabel(mark: PixelCalendarMark, offLabel: String?): String? = when (mark) {
     PixelCalendarMark.DONE -> stringResource(R.string.calendar_mark_done)
     PixelCalendarMark.PARTLY_DONE -> stringResource(R.string.calendar_mark_partly_done)
     PixelCalendarMark.MISSED -> stringResource(R.string.calendar_mark_missed)
     PixelCalendarMark.PLANNED -> stringResource(R.string.calendar_mark_planned)
-    PixelCalendarMark.OFF -> stringResource(R.string.calendar_mark_off)
+    PixelCalendarMark.OFF -> offLabel ?: stringResource(R.string.calendar_mark_off)
     PixelCalendarMark.NONE -> null
 }
 

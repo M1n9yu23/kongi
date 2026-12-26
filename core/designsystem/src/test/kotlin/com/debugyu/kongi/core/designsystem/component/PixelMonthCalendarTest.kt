@@ -141,6 +141,15 @@ class PixelMonthCalendarTest {
     }
 
     @Test
+    fun offLabel_isReadInPlaceOfDayOff() {
+        show(offLabel = "Nothing recorded")
+
+        composeRule.onNodeWithContentDescription("Sunday, December 6, Nothing recorded")
+            .assertExists()
+        composeRule.onNodeWithContentDescription("Thursday, December 3, Done").assertExists()
+    }
+
+    @Test
     fun marks_wrongCount_fails() {
         assertFailure {
             composeRule.setContent {
@@ -163,6 +172,7 @@ class PixelMonthCalendarTest {
         onPreviousMonth: (() -> Unit)? = null,
         clickableDays: ClosedRange<LocalDate>? = null,
         onDayClick: ((LocalDate) -> Unit)? = null,
+        offLabel: String? = null,
     ) {
         composeRule.setContent {
             AppTheme {
@@ -176,6 +186,7 @@ class PixelMonthCalendarTest {
                     clickableDays = clickableDays,
                     dayClickLabel = "Change record",
                     onDayClick = onDayClick,
+                    offLabel = offLabel,
                 )
             }
         }
