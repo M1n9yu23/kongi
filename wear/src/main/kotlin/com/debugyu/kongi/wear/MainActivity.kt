@@ -20,6 +20,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.TimeText
 import com.debugyu.kongi.core.designsystemwear.theme.WearAppTheme
 import com.debugyu.kongi.core.navigation.EntryInstaller
 import dagger.hilt.android.AndroidEntryPoint
@@ -27,7 +28,9 @@ import javax.inject.Inject
 
 /**
  * The watch app's only activity. It hosts the single [AppScaffold], which keeps the time text in
- * place while screens change underneath it.
+ * place while screens change underneath it. The time comes back a moment after a list stops, over
+ * whatever is there by then, so the patch behind it is opaque: the usual one lets the text under it
+ * show through the digits.
  */
 @AndroidEntryPoint
 internal class MainActivity : ComponentActivity() {
@@ -39,7 +42,9 @@ internal class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             WearAppTheme {
-                AppScaffold {
+                AppScaffold(
+                    timeText = { TimeText(backgroundColor = WearAppTheme.colorScheme.background) },
+                ) {
                     WearNavigation(entryInstallers)
                 }
             }
