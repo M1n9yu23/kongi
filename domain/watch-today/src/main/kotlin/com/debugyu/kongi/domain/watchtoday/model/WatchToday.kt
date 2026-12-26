@@ -25,5 +25,11 @@ import java.time.LocalDate
  * @property date the phone's date the list belongs to, which can differ from the watch's today.
  * @property kongi null until the user adopts Kongi on the phone.
  * @property habits the habits due on [date], in the order the phone lists them.
+ * @property hapticsEnabled whether the user lets controls vibrate, as set on the phone.
  */
-data class WatchToday(val date: LocalDate, val kongi: WatchKongi?, val habits: List<WatchHabit>)
+data class WatchToday(
+    val date: LocalDate,
+    val kongi: WatchKongi?,
+    val habits: List<WatchHabit>,
+    val hapticsEnabled: Boolean = true,
+)

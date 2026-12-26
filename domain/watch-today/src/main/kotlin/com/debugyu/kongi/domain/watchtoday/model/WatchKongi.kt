@@ -16,12 +16,21 @@
 
 package com.debugyu.kongi.domain.watchtoday.model
 
+import com.debugyu.kongi.domain.pet.model.KongiCare
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 
 /**
- * Kongi as the phone last described it.
+ * Kongi on the watch.
  *
- * @property mood the mood at the hour the phone published it; the watch does not work it out.
+ * @property mood how Kongi feels. A [WatchDay] has it as of the watch's own hour and taps; a
+ *   [WatchToday] straight from the repository still has it as the phone last saw it.
+ * @property recentDays how the days before the list's date went, or null when the phone's app is too
+ *   old to say.
  */
-data class WatchKongi(val name: String, val stage: KongiStage, val mood: KongiMood)
+data class WatchKongi(
+    val name: String,
+    val stage: KongiStage,
+    val mood: KongiMood,
+    val recentDays: KongiCare? = null,
+)

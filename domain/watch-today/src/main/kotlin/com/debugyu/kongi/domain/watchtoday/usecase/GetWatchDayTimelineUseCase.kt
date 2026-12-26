@@ -19,7 +19,9 @@ package com.debugyu.kongi.domain.watchtoday.usecase
 import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.domain.watchtoday.model.WatchDay
 import com.debugyu.kongi.domain.watchtoday.model.WatchDayTimeline
+import com.debugyu.kongi.domain.watchtoday.model.waitingAt
 import kotlinx.coroutines.flow.first
+import java.time.LocalTime
 import javax.inject.Inject
 
 /**
@@ -45,11 +47,14 @@ class GetWatchDayTimelineUseCase @Inject constructor(
                 WatchDay.NotReceived -> now
 
                 is WatchDay.Current -> WatchDay.Outdated(
-                    kongi = now.today.kongi,
+                    kongi = now.today.kongi?.waitingAt(LocalTime.MIDNIGHT),
                     watchDate = tomorrow,
                 )
 
-                is WatchDay.Outdated -> now.copy(watchDate = tomorrow)
+                is WatchDay.Outdated -> now.copy(
+                    kongi = now.kongi?.waitingAt(LocalTime.MIDNIGHT),
+                    watchDate = tomorrow,
+                )
             },
         )
     }

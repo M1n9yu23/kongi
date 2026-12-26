@@ -45,6 +45,7 @@ internal class GetWatchDayTimelineUseCaseTest {
     private val clock = FakeAppClock(Instant.parse("2026-12-13T03:00:00Z"), ZoneId.of("Asia/Seoul"))
     private val midnight = Instant.parse("2026-12-13T15:00:00Z")
     private val kongi = WatchKongi(name = "콩이", stage = KongiStage.Baby, mood = KongiMood.Calm)
+    private val sleeping = kongi.copy(mood = KongiMood.Asleep)
     private val list = WatchToday(
         date = today,
         kongi = kongi,
@@ -66,7 +67,7 @@ internal class GetWatchDayTimelineUseCaseTest {
             WatchDayTimeline(
                 now = WatchDay.Current(list),
                 nextDayStart = midnight,
-                nextDay = WatchDay.Outdated(kongi = kongi, watchDate = tomorrow),
+                nextDay = WatchDay.Outdated(kongi = sleeping, watchDate = tomorrow),
             ),
         )
     }
@@ -87,7 +88,7 @@ internal class GetWatchDayTimelineUseCaseTest {
 
         assertThat(timeline.now).isEqualTo(WatchDay.Outdated(kongi = kongi, watchDate = today))
         assertThat(timeline.nextDay)
-            .isEqualTo(WatchDay.Outdated(kongi = kongi, watchDate = tomorrow))
+            .isEqualTo(WatchDay.Outdated(kongi = sleeping, watchDate = tomorrow))
         assertThat(repository.refreshRequests).isEqualTo(1)
     }
 

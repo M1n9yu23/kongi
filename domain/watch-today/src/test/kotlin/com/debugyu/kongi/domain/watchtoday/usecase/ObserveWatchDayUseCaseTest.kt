@@ -23,6 +23,7 @@ import com.debugyu.kongi.core.domain.FakeAppClock
 import com.debugyu.kongi.core.domain.FakeClockTicks
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.pet.model.KongiCare
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.watchtoday.model.WatchDay
@@ -44,12 +45,12 @@ internal class ObserveWatchDayUseCaseTest {
     private val clock = FakeAppClock(Instant.parse("2026-12-13T03:00:00Z"), ZoneId.of("Asia/Seoul"))
     private val ticks = FakeClockTicks()
     private val kongi = WatchKongi(name = "콩이", stage = KongiStage.Baby, mood = KongiMood.Calm)
+    private val water =
+        WatchHabit(HabitId(1), "물 마시기", HabitIcon.WATER, count = 0, target = 1)
     private val list = WatchToday(
         date = today,
         kongi = kongi,
-        habits = listOf(
-            WatchHabit(HabitId(1), "물 마시기", HabitIcon.WATER, count = 0, target = 1),
-        ),
+        habits = listOf(water),
     )
     private val repository = FakeWatchTodayRepository()
     private val observeWatchDay = ObserveWatchDayUseCase(repository, clock, ticks)
@@ -92,9 +93,12 @@ internal class ObserveWatchDayUseCaseTest {
             ticks.tick()
 
             val tomorrow = today.plusDays(1)
-            assertThat(
-                awaitItem(),
-            ).isEqualTo(WatchDay.Outdated(kongi = kongi, watchDate = tomorrow))
+            assertThat(awaitItem()).isEqualTo(
+                WatchDay.Outdated(
+                    kongi = kongi.copy(mood = KongiMood.Asleep),
+                    watchDate = tomorrow,
+                ),
+            )
             assertThat(repository.refreshRequests).isEqualTo(1)
         }
     }
@@ -125,4 +129,58 @@ internal class ObserveWatchDayUseCaseTest {
             expectNoEvents()
         }
     }
+
+    @Test
+    fun invoke_watchPassesBedtimeAndWakeUp_followsItsOwnClock() = runTest {
+        // Published at noon, and nothing since: the phone's app is not running.
+        repository.today.value = list
+
+        observeWatchDay().test {
+            assertThat(awaitItem().mood).isEqualTo(KongiMood.Calm)
+
+            clock.instant = Instant.parse("2026-12-13T14:00:00Z")
+            ticks.tick()
+            assertThat(awaitItem().mood).isEqualTo(KongiMood.Asleep)
+
+            // Midnight: the list is another day's, and Kongi sleeps on.
+            clock.instant = Instant.parse("2026-12-13T15:00:00Z")
+            ticks.tick()
+            assertThat(awaitItem().mood).isEqualTo(KongiMood.Asleep)
+
+            clock.instant = Instant.parse("2026-12-13T21:00:00Z")
+            ticks.tick()
+            assertThat(awaitItem().mood).isEqualTo(KongiMood.Calm)
+        }
+    }
+
+    @Test
+    fun invoke_tapsBeforeThePhoneAnswers_changeTheMoodAtOnce() = runTest {
+        repository.today.value = list.copy(
+            kongi = kongi.copy(
+                mood = KongiMood.Gloomy,
+                recentDays = KongiCare(due = 4, filled = 1),
+            ),
+            habits = listOf(water, water.copy(id = HabitId(2))),
+        )
+
+        observeWatchDay().test {
+            assertThat(awaitItem().mood).isEqualTo(KongiMood.Gloomy)
+
+            repository.checkIn(HabitId(1), today)
+            assertThat(awaitItem().mood).isEqualTo(KongiMood.Calm)
+
+            repository.checkIn(HabitId(2), today)
+            assertThat(awaitItem().mood).isEqualTo(KongiMood.Sparkling)
+
+            repository.undoCheckIn(HabitId(2), today)
+            assertThat(awaitItem().mood).isEqualTo(KongiMood.Calm)
+        }
+    }
+
+    private val WatchDay.mood: KongiMood?
+        get() = when (this) {
+            is WatchDay.Current -> this.today.kongi?.mood
+            is WatchDay.Outdated -> kongi?.mood
+            WatchDay.NotReceived -> null
+        }
 }

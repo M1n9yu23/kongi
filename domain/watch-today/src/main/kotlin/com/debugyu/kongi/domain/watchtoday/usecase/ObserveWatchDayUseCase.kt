@@ -19,19 +19,25 @@ package com.debugyu.kongi.domain.watchtoday.usecase
 import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.ClockTicks
 import com.debugyu.kongi.domain.watchtoday.model.WatchDay
+import com.debugyu.kongi.domain.watchtoday.model.waitingAt
+import com.debugyu.kongi.domain.watchtoday.model.withMoodAt
 import com.debugyu.kongi.domain.watchtoday.repository.WatchTodayRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /**
- * Emits what the watch can show for its own today, following the watch's clock across midnight.
+ * Emits what the watch can show for its own today, following the watch's clock across midnight and
+ * Kongi's bedtime and wake-up time. Kongi's mood is worked out here, so it follows a tap at once and
+ * does not depend on the phone being awake.
  *
  * The phone's list counts only on the date it was made for. When it is for another day, this
- * asks the phone for a new one, once per collection and again when the watch's date moves on,
+ * asks the phone for a new one, once per collection and again when the watch's date moves on or
+ * Kongi falls asleep or wakes up,
  * and the list comes back on its own once the phone answers. Opening the screen again asks again,
  * so a phone that answered with another day still is not left alone.
  */
@@ -42,12 +48,17 @@ class ObserveWatchDayUseCase @Inject constructor(
 ) {
 
     operator fun invoke(): Flow<WatchDay> {
-        val watchDate = clockTicks.ticks().map { clock.today() }.distinctUntilChanged()
-        return combine(repository.observeToday(), watchDate) { today, date ->
+        // Everything that changes with the clock alone changes on the hour.
+        val hour = clockTicks.ticks()
+            .map { clock.localNow().truncatedTo(ChronoUnit.HOURS) }
+            .distinctUntilChanged()
+        return combine(repository.observeToday(), hour) { today, hour ->
+            val date = hour.toLocalDate()
+            val time = hour.toLocalTime()
             when {
                 today == null -> WatchDay.NotReceived
-                today.date == date -> WatchDay.Current(today)
-                else -> WatchDay.Outdated(kongi = today.kongi, watchDate = date)
+                today.date == date -> WatchDay.Current(today.withMoodAt(time))
+                else -> WatchDay.Outdated(kongi = today.kongi?.waitingAt(time), watchDate = date)
             }
         }
             .distinctUntilChanged()

@@ -63,6 +63,7 @@ private fun WatchDay.toState(): WearPetState = when (this) {
         content = WearPetContent.OUTDATED,
         name = kongi?.name,
         stage = kongi?.stage ?: WearPetState().stage,
+        mood = kongi?.mood ?: WearPetState().mood,
     )
 
     is WatchDay.Current -> {

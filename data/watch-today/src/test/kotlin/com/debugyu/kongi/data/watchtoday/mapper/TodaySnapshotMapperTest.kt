@@ -23,10 +23,12 @@ import com.debugyu.kongi.data.watchsync.protocol.dto.CheckActions
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.RecentDaysDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.WeekProgress
+import com.debugyu.kongi.domain.pet.model.KongiCare
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import org.junit.jupiter.api.Test
@@ -81,6 +83,19 @@ internal class TodaySnapshotMapperTest {
 
         assertThat(habit?.isExpected).isEqualTo(true)
         assertThat(habit?.weekProgress).isNull()
+    }
+
+    @Test
+    fun toWatchToday_recentDaysAndHapticsOff_keepsBoth() {
+        val told = snapshot.copy(
+            kongi = snapshot.kongi?.copy(recentDays = RecentDaysDto(due = 4, filled = 3)),
+            hapticsEnabled = false,
+        )
+
+        val today = told.toWatchToday(pending = emptyList())
+
+        assertThat(today?.kongi?.recentDays).isEqualTo(KongiCare(due = 4, filled = 3))
+        assertThat(today?.hapticsEnabled).isEqualTo(false)
     }
 
     @Test

@@ -23,6 +23,7 @@ import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.pet.model.KongiCare
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.watchtoday.model.WatchHabit
@@ -48,6 +49,7 @@ internal fun TodaySnapshotDto.toWatchToday(pending: List<CheckRequestDto>): Watc
         date = listDate,
         kongi = kongi?.toWatchKongi(),
         habits = habits.map { habit -> habit.toWatchHabit(taps.filter { it.habitId == habit.id }) },
+        hapticsEnabled = hapticsEnabled,
     )
 }
 
@@ -79,4 +81,5 @@ private fun KongiDto.toWatchKongi(): WatchKongi = WatchKongi(
     // Stages only grow, so one this app does not know yet is past the last one it does.
     stage = KongiStage.entries.find { it.name == stage } ?: KongiStage.entries.last(),
     mood = KongiMood.entries.find { it.name == mood } ?: KongiMood.Calm,
+    recentDays = recentDays?.let { KongiCare(due = it.due, filled = it.filled) },
 )
