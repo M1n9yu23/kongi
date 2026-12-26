@@ -16,18 +16,23 @@
 
 package com.debugyu.kongi.core.domain
 
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 /**
  * The real [AppClock]: the system clock and the device's current time zone.
  *
- * The zone is read on every call instead of once, because Android resets the default zone when
- * the user changes it while the process is alive.
+ * The zone and the language are read on every call instead of once, because Android resets the
+ * defaults when the user changes them while the process is alive.
  */
 object SystemAppClock : AppClock {
 
     override fun now(): Instant = Instant.now()
 
     override fun zone(): ZoneId = ZoneId.systemDefault()
+
+    override fun firstDayOfWeek(): DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
 }

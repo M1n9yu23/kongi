@@ -22,11 +22,14 @@ import assertk.assertions.isEqualTo
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.ResourceLock
 import org.junit.jupiter.api.parallel.Resources
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 import java.util.TimeZone
 
 @ResourceLock(Resources.TIME_ZONE)
+@ResourceLock(Resources.LOCALE)
 internal class SystemAppClockTest {
 
     @Test
@@ -50,6 +53,21 @@ internal class SystemAppClockTest {
             assertThat(SystemAppClock.zone()).isEqualTo(ZoneId.of("Europe/London"))
         } finally {
             TimeZone.setDefault(original)
+        }
+    }
+
+    @Test
+    fun firstDayOfWeek_afterDefaultLocaleChanges_followsTheNewOne() {
+        val original = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.KOREA)
+            assertThat(SystemAppClock.firstDayOfWeek()).isEqualTo(DayOfWeek.SUNDAY)
+
+            Locale.setDefault(Locale.GERMANY)
+
+            assertThat(SystemAppClock.firstDayOfWeek()).isEqualTo(DayOfWeek.MONDAY)
+        } finally {
+            Locale.setDefault(original)
         }
     }
 }

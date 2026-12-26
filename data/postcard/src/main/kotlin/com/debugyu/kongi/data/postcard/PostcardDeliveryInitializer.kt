@@ -27,8 +27,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.time.temporal.WeekFields
-import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -59,8 +57,7 @@ internal class PostcardDeliveryInitializer @Inject constructor(
 
     private suspend fun deliver() {
         try {
-            // The day the calendar starts its weeks on, which follows the app's language.
-            deliverPostcards(WeekFields.of(Locale.getDefault()).firstDayOfWeek)
+            deliverPostcards(clock.firstDayOfWeek())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

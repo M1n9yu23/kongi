@@ -40,20 +40,22 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 
 internal class PostcardDeliveryInitializerTest {
 
     /** A Sunday: weeks that start on Sunday have just begun, those from Monday on end tonight. */
     private val sunday = LocalDate.of(2026, 12, 20)
-    private val clock = FakeAppClock(Instant.parse("2026-12-20T03:00:00Z"), ZoneId.of("Asia/Seoul"))
+    private val clock = FakeAppClock(
+        instant = Instant.parse("2026-12-20T03:00:00Z"),
+        zone = ZoneId.of("Asia/Seoul"),
+        firstDayOfWeek = DayOfWeek.MONDAY,
+    )
     private val ticks = FakeClockTicks()
     private val postcards = FakePostcardRepository()
 
@@ -71,14 +73,6 @@ internal class PostcardDeliveryInitializerTest {
         initialHabits = listOf(habit),
         initialCheckIns = listOf(CheckIn(habit.id, sunday.minusDays(2), count = 1, target = 1)),
     )
-
-    private val deviceLocale = Locale.getDefault()
-
-    @BeforeEach
-    fun startWeeksOnMonday() = Locale.setDefault(Locale.GERMANY)
-
-    @AfterEach
-    fun restoreLocale() = Locale.setDefault(deviceLocale)
 
     /** Starts it in a scope like the app's, where an exception that escapes fails the test. */
     private fun TestScope.initialize(
@@ -101,7 +95,7 @@ internal class PostcardDeliveryInitializerTest {
 
     @Test
     fun initialize_weekOverInTheDevicesCalendar_deliversAtOnce() = runTest {
-        Locale.setDefault(Locale.KOREA)
+        clock.firstDayOfWeek = DayOfWeek.SUNDAY
 
         val job = initialize()
 

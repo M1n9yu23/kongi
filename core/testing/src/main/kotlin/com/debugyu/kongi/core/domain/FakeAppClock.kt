@@ -16,13 +16,23 @@
 
 package com.debugyu.kongi.core.domain
 
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
 
-/** An [AppClock] that stays at [instant] in [zone] until a test moves it. */
-class FakeAppClock(var instant: Instant, var zone: ZoneId) : AppClock {
+/**
+ * An [AppClock] that stays at [instant] in [zone] until a test moves it. Its weeks start on
+ * [firstDayOfWeek], whatever the locale of the machine the test runs on.
+ */
+class FakeAppClock(
+    var instant: Instant,
+    var zone: ZoneId,
+    var firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
+) : AppClock {
 
     override fun now(): Instant = instant
 
     override fun zone(): ZoneId = zone
+
+    override fun firstDayOfWeek(): DayOfWeek = firstDayOfWeek
 }

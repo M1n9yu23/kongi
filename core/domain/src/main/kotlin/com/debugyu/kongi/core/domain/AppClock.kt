@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.core.domain
 
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -40,6 +41,12 @@ interface AppClock {
      * or changes the zone.
      */
     fun zone(): ZoneId
+
+    /**
+     * Returns the day the user's calendar starts its weeks on, by the app's language at the moment
+     * of the call.
+     */
+    fun firstDayOfWeek(): DayOfWeek
 
     /**
      * Returns the calendar date in the device's time zone at this moment.

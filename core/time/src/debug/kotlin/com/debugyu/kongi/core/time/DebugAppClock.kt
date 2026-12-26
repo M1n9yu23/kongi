@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import timber.log.Timber
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -47,6 +48,8 @@ internal class DebugAppClock @Inject constructor() : AppClock {
     override fun now(): Instant = SystemAppClock.now().plus(distance.value)
 
     override fun zone(): ZoneId = SystemAppClock.zone()
+
+    override fun firstDayOfWeek(): DayOfWeek = SystemAppClock.firstDayOfWeek()
 
     /** Applies [travel] and logs the new wall clock time. */
     fun travel(travel: TimeTravel) {
