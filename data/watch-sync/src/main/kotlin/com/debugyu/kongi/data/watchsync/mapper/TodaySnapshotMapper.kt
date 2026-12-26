@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.watchsync.mapper
 
+import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.domain.habit.model.HabitProgress
@@ -29,6 +30,13 @@ internal fun HabitProgress.toTodayHabitDto(): TodayHabitDto = TodayHabitDto(
     icon = habit.icon.name,
     count = count,
     target = habit.dailyTarget,
+    week = week?.let { week ->
+        HabitWeekDto(
+            filledBefore = if (isFilled) week.filledDays - 1 else week.filledDays,
+            target = week.target,
+            isNeeded = isNeeded,
+        )
+    },
 )
 
 internal fun Pet.toKongiDto(stage: KongiStage, mood: KongiMood): KongiDto =

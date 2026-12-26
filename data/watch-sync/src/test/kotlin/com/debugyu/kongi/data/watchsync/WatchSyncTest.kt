@@ -34,6 +34,7 @@ import com.debugyu.kongi.data.watchsync.protocol.WatchSyncPaths
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckActions
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestsDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import com.debugyu.kongi.domain.habit.model.CheckIn
@@ -165,6 +166,27 @@ internal class WatchSyncTest {
         val (_, job) = start()
 
         assertThat(published()?.kongi).isNull()
+        job.cancel()
+    }
+
+    @Test
+    fun habitDoneSomeTimesAWeek_publishesTheSameWeekBeforeAndAfterTodayIsFilled() = runTest {
+        // The week starts on Sunday 6 December, so one of its two days is done before today.
+        val gym = water.copy(
+            schedule = Schedule.TimesPerWeek(2),
+            createdOn = today.minusWeeks(2),
+        )
+        habits.habits.value = listOf(gym)
+        habits.checkIns.value = listOf(CheckIn(gym.id, today.minusDays(1), count = 1, target = 1))
+        val week = HabitWeekDto(filledBefore = 1, target = 2, isNeeded = false)
+        val (_, job) = start()
+
+        assertThat(published()?.habits?.single()?.week).isEqualTo(week)
+
+        habits.checkIn(gym.id, today)
+
+        assertThat(published()?.habits?.single()?.count).isEqualTo(1)
+        assertThat(published()?.habits?.single()?.week).isEqualTo(week)
         job.cancel()
     }
 

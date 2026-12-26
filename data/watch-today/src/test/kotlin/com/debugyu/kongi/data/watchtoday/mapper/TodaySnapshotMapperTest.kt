@@ -19,10 +19,14 @@ package com.debugyu.kongi.data.watchtoday.mapper
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import com.debugyu.kongi.data.watchsync.protocol.dto.CheckActions
+import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
 import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import org.junit.jupiter.api.Test
@@ -49,6 +53,34 @@ internal class TodaySnapshotMapperTest {
         assertThat(today?.kongi?.stage).isEqualTo(KongiStage.entries.last())
         assertThat(today?.kongi?.mood).isEqualTo(KongiMood.Calm)
         assertThat(today?.habits?.single()?.icon).isEqualTo(HabitIcon.BAMBOO)
+    }
+
+    @Test
+    fun toWatchToday_tapNotConfirmedYet_countsTodayInTheWeek() {
+        val week = HabitWeekDto(filledBefore = 1, target = 2, isNeeded = false)
+        val weekly = snapshot.copy(habits = listOf(snapshot.habits.single().copy(week = week)))
+        val tap = CheckRequestDto(
+            id = "a1",
+            habitId = 1,
+            date = "2026-12-13",
+            action = CheckActions.CHECK,
+        )
+
+        val before = weekly.toWatchToday(pending = emptyList())?.habits?.single()
+        val after = weekly.toWatchToday(pending = listOf(tap))?.habits?.single()
+
+        assertThat(before?.isExpected).isEqualTo(false)
+        assertThat(before?.weekProgress).isEqualTo(WeekProgress(filledDays = 1, target = 2))
+        assertThat(after?.isExpected).isEqualTo(true)
+        assertThat(after?.weekProgress).isEqualTo(WeekProgress(filledDays = 2, target = 2))
+    }
+
+    @Test
+    fun toWatchToday_habitFromAnOlderPhone_isExpectedEveryDay() {
+        val habit = snapshot.toWatchToday(pending = emptyList())?.habits?.single()
+
+        assertThat(habit?.isExpected).isEqualTo(true)
+        assertThat(habit?.weekProgress).isNull()
     }
 
     @Test

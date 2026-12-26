@@ -22,6 +22,7 @@ import assertk.assertions.isNull
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckActions
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.CheckRequestsDto
+import com.debugyu.kongi.data.watchsync.protocol.dto.HabitWeekDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.KongiDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodayHabitDto
 import com.debugyu.kongi.data.watchsync.protocol.dto.TodaySnapshotDto
@@ -36,6 +37,20 @@ internal class WatchSyncFormatTest {
             TodayHabitDto(id = 1, name = "물 마시기", icon = "WATER", count = 2, target = 3),
         ),
         handledRequestIds = listOf("a1"),
+    )
+
+    private val weekly = TodaySnapshotDto(
+        date = "2026-12-13",
+        habits = listOf(
+            TodayHabitDto(
+                id = 2,
+                name = "헬스",
+                icon = "STRETCH",
+                count = 0,
+                target = 1,
+                week = HabitWeekDto(filledBefore = 1, target = 3, isNeeded = false),
+            ),
+        ),
     )
 
     private val requests = CheckRequestsDto(
@@ -59,6 +74,28 @@ internal class WatchSyncFormatTest {
                 """"habits":[{"id":1,"name":"물 마시기","icon":"WATER","count":2,"target":3}],""" +
                 """"handledRequestIds":["a1"]}""",
         )
+    }
+
+    @Test
+    fun encode_habitDoneSomeTimesAWeek_writesItsWeek() {
+        val json = WatchSyncFormat.encode(weekly).decodeToString()
+
+        assertThat(json).isEqualTo(
+            """{"date":"2026-12-13","habits":[{"id":2,"name":"헬스","icon":"STRETCH",""" +
+                """"count":0,"target":1,""" +
+                """"week":{"filledBefore":1,"target":3,"isNeeded":false}}]}""",
+        )
+        assertThat(WatchSyncFormat.decodeSnapshot(json.encodeToByteArray())).isEqualTo(weekly)
+    }
+
+    @Test
+    fun decodeSnapshot_habitFromAnOlderPhone_hasNoWeek() {
+        val json = """{"date":"2026-12-13","habits":[{"id":2,"name":"헬스","icon":"STRETCH",""" +
+            """"count":0,"target":1}]}"""
+
+        val decoded = WatchSyncFormat.decodeSnapshot(json.encodeToByteArray())
+
+        assertThat(decoded?.habits?.single()?.week).isNull()
     }
 
     @Test

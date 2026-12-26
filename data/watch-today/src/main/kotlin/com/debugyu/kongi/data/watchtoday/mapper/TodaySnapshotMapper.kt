@@ -28,6 +28,7 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.watchtoday.model.WatchHabit
 import com.debugyu.kongi.domain.watchtoday.model.WatchKongi
 import com.debugyu.kongi.domain.watchtoday.model.WatchToday
+import com.debugyu.kongi.domain.watchtoday.model.WatchWeek
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -69,6 +70,7 @@ private fun TodayHabitDto.toWatchHabit(taps: List<CheckRequestDto>): WatchHabit 
         icon = HabitIcon.entries.find { it.name == icon } ?: HabitIcon.BAMBOO,
         count = counted,
         target = target,
+        week = week?.let { WatchWeek(it.filledBefore, it.target, it.isNeeded) },
     )
 }
 

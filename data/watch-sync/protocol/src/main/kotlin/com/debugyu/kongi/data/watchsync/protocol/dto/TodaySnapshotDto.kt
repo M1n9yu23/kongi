@@ -58,6 +58,8 @@ data class KongiDto(
  *
  * @property count the completions recorded on that date so far.
  * @property target the habit's daily target; the habit is filled when [count] reaches it.
+ * @property week null for a habit with days of its own, and from phones that do not know habits
+ *   done some times a week.
  */
 @Serializable
 data class TodayHabitDto(
@@ -66,4 +68,20 @@ data class TodayHabitDto(
     @SerialName("icon") val icon: String,
     @SerialName("count") val count: Int,
     @SerialName("target") val target: Int,
+    @SerialName("week") val week: HabitWeekDto? = null,
+)
+
+/**
+ * The week of a habit done some times a week, without the snapshot's date: a tap on the watch can
+ * fill that day or empty it again before the phone answers, and nothing here changes with it.
+ *
+ * @property filledBefore the days of the week before the snapshot's date the habit was filled on.
+ * @property target the days the week asks for.
+ * @property isNeeded whether the week cannot do without the snapshot's date.
+ */
+@Serializable
+data class HabitWeekDto(
+    @SerialName("filledBefore") val filledBefore: Int,
+    @SerialName("target") val target: Int,
+    @SerialName("isNeeded") val isNeeded: Boolean,
 )
