@@ -66,7 +66,7 @@ internal val Cabin.furnishedFloorRows: Int
         )
     }
 
-private object SmallCabinTokens {
+internal object SmallCabinTokens {
     const val MIN_CELL_PX = 3
 
     /** Down to right below the rug everyone starts with, where Kongi sits in an empty room too. */

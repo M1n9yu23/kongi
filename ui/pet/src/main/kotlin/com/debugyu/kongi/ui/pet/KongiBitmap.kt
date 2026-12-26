@@ -23,7 +23,8 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
 
 /**
  * Kongi at [stage] and in [mood], at rest, as a bitmap of [scale] by [scale] device pixels per art
- * pixel: the picture [Kongi] starts from, for surfaces drawn outside Compose such as a watch tile.
+ * pixel: the picture [Kongi] starts from, for surfaces drawn outside Compose such as a home screen
+ * widget.
  *
  * Pass [onDark] for a dark background: the letters Kongi snores are then lighter.
  *
