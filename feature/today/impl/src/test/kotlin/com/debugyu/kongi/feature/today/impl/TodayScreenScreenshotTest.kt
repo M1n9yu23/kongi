@@ -25,6 +25,7 @@ import com.debugyu.kongi.core.designsystem.testing.captureScreen
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
@@ -111,6 +112,13 @@ class TodayScreenScreenshotTest {
     @Config(qualifiers = "+en", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
     fun habits_englishLargeFont_wrapsDateBesideTheButtons() = capture(ENGLISH)
 
+    @Test
+    fun timesPerWeek_light_showsTheWeekUnderTheName() = capture(TIMES_PER_WEEK)
+
+    @Test
+    @Config(qualifiers = "+en-night", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun timesPerWeek_englishNightLargeFont_wrapsWithoutClipping() = capture(TIMES_PER_WEEK)
+
     private companion object {
         val DATE: LocalDate = LocalDate.of(2026, 12, 12)
 
@@ -151,6 +159,14 @@ class TodayScreenScreenshotTest {
                 1 / 3f,
             ),
             isLoading = false,
+        )
+
+        /** One with days to spare and one done for the week, neither needed today. */
+        val TIMES_PER_WEEK = SOME_DONE.copy(
+            habits = SOME_DONE.habits.drop(1).zip(listOf(1, 4)) { habit, days ->
+                habit.copy(count = 0, week = WeekProgress(days, target = 3))
+            },
+            progress = TodayProgressUi(UiText.StringResource(R.string.today_progress_free), 0f),
         )
 
         /** [SOME_DONE] with English names, for the English locale. */

@@ -33,6 +33,7 @@ import com.debugyu.kongi.domain.habit.model.Habit
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.habit.model.Schedule
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.domain.habit.repository.FakeHabitRepository
 import com.debugyu.kongi.domain.habit.usecase.CheckInHabitUseCase
 import com.debugyu.kongi.domain.habit.usecase.ObserveHabitsOnUseCase
@@ -104,8 +105,8 @@ internal class TodayViewModelTest {
         val viewModel = TodayViewModel(
             clock = clock,
             clockTicks = ticks,
-            observeHabitsOn = ObserveHabitsOnUseCase(habits),
-            observeKongiMood = ObserveKongiMoodUseCase(habits),
+            observeHabitsOn = ObserveHabitsOnUseCase(habits, clock),
+            observeKongiMood = ObserveKongiMoodUseCase(habits, clock),
             observeKongiGrowth = ObserveKongiGrowthUseCase(habits, pets),
             observePet = ObservePetUseCase(pets),
             observeHouse = ObserveHouseUseCase(houses),
@@ -185,6 +186,41 @@ internal class TodayViewModelTest {
         assertThat(state.isLoading).isFalse()
         assertThat(state.habits).isEmpty()
         assertThat(state.progress).isNull()
+    }
+
+    /** The week of Saturday the 12th began on Sunday the 6th, so today is its last day. */
+    @Test
+    fun state_timesPerWeek_countsTodayOnlyWhenTheWeekNeedsIt() = runTest {
+        val gym = READING.copy(schedule = Schedule.TimesPerWeek(3))
+        habits.habits.value = listOf(WATER, gym)
+        val viewModel = viewModel()
+
+        assertThat(viewModel.state.value.habits.last().week).isEqualTo(WeekProgress(0, target = 3))
+        assertThat(viewModel.state.value.progress).isEqualTo(
+            TodayProgressUi(UiText.PluralResource(R.plurals.today_progress_none, 1, listOf(1)), 0f),
+        )
+
+        habits.checkIns.value = listOf(1L, 2L).map {
+            CheckIn(gym.id, SATURDAY.minusDays(it), count = 1, target = 1)
+        }
+
+        assertThat(viewModel.state.value.progress).isEqualTo(
+            TodayProgressUi(UiText.PluralResource(R.plurals.today_progress_none, 2, listOf(2)), 0f),
+        )
+    }
+
+    @Test
+    fun state_onlyHabitsThatCanWait_saysTodayIsFree() = runTest {
+        habits.habits.value = listOf(READING.copy(schedule = Schedule.TimesPerWeek(3)))
+        val viewModel = viewModel()
+
+        assertThat(viewModel.state.value.progress)
+            .isEqualTo(TodayProgressUi(UiText.StringResource(R.string.today_progress_free), 0f))
+
+        viewModel.onAction(TodayAction.OnCheckInClick(READING.id.value))
+
+        assertThat(viewModel.state.value.progress)
+            .isEqualTo(TodayProgressUi(UiText.StringResource(R.string.today_progress_all), 1f))
     }
 
     @Test

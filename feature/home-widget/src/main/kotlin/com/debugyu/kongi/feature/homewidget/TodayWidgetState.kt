@@ -47,6 +47,15 @@ internal data class TodayWidgetProgress(val filled: Int, val due: Int) {
     val fraction: Float get() = filled.toFloat() / due
 }
 
-/** How far today has come for [habits], the habits due today, or null when none is due. */
-internal fun progressOf(habits: List<HabitProgress>): TodayWidgetProgress? =
-    if (habits.isEmpty()) null else TodayWidgetProgress(habits.count { it.isFilled }, habits.size)
+/**
+ * How far today has come for [habits], counting those today asks for, or null when it asks for
+ * none.
+ */
+internal fun progressOf(habits: List<HabitProgress>): TodayWidgetProgress? {
+    val expected = habits.filter { it.isExpected }
+    return if (expected.isEmpty()) {
+        null
+    } else {
+        TodayWidgetProgress(expected.count { it.isFilled }, expected.size)
+    }
+}

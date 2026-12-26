@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,6 +32,7 @@ import assertk.assertions.containsExactly
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import org.junit.Rule
 import org.junit.Test
@@ -94,6 +96,22 @@ internal class TodayHabitRowTest {
 
         row().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
         row().performTouchInput { longClick() }
+
+        assertThat(taps).containsExactly("check-in")
+    }
+
+    @Test
+    fun timesPerWeek_readsHowFarTheWeekHasCome() {
+        show(STRETCH.copy(week = WeekProgress(1, target = 3)))
+
+        row().assertContentDescriptionContains("1 of 3 times this week")
+    }
+
+    @Test
+    fun timesPerWeek_weekDone_saysSoAndStillChecksIn() {
+        show(STRETCH.copy(week = WeekProgress(4, target = 3)))
+
+        row().assertContentDescriptionContains("This week is done").performClick()
 
         assertThat(taps).containsExactly("check-in")
     }

@@ -18,10 +18,12 @@ package com.debugyu.kongi.feature.today.impl.model
 
 import androidx.compose.runtime.Immutable
 import com.debugyu.kongi.domain.habit.model.HabitIcon
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 
 /**
- * One habit due today as its row shows it: its [icon] and name, [count] of the [target]
- * completions done so far, and whether that fills the day.
+ * One habit due today as its row shows it: its [icon] and name, [count] of the [target] completions
+ * done so far, and whether that fills the day. [week] is how far the week has come for a habit done
+ * some times a week, otherwise null.
  */
 @Immutable
 internal data class TodayHabitUi(
@@ -31,4 +33,5 @@ internal data class TodayHabitUi(
     val count: Int,
     val target: Int,
     val isFilled: Boolean,
+    val week: WeekProgress? = null,
 )

@@ -238,13 +238,21 @@ private fun HabitProgress.toUi(): TodayHabitUi = TodayHabitUi(
     count = count,
     target = habit.dailyTarget,
     isFilled = isFilled,
+    week = week,
 )
 
-/** How far today has come, or null with nothing due. */
+/**
+ * How far today has come with the habits it asks for, or null with no habit listed. When every
+ * habit listed can wait for another day of the week, it says that instead.
+ */
 private fun progressOf(habits: List<HabitProgress>): TodayProgressUi? {
-    val total = habits.size
-    if (total == 0) return null
-    val filled = habits.count { it.isFilled }
+    if (habits.isEmpty()) return null
+    val expected = habits.filter { it.isExpected }
+    val total = expected.size
+    if (total == 0) {
+        return TodayProgressUi(UiText.StringResource(R.string.today_progress_free), fraction = 0f)
+    }
+    val filled = expected.count { it.isFilled }
     val text = when (filled) {
         0 -> UiText.PluralResource(R.plurals.today_progress_none, total, listOf(total))
         total -> UiText.StringResource(R.string.today_progress_all)

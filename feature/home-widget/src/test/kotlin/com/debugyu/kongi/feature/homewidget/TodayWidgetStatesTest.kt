@@ -74,8 +74,8 @@ internal class TodayWidgetStatesTest {
     private fun states(habits: HabitRepository = this.habits) = TodayWidgetStates(
         clock = clock,
         clockTicks = ticks,
-        observeHabitsOn = ObserveHabitsOnUseCase(habits),
-        observeKongiMood = ObserveKongiMoodUseCase(habits),
+        observeHabitsOn = ObserveHabitsOnUseCase(habits, clock),
+        observeKongiMood = ObserveKongiMoodUseCase(habits, clock),
         observeKongiGrowth = ObserveKongiGrowthUseCase(habits, pets),
         observePet = ObservePetUseCase(pets),
     ).states()
@@ -118,6 +118,19 @@ internal class TodayWidgetStatesTest {
 
         states().test {
             assertThat((awaitItem() as TodayWidgetState.Ready).progress).isEqualTo(null)
+        }
+    }
+
+    @Test
+    fun `leaves out a habit the week can still wait for`() = runTest {
+        // The week began on Sunday the 6th: three days are left, so two a week can wait.
+        val twice = habit(id = 4, schedule = Schedule.TimesPerWeek(2))
+            .copy(createdOn = today.minusDays(30))
+        habits.habits.value = listOf(water, twice)
+
+        states().test {
+            assertThat((awaitItem() as TodayWidgetState.Ready).progress)
+                .isEqualTo(TodayWidgetProgress(filled = 0, due = 1))
         }
     }
 

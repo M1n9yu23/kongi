@@ -17,6 +17,7 @@
 package com.debugyu.kongi.feature.today.impl.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,17 +38,19 @@ import com.debugyu.kongi.core.designsystem.component.PixelCheckbox
 import com.debugyu.kongi.core.designsystem.component.PixelPanel
 import com.debugyu.kongi.core.designsystem.component.PressableSurface
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
+import com.debugyu.kongi.domain.habit.model.WeekProgress
 import com.debugyu.kongi.feature.today.impl.R
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.ui.habit.HabitIconImage
 
 /**
- * One habit due today: its pixel icon and name, today's count when it is done more than once a day, and a check
- * that fills once the day is done.
+ * One habit due today: its pixel icon and name, how far the week has come under the name when it is
+ * done some times a week, today's count when it is done more than once a day, and a check that
+ * fills once the day is done.
  *
  * A tap checks the habit off while it is not done and takes one completion back once it is; a long
- * press takes one back when there is one, and acts as a tap when there is none. Screen readers hear what the tap does and how
- * far the habit has come.
+ * press takes one back when there is one, and acts as a tap when there is none. Screen readers hear
+ * what the tap does and how far the habit has come.
  */
 @Composable
 internal fun TodayHabitRow(
@@ -85,14 +89,16 @@ internal fun TodayHabitRow(
             ) {
                 // Decorative: the name says what the habit is.
                 HabitIconImage(icon = habit.icon, artPixelSize = AppTheme.spacing.uiPixel)
-                Text(
-                    text = habit.name,
-                    color = AppTheme.colorScheme.onSurface,
-                    style = AppTheme.typography.bodyLarge,
-                    maxLines = TodayHabitRowTokens.NAME_MAX_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = habit.name,
+                        color = AppTheme.colorScheme.onSurface,
+                        style = AppTheme.typography.bodyLarge,
+                        maxLines = TodayHabitRowTokens.NAME_MAX_LINES,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (habit.week != null) WeekLine(habit.week)
+                }
                 if (habit.target > 1) {
                     Text(
                         text = stringResource(
@@ -110,6 +116,31 @@ internal fun TodayHabitRow(
             }
         }
     }
+}
+
+/** How many days of the week a habit done some times a week has, or that it has them all. */
+@Composable
+private fun WeekLine(week: WeekProgress) {
+    val spoken = if (week.isDone) {
+        stringResource(R.string.today_habit_week_done)
+    } else {
+        pluralStringResource(
+            R.plurals.today_habit_week_description,
+            week.target,
+            week.filledDays,
+            week.target,
+        )
+    }
+    Text(
+        text = if (week.isDone) {
+            spoken
+        } else {
+            stringResource(R.string.today_habit_week, week.filledDays, week.target)
+        },
+        color = AppTheme.colorScheme.onSurfaceVariant,
+        style = AppTheme.typography.bodySmall,
+        modifier = Modifier.semantics { contentDescription = spoken },
+    )
 }
 
 /** Tags tests find the rows by. */
