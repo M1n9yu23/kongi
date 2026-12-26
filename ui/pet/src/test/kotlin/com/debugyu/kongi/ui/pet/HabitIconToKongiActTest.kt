@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.feature.today.impl.model
+package com.debugyu.kongi.ui.pet
 
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.debugyu.kongi.domain.habit.model.HabitIcon
-import com.debugyu.kongi.ui.pet.KongiAct
 import org.junit.jupiter.api.Test
 
 internal class HabitIconToKongiActTest {

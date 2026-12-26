@@ -39,10 +39,10 @@ import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
 import com.debugyu.kongi.domain.postcard.usecase.ObservePostcardsUseCase
 import com.debugyu.kongi.feature.today.impl.model.TodayHabitUi
 import com.debugyu.kongi.feature.today.impl.model.TodayProgressUi
-import com.debugyu.kongi.feature.today.impl.model.toKongiAct
 import com.debugyu.kongi.ui.habit.toUiText
 import com.debugyu.kongi.ui.house.toSceneConditions
 import com.debugyu.kongi.ui.pet.KongiAct
+import com.debugyu.kongi.ui.pet.toKongiAct
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

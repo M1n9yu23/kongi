@@ -25,6 +25,8 @@ dependencies {
     // Kongi() takes a Modifier and a Dp, and the stage and mood the pet domain defines.
     api(libs.androidx.compose.ui)
     api(projects.domain.pet)
+    // toKongiAct() picks what Kongi does along from a habit's icon.
+    api(projects.domain.habit)
     // KongiPicture gives Kongi as a PixelGrid.
     api(projects.core.pixelart)
     // LeafCount() is text beside a picture.

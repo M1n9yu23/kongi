@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.feature.today.impl.model
+package com.debugyu.kongi.ui.pet
 
 import com.debugyu.kongi.domain.habit.model.HabitIcon
-import com.debugyu.kongi.ui.pet.KongiAct
 
 /**
  * Returns what Kongi does along with the user after a habit with this icon is checked off, or null
@@ -26,7 +25,7 @@ import com.debugyu.kongi.ui.pet.KongiAct
  * The icon stands in for the habit because it is the one thing the user picked from a fixed set to
  * say what the habit is about.
  */
-internal fun HabitIcon.toKongiAct(): KongiAct? = when (this) {
+fun HabitIcon.toKongiAct(): KongiAct? = when (this) {
     HabitIcon.BOOK -> KongiAct.Read
     HabitIcon.WATER, HabitIcon.PILL -> KongiAct.Drink
     HabitIcon.RUN, HabitIcon.DUMBBELL, HabitIcon.STRETCH -> KongiAct.Exercise
