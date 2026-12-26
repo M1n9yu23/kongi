@@ -64,12 +64,7 @@ fun CabinScene(
             cabinPicture(shown, conditions, frame, guide = picked?.spot)
         }
     },
-    cover = { frame ->
-        val closer = remember(cabin, spot, picked) { spot?.let { cabin.coverAt(it, picked) } }
-        remember(closer, frame) {
-            closer?.let { SceneCover(frame, it.movements) { tick -> draw(it, tick) } }
-        }
-    },
+    cover = { frame -> rememberCabinCover(cabin, spot, frame, picked) },
     modifier = modifier,
     isBedInUse = spot != null && spot == cabin.bedSpot,
     highlight = { frame ->
@@ -88,6 +83,20 @@ fun CabinScene(
     overlay = overlay,
     content = content,
 )
+
+/** Remembers the furniture of [cabin] that is closer than [spot], without [picked]. */
+@Composable
+internal fun rememberCabinCover(
+    cabin: Cabin,
+    spot: SceneSpot?,
+    frame: SceneFrame,
+    picked: Furniture? = null,
+): SceneCover? {
+    val closer = remember(cabin, spot, picked) { spot?.let { cabin.coverAt(it, picked) } }
+    return remember(closer, frame) {
+        closer?.let { SceneCover(frame, it.movements) { tick -> draw(it, tick) } }
+    }
+}
 
 /**
  * Returns how high [CabinScene] is across [width] if nothing limits its height. A [YardScene] is as

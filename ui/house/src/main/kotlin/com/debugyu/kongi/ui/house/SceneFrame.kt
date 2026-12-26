@@ -25,22 +25,27 @@ import kotlin.math.roundToInt
  * pixels wide.
  *
  * One art pixel covers [cellPx] device pixels, the whole number that brings the columns [across] the
- * scene closest to the width. What is left over is shared between the two sides: a wider screen shows
- * more columns, and a narrower one cuts the outermost ones.
+ * scene closest to the width, but at least [minCellPx]. What is left over is shared between the two
+ * sides: a wider screen shows more columns, and a narrower one cuts the outermost ones. Where that
+ * would cut some of the columns [inView], the scene moves aside by as many whole ones as it takes.
  */
 internal data class SceneFrame(
     val widthPx: Int,
     val rowCount: Int,
     val floorRows: Int,
     private val across: IntRange = 0 until Yard.COLUMNS,
+    private val minCellPx: Int = 1,
+    private val inView: IntRange? = null,
 ) {
 
-    val cellPx: Int = (widthPx.toFloat() / across.count()).roundToInt().coerceAtLeast(1)
+    val cellPx: Int = (widthPx.toFloat() / across.count()).roundToInt().coerceAtLeast(minCellPx)
 
     val heightPx: Int = rowCount * cellPx
 
-    private val leftPx: Int =
-        (widthPx - across.count() * cellPx).floorDiv(2) - across.first * cellPx
+    private val leftPx: Int = run {
+        val centred = (widthPx - across.count() * cellPx).floorDiv(2) - across.first * cellPx
+        centred + (inView?.let { columnsAside(it, centred) } ?: 0) * cellPx
+    }
 
     /** The columns that are at least partly on the screen. */
     val columns: IntRange =
@@ -70,6 +75,20 @@ internal data class SceneFrame(
 
     /** Returns the row [px] device pixels from the top of the scene. */
     fun rowAt(px: Float): Int = floor(px / cellPx).toInt() + rows.first
+
+    /** Returns how many columns to the right [columns] are out of view with column 0 at [leftPx]. */
+    private fun columnsAside(columns: IntRange, leftPx: Int): Int {
+        val before = -(leftPx + columns.first * cellPx)
+        val after = leftPx + (columns.last + 1) * cellPx - widthPx
+        return when {
+            before > 0 -> wholeCells(before)
+            after > 0 -> -wholeCells(after)
+            else -> 0
+        }
+    }
+
+    /** Returns how many whole cells it takes to cover [px]. */
+    private fun wholeCells(px: Int): Int = (px + cellPx - 1) / cellPx
 
     companion object {
         /** Rows of the yard in front of its back edge. */

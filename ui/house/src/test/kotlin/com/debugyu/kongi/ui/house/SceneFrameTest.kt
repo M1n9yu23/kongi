@@ -23,6 +23,7 @@ import assertk.assertions.isLessThanOrEqualTo
 import com.debugyu.kongi.domain.house.model.Yard
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 
 internal class SceneFrameTest {
@@ -102,6 +103,40 @@ internal class SceneFrameTest {
 
         assertThat(cabin.rows).isEqualTo(-92..43)
         assertThat(cabin.heightPx).isEqualTo(frame(widthPx = 1080).heightPx)
+    }
+
+    @Test
+    fun cellPx_smallScreen_isNoLessThanTheLeast() {
+        val watch = SceneFrame(widthPx = 384, rowCount = 100, floorRows = 33, minCellPx = 3)
+
+        assertThat(watch.cellPx).isEqualTo(3)
+        assertThat(watch.rows).isEqualTo(-67..32)
+        assertThat(watch.columns).isEqualTo(13..141)
+    }
+
+    @ParameterizedTest
+    @CsvSource("0, 24", "8, 32", "60, 84", "131, 155")
+    fun columns_someMustBeInView_movesAsideOnlyAsFarAsItTakes(first: Int, last: Int) {
+        val watch =
+            SceneFrame(
+                widthPx = 384,
+                rowCount = 100,
+                floorRows = 33,
+                minCellPx = 3,
+                inView =
+                    first..last,
+            )
+        val left = watch.columnPx(first)
+        val right = watch.columnPx(last + 1)
+        val centred = SceneFrame(widthPx = 384, rowCount = 100, floorRows = 33, minCellPx = 3)
+
+        assertThat(left).isGreaterThanOrEqualTo(0)
+        assertThat(right).isLessThanOrEqualTo(384)
+        if (first in centred.columns && last in centred.columns) {
+            assertThat(left).isEqualTo(centred.columnPx(first))
+        } else {
+            assertThat(minOf(left, 384 - right)).isLessThanOrEqualTo(watch.cellPx)
+        }
     }
 
     private fun frame(

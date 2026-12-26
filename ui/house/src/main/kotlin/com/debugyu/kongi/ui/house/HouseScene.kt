@@ -40,7 +40,8 @@ import androidx.compose.ui.unit.IntSize
 
 /**
  * Lays out a scene [rows] art pixels high, [floorRows] of them floor, across the width it is given.
- * Given less height than that, it leaves out rows from the top.
+ * Given less height than that, it leaves out rows from the top. An art pixel covers at least
+ * [minCellPx] device pixels, and the columns [inView] are never cut off at the sides.
  *
  * [picture] returns the picture for the frame that fits that width, and is expected to remember it.
  * [content] is drawn on top, and then once more the parts of the picture that [cover], remembered in
@@ -61,13 +62,21 @@ internal fun HouseScene(
     cover: @Composable (SceneFrame) -> SceneCover?,
     modifier: Modifier = Modifier,
     isBedInUse: Boolean = false,
+    minCellPx: Int = 1,
+    inView: IntRange? = null,
     highlight: @Composable (SceneFrame) -> SceneHighlight? = { null },
     overlay: @Composable SceneScope.() -> Unit = {},
     content: @Composable SceneScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val frame = remember(constraints, rows, floorRows) {
-            val whole = SceneFrame(constraints.maxWidth, rows, floorRows)
+        val frame = remember(constraints, rows, floorRows, minCellPx, inView) {
+            val whole = SceneFrame(
+                widthPx = constraints.maxWidth,
+                rowCount = rows,
+                floorRows = floorRows,
+                minCellPx = minCellPx,
+                inView = inView,
+            )
             if (constraints.hasBoundedHeight) whole.cutTo(constraints.maxHeight) else whole
         }
         val shown = picture(frame)
