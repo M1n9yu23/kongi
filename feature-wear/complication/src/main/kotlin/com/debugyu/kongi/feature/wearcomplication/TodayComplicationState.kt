@@ -18,9 +18,7 @@ package com.debugyu.kongi.feature.wearcomplication
 
 import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.watchtoday.model.WatchDay
-import com.debugyu.kongi.domain.watchtoday.model.WatchDayTimeline
 import com.debugyu.kongi.ui.watchtoday.toWatchProgressUi
-import java.time.Instant
 
 /** What the today complication shows: a count when today asks for habits, otherwise why not. */
 internal sealed interface TodayComplicationState {
@@ -67,20 +65,4 @@ internal fun WatchDay.toTodayComplicationState(): TodayComplicationState = when 
             )
         }
     }
-}
-
-/**
- * The complication shows [now] until [nextDayStart], then [nextDay]; [nextDay] is null when
- * midnight changes nothing.
- */
-internal data class TodayComplicationTimeline(
-    val now: TodayComplicationState,
-    val nextDayStart: Instant,
-    val nextDay: TodayComplicationState?,
-)
-
-internal fun WatchDayTimeline.toTodayComplicationTimeline(): TodayComplicationTimeline {
-    val current = now.toTodayComplicationState()
-    val next = nextDay.toTodayComplicationState()
-    return TodayComplicationTimeline(current, nextDayStart, next.takeIf { it != current })
 }

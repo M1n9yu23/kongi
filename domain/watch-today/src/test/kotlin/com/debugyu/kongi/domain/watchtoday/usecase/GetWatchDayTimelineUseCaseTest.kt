@@ -17,13 +17,14 @@
 package com.debugyu.kongi.domain.watchtoday.usecase
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import com.debugyu.kongi.core.domain.FakeAppClock
-import com.debugyu.kongi.core.domain.FakeClockTicks
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
+import com.debugyu.kongi.domain.watchtoday.model.TimedChange
 import com.debugyu.kongi.domain.watchtoday.model.WatchDay
 import com.debugyu.kongi.domain.watchtoday.model.WatchDayTimeline
 import com.debugyu.kongi.domain.watchtoday.model.WatchHabit
@@ -55,21 +56,65 @@ internal class GetWatchDayTimelineUseCaseTest {
     )
     private val repository = FakeWatchTodayRepository()
     private val getTimeline = GetWatchDayTimelineUseCase(
-        ObserveWatchDayUseCase(repository, clock, FakeClockTicks()),
+        repository,
         clock,
     )
 
     @Test
-    fun invoke_listForToday_isOutdatedFromMidnight() = runTest {
+    fun invoke_listForToday_sleepsAtBedtimeAndIsOutdatedFromMidnight() = runTest {
         repository.today.value = list
 
-        assertThat(getTimeline()).isEqualTo(
-            WatchDayTimeline(
-                now = WatchDay.Current(list),
-                nextDayStart = midnight,
-                nextDay = WatchDay.Outdated(kongi = sleeping, watchDate = tomorrow),
+        val timeline = getTimeline()
+
+        assertThat(timeline.changes { it.day }).containsExactly(
+            TimedChange(clock.instant, WatchDay.Current(list)),
+            TimedChange(
+                Instant.parse("2026-12-13T14:00:00Z"),
+                WatchDay.Current(list.copy(kongi = sleeping)),
             ),
+            TimedChange(midnight, WatchDay.Outdated(kongi = sleeping, watchDate = tomorrow)),
         )
+        assertThat(timeline.hours.last().start).isEqualTo(midnight)
+    }
+
+    @Test
+    fun invoke_betweenHours_hasNowThenEveryFullHour() = runTest {
+        // 21:30 in Seoul.
+        clock.instant = Instant.parse("2026-12-13T12:30:00Z")
+
+        assertThat(getTimeline().hours.map { it.dateTime.toString() }).containsExactly(
+            "2026-12-13T21:30",
+            "2026-12-13T22:00",
+            "2026-12-13T23:00",
+            "2026-12-14T00:00",
+        )
+    }
+
+    @Test
+    fun invoke_beforeWakeUp_wakesInTheMoodTheOlderPhoneSent() = runTest {
+        // 05:00 in Seoul.
+        clock.instant = Instant.parse("2026-12-12T20:00:00Z")
+        repository.today.value = list.copy(kongi = kongi.copy(mood = KongiMood.Cheerful))
+
+        val moods = getTimeline().changes { (it.day as? WatchDay.Current)?.today?.kongi?.mood }
+
+        assertThat(moods.take(2)).containsExactly(
+            TimedChange(clock.instant, KongiMood.Asleep),
+            TimedChange(Instant.parse("2026-12-12T21:00:00Z"), KongiMood.Cheerful),
+        )
+    }
+
+    @Test
+    fun invoke_listForTomorrow_countsFromMidnight() = runTest {
+        // The phone is in a time zone where the next day has begun.
+        repository.today.value = list.copy(date = tomorrow)
+
+        val timeline = getTimeline()
+
+        assertThat(timeline.hours.first().day)
+            .isEqualTo(WatchDay.Outdated(kongi = kongi, watchDate = today))
+        assertThat(timeline.nextDay)
+            .isEqualTo(WatchDay.Current(list.copy(date = tomorrow, kongi = sleeping)))
     }
 
     @Test
@@ -86,7 +131,9 @@ internal class GetWatchDayTimelineUseCaseTest {
 
         val timeline = getTimeline()
 
-        assertThat(timeline.now).isEqualTo(WatchDay.Outdated(kongi = kongi, watchDate = today))
+        assertThat(
+            timeline.hours.first().day,
+        ).isEqualTo(WatchDay.Outdated(kongi = kongi, watchDate = today))
         assertThat(timeline.nextDay)
             .isEqualTo(WatchDay.Outdated(kongi = sleeping, watchDate = tomorrow))
         assertThat(repository.refreshRequests).isEqualTo(1)
@@ -96,7 +143,7 @@ internal class GetWatchDayTimelineUseCaseTest {
     fun invoke_nothingFromPhone_staysNotReceived() = runTest {
         val timeline = getTimeline()
 
-        assertThat(timeline.now).isEqualTo(WatchDay.NotReceived)
+        assertThat(timeline.hours.first().day).isEqualTo(WatchDay.NotReceived)
         assertThat(timeline.nextDay).isEqualTo(WatchDay.NotReceived)
     }
 
@@ -106,6 +153,22 @@ internal class GetWatchDayTimelineUseCaseTest {
         clock.zone = ZoneId.of("America/Santiago")
         clock.instant = Instant.parse("2026-09-05T15:00:00Z")
 
-        assertThat(getTimeline().nextDayStart).isEqualTo(Instant.parse("2026-09-06T04:00:00Z"))
+        assertThat(
+            getTimeline().hours.last().start,
+        ).isEqualTo(Instant.parse("2026-09-06T04:00:00Z"))
     }
+
+    @Test
+    fun invoke_clocksGoBack_hasTheRepeatedHourTwice() = runTest {
+        // New York moves its clocks from 02:00 back to 01:00 on 2026-11-01.
+        clock.zone = ZoneId.of("America/New_York")
+        clock.instant = Instant.parse("2026-11-01T04:00:00Z")
+
+        val hours = getTimeline().hours
+
+        assertThat(hours.map { it.dateTime.hour }.take(4)).containsExactly(0, 1, 1, 2)
+        assertThat(hours.map { it.start }).isEqualTo(hours.map { it.start }.distinct().sorted())
+    }
+
+    private val WatchDayTimeline.nextDay: WatchDay get() = hours.last().day
 }

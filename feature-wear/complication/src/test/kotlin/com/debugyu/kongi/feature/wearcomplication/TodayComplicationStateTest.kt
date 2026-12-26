@@ -17,10 +17,10 @@
 package com.debugyu.kongi.feature.wearcomplication
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
-import assertk.assertions.isNull
-import assertk.assertions.prop
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
 import com.debugyu.kongi.domain.pet.model.KongiMood
@@ -28,12 +28,15 @@ import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.watchtoday.model.WatchDay
 import com.debugyu.kongi.domain.watchtoday.model.WatchDayTimeline
 import com.debugyu.kongi.domain.watchtoday.model.WatchHabit
+import com.debugyu.kongi.domain.watchtoday.model.WatchHour
 import com.debugyu.kongi.domain.watchtoday.model.WatchKongi
 import com.debugyu.kongi.domain.watchtoday.model.WatchToday
 import com.debugyu.kongi.domain.watchtoday.model.WatchWeek
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 
 internal class TodayComplicationStateTest {
 
@@ -100,28 +103,41 @@ internal class TodayComplicationStateTest {
     }
 
     @Test
-    fun timeline_countToday_turnsOutdatedAtMidnight() {
-        val timeline = WatchDayTimeline(
-            now = WatchDay.Current(WatchToday(TODAY, KONGI, listOf(habit(1, 0, 1)))),
-            nextDayStart = MIDNIGHT,
-            nextDay = WatchDay.Outdated(KONGI, TODAY.plusDays(1)),
+    fun timeline_countToday_turnsOutdatedAtMidnightAndNotAtBedtime() {
+        val today = WatchToday(TODAY, KONGI, listOf(habit(1, 0, 1)))
+        val asleep = today.copy(kongi = KONGI.copy(mood = KongiMood.Asleep))
+        val timeline = timeline(
+            WatchDay.Current(today),
+            WatchDay.Current(asleep),
+            WatchDay.Outdated(KONGI, TODAY.plusDays(1)),
         )
 
-        assertThat(timeline.toTodayComplicationTimeline())
-            .prop(TodayComplicationTimeline::nextDay)
-            .isEqualTo(TodayComplicationState.Outdated)
+        val changes = timeline.changes { it.day.toTodayComplicationState() }
+
+        assertThat(changes.map { it.start }).containsExactly(START, timeline.hours.last().start)
+        assertThat(changes.last().value).isEqualTo(TodayComplicationState.Outdated)
     }
 
     @Test
     fun timeline_alreadyOutdated_hasNothingNewAtMidnight() {
-        val timeline = WatchDayTimeline(
-            now = WatchDay.Outdated(KONGI, TODAY),
-            nextDayStart = MIDNIGHT,
-            nextDay = WatchDay.Outdated(KONGI, TODAY.plusDays(1)),
+        val timeline = timeline(
+            WatchDay.Outdated(KONGI, TODAY),
+            WatchDay.Outdated(KONGI, TODAY.plusDays(1)),
         )
 
-        assertThat(timeline.toTodayComplicationTimeline().nextDay).isNull()
+        assertThat(timeline.changes { it.day.toTodayComplicationState() }).hasSize(1)
     }
+
+    /** One day after another, an hour apart. */
+    private fun timeline(vararg days: WatchDay) = WatchDayTimeline(
+        days.mapIndexed { index, day ->
+            WatchHour(
+                start = START.plus(Duration.ofHours(index.toLong())),
+                dateTime = TODAY.atTime(LocalTime.NOON).plusHours(index.toLong()),
+                day = day,
+            )
+        },
+    )
 
     private fun habit(id: Long, count: Int, target: Int) = WatchHabit(
         id = HabitId(id),
@@ -133,7 +149,7 @@ internal class TodayComplicationStateTest {
 
     private companion object {
         val TODAY: LocalDate = LocalDate.of(2026, 12, 13)
-        val MIDNIGHT: Instant = Instant.parse("2026-12-13T15:00:00Z")
+        val START: Instant = Instant.parse("2026-12-13T03:00:00Z")
         val KONGI = WatchKongi(name = "Kongi", stage = KongiStage.Baby, mood = KongiMood.Calm)
         val FREE = WatchWeek(filledBefore = 1, target = 3, isNeeded = false)
     }

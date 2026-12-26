@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
 import androidx.wear.protolayout.DeviceParametersBuilders.DeviceParameters
+import androidx.wear.protolayout.DimensionBuilders.DpProp
 import androidx.wear.protolayout.DimensionBuilders.dp
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.DimensionBuilders.sp
@@ -36,35 +37,57 @@ import com.debugyu.kongi.core.designsystemwear.tile.wearTileProgressBar
 import com.debugyu.kongi.core.pixelart.PixelScale
 import com.debugyu.kongi.core.presentation.breakOnlyBetweenWords
 import com.debugyu.kongi.domain.pet.model.KongiMood
-import com.debugyu.kongi.domain.pet.model.KongiStage
-import com.debugyu.kongi.ui.pet.kongiBitmap
+import com.debugyu.kongi.ui.house.SceneLight
+import com.debugyu.kongi.ui.house.bedSpot
+import com.debugyu.kongi.ui.house.seatSpot
+import com.debugyu.kongi.ui.house.smallCabinBitmap
+import com.debugyu.kongi.ui.pet.kongiAtHomeBitmap
 import com.debugyu.kongi.ui.pet.kongiDescription
 import java.io.ByteArrayOutputStream
+import kotlin.math.roundToInt
 import com.debugyu.kongi.ui.watchtoday.R as WatchTodayR
 
 private object TodayTileTokens {
-    /** The watch's UI pixel, as in the app; Kongi's art pixels and the bar's are this size. */
+    /** The watch's UI pixel, as in the app; the bar's pixels are this size. */
     val UiPixel = 2.dp
 
     /** The progress bar's width in UI pixels: 96 dp on the watch, as on the Kongi screen. */
     const val PROGRESS_WIDTH_UNITS = 48
 
-    /** Wide enough for two short lines, narrow enough to stay off the round edge. */
-    const val TEXT_WIDTH_DP = 152f
+    /** Art pixels of the room from top to bottom, as on the Kongi screen. */
+    const val ROOM_ROWS = 100
+
+    /** Above the room, where the round screen is narrow. */
+    const val ROOM_TOP_DP = 14f
+
+    /** Enough for Kongi's face even in bed, however much text there is. */
+    const val ROOM_MIN_HEIGHT_DP = 80f
+
+    /** Of the screen's width: as wide as a line can be right under a whole room. */
+    const val TEXT_WIDTH = 0.76f
+
+    /** Without a room, wide enough for two short lines and clear of the round edge. */
+    const val MESSAGE_WIDTH_DP = 152f
     const val TEXT_SIZE_SP = 14f
+    const val TEXT_LINE_HEIGHT_SP = 17.5f
     const val TEXT_MAX_LINES = 3
-    const val GAP_DP = 8f
+
+    /** What a line keeps from the round edge, both ends together. */
+    const val EDGE_SPACE_DP = 4f
+    const val TEXT_GAP_DP = 3f
+    const val BAR_GAP_DP = 4f
 
     const val OPEN_APP_ID = "open_app"
     const val PNG_QUALITY = 100
 }
 
 /**
- * The tile's layout for [state]: Kongi in the middle with one line on how today is going, and a
- * bar when today asks for something. Tapping anywhere opens the watch app.
+ * The tile's layout for [state]: Kongi in the room the user arranged, as on the Kongi screen but
+ * standing still, with one line on how today is going under it, and a bar when today asks for
+ * something. Without a Kongi there is only a message. Tapping anywhere opens the watch app.
  *
- * Kongi and the bar are bitmaps drawn for [device]'s density and registered with [scope], which
- * sends them along with the layout.
+ * The room gives up rows at the top for text that takes more space. It and the bar are bitmaps drawn
+ * for [device]'s density and registered with [scope], which sends them along with the layout.
  */
 internal fun todayTileLayout(
     context: Context,
@@ -72,41 +95,24 @@ internal fun todayTileLayout(
     device: DeviceParameters,
     scope: ProtoLayoutScope,
 ): LayoutElement {
-    val unitPx = uiPixelPx(device)
-    val column = LayoutElementBuilders.Column.Builder()
-        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-    state.kongi?.let { (stage, mood) ->
-        column.addContent(
-            image(
-                bitmap = kongiBitmap(stage, mood, unitPx, onDark = true),
-                device = device,
-                scope = scope,
-                description = kongiDescription(context.resources, stage, mood),
-            ),
-        )
-        column.addContent(gap())
-    }
-    column.addContent(text(statusText(context, state)))
-    state.progressFraction?.let { progress ->
-        column.addContent(gap())
-        column.addContent(
-            image(
-                bitmap = wearTileProgressBar(
-                    progress,
-                    TodayTileTokens.PROGRESS_WIDTH_UNITS,
-                    unitPx,
-                ),
-                device = device,
-                scope = scope,
-                description = null,
-            ),
-        )
+    val status = statusText(context, state)
+    val kongi = state.kongi
+    val content = if (kongi == null) {
+        text(status, dp(TodayTileTokens.MESSAGE_WIDTH_DP))
+    } else {
+        home(context, kongi, status, state.progressFraction, device, scope)
     }
     return LayoutElementBuilders.Box.Builder()
         .setWidth(expand())
         .setHeight(expand())
         .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-        .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
+        .setVerticalAlignment(
+            if (kongi == null) {
+                LayoutElementBuilders.VERTICAL_ALIGN_CENTER
+            } else {
+                LayoutElementBuilders.VERTICAL_ALIGN_TOP
+            },
+        )
         .setModifiers(
             ModifiersBuilders.Modifiers.Builder()
                 .setBackground(
@@ -117,9 +123,91 @@ internal fun todayTileLayout(
                 .setClickable(openAppClickable(context))
                 .build(),
         )
-        .addContent(column.build())
+        .addContent(content)
         .build()
 }
+
+/** [kongi]'s room across the screen, with [status] and a bar for [progress] under it. */
+private fun home(
+    context: Context,
+    kongi: TodayTileKongi,
+    status: String,
+    progress: Float?,
+    device: DeviceParameters,
+    scope: ProtoLayoutScope,
+): LayoutElement {
+    val bar = progress?.let {
+        wearTileProgressBar(it, TodayTileTokens.PROGRESS_WIDTH_UNITS, uiPixelPx(device))
+    }
+    val room = roomBitmap(
+        kongi = kongi,
+        widthPx = device.px(device.screenWidthDp.toFloat()).roundToInt(),
+        maxHeightPx = roomHeightPx(status, bar, device),
+    )
+    val column = LayoutElementBuilders.Column.Builder()
+        .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+        .addContent(gap(TodayTileTokens.ROOM_TOP_DP))
+        .addContent(
+            image(
+                bitmap = room,
+                device = device,
+                scope = scope,
+                description = kongiDescription(context.resources, kongi.stage, kongi.mood),
+            ),
+        )
+        .addContent(gap(TodayTileTokens.TEXT_GAP_DP))
+        .addContent(text(status, dp(device.screenWidthDp * TodayTileTokens.TEXT_WIDTH)))
+    if (bar != null) {
+        column.addContent(gap(TodayTileTokens.BAR_GAP_DP))
+            .addContent(image(bitmap = bar, device = device, scope = scope, description = null))
+    }
+    return column.build()
+}
+
+/** Kongi where it is on the phone's home screen as well: in bed at night, otherwise on its seat. */
+private fun roomBitmap(kongi: TodayTileKongi, widthPx: Int, maxHeightPx: Int): Bitmap {
+    val bed = kongi.cabin.bedSpot.takeIf { kongi.mood == KongiMood.Asleep }
+    return smallCabinBitmap(
+        cabin = kongi.cabin,
+        conditions = kongi.conditions,
+        spot = bed ?: kongi.cabin.seatSpot,
+        sitter = kongiAtHomeBitmap(
+            stage = kongi.stage,
+            mood = kongi.mood,
+            isNight = kongi.conditions.light == SceneLight.Night,
+            isInBed = bed != null,
+        ),
+        widthPx = widthPx,
+        rows = TodayTileTokens.ROOM_ROWS,
+        maxHeightPx = maxHeightPx,
+    )
+}
+
+/** Returns how high the room can be above [status] and [bar]. */
+private fun roomHeightPx(status: String, bar: Bitmap?, device: DeviceParameters): Int {
+    val edge = device.px(TodayTileTokens.EDGE_SPACE_DP)
+    val textTop = device.px(TodayTileTokens.TEXT_GAP_DP)
+    val lines = textLines(
+        text = status.breakOnlyBetweenWords(),
+        textSizePx = device.spPx(TodayTileTokens.TEXT_SIZE_SP),
+        lineHeightPx = device.spPx(TodayTileTokens.TEXT_LINE_HEIGHT_SP),
+        maxWidthPx = device.px(device.screenWidthDp * TodayTileTokens.TEXT_WIDTH).toInt(),
+        maxLines = TodayTileTokens.TEXT_MAX_LINES,
+    ).map { BelowRoom(widthPx = it.widthPx + edge, bottomPx = textTop + it.bottomPx) }
+    val below = lines + listOfNotNull(bar).map {
+        val barTop = lines.last().bottomPx + device.px(TodayTileTokens.BAR_GAP_DP)
+        BelowRoom(widthPx = it.width + edge, bottomPx = barTop + it.height)
+    }
+    return roomHeightOnRoundScreen(
+        diameterPx = device.px(minOf(device.screenWidthDp, device.screenHeightDp).toFloat()),
+        topPx = device.px(TodayTileTokens.ROOM_TOP_DP),
+        below = below,
+    ).coerceAtLeast(device.px(TodayTileTokens.ROOM_MIN_HEIGHT_DP).roundToInt())
+}
+
+private fun DeviceParameters.px(dp: Float): Float = dp * screenDensity
+
+private fun DeviceParameters.spPx(sp: Float): Float = px(sp * fontScale)
 
 private fun statusText(context: Context, state: TodayTileState): String = when (state) {
     TodayTileState.NotReceived -> context.getString(R.string.wear_tile_not_received)
@@ -163,20 +251,17 @@ private fun image(
     return builder.build()
 }
 
-private val TodayTileState.kongi: Pair<KongiStage, KongiMood>?
+private val TodayTileState.kongi: TodayTileKongi?
     get() = when (this) {
         TodayTileState.NotReceived, TodayTileState.NotAdopted -> null
-
-        // The mood is from another day, so Kongi is shown calm.
-        is TodayTileState.Outdated -> stage?.let { it to KongiMood.Calm }
-
-        is TodayTileState.Ready -> stage to mood
+        is TodayTileState.Outdated -> kongi
+        is TodayTileState.Ready -> kongi
     }
 
 private val TodayTileState.progressFraction: Float?
     get() = (this as? TodayTileState.Ready)?.progress?.fraction
 
-private fun text(value: String): LayoutElement = LayoutElementBuilders.Text.Builder()
+private fun text(value: String, width: DpProp): LayoutElement = LayoutElementBuilders.Text.Builder()
     .setText(value.breakOnlyBetweenWords())
     // Screen readers get the sentence without the joiners.
     .setModifiers(
@@ -189,6 +274,7 @@ private fun text(value: String): LayoutElement = LayoutElementBuilders.Text.Buil
             .build(),
     )
     .setMaxLines(TodayTileTokens.TEXT_MAX_LINES)
+    .setLineHeight(sp(TodayTileTokens.TEXT_LINE_HEIGHT_SP))
     .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
     .setFontStyle(
         LayoutElementBuilders.FontStyle.Builder()
@@ -199,13 +285,13 @@ private fun text(value: String): LayoutElement = LayoutElementBuilders.Text.Buil
     .build()
     .let { textElement ->
         LayoutElementBuilders.Box.Builder()
-            .setWidth(dp(TodayTileTokens.TEXT_WIDTH_DP))
+            .setWidth(width)
             .addContent(textElement)
             .build()
     }
 
-private fun gap(): LayoutElement = LayoutElementBuilders.Spacer.Builder()
-    .setHeight(dp(TodayTileTokens.GAP_DP))
+private fun gap(heightDp: Float): LayoutElement = LayoutElementBuilders.Spacer.Builder()
+    .setHeight(dp(heightDp))
     .build()
 
 /** Opens the watch app's launcher activity, so the tile does not have to name it. */

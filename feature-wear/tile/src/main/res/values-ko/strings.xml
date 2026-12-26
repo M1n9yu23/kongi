@@ -21,6 +21,6 @@
     <string name="wear_tile_not_received">폰에서 먼저 앱을 열어 주세요.</string>
     <!-- On the watch tile when the phone app has not been set up yet. Adopting the panda is the first step of the phone app, where the user names the pet. [CHAR LIMIT=50] -->
     <string name="wear_tile_not_adopted">폰에서 먼저 판다를 데려와 주세요.</string>
-    <!-- On the watch tile under the pet after midnight, until the phone sends the new day's habits. [CHAR LIMIT=50] -->
-    <string name="wear_tile_outdated">폰에서 오늘 소식을 받아 오고 있어요</string>
+    <!-- On the watch tile under the pet after midnight, until the phone sends the new day's habits. The user can help by keeping the phone within reach. [CHAR LIMIT=60] -->
+    <string name="wear_tile_outdated">오늘 소식을 받는 중이에요. 폰을 가까이 두세요.</string>
 </resources>

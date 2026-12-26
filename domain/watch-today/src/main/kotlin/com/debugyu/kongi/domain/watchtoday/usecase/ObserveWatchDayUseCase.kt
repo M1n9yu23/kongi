@@ -19,8 +19,7 @@ package com.debugyu.kongi.domain.watchtoday.usecase
 import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.ClockTicks
 import com.debugyu.kongi.domain.watchtoday.model.WatchDay
-import com.debugyu.kongi.domain.watchtoday.model.waitingAt
-import com.debugyu.kongi.domain.watchtoday.model.withMoodAt
+import com.debugyu.kongi.domain.watchtoday.model.dayAt
 import com.debugyu.kongi.domain.watchtoday.repository.WatchTodayRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -52,15 +51,7 @@ class ObserveWatchDayUseCase @Inject constructor(
         val hour = clockTicks.ticks()
             .map { clock.localNow().truncatedTo(ChronoUnit.HOURS) }
             .distinctUntilChanged()
-        return combine(repository.observeToday(), hour) { today, hour ->
-            val date = hour.toLocalDate()
-            val time = hour.toLocalTime()
-            when {
-                today == null -> WatchDay.NotReceived
-                today.date == date -> WatchDay.Current(today.withMoodAt(time))
-                else -> WatchDay.Outdated(kongi = today.kongi?.waitingAt(time), watchDate = date)
-            }
-        }
+        return combine(repository.observeToday(), hour) { today, hour -> today.dayAt(hour) }
             .distinctUntilChanged()
             .onEach { day ->
                 // A failure is logged where it happens; the next start or midnight asks again.

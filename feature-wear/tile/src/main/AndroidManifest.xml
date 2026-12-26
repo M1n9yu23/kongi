@@ -26,7 +26,7 @@
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
             </intent-filter>
-            <!-- What the tile picker shows: the screenshot test's image of the tile, nothing drawn apart. -->
+            <!-- What the tile picker shows: the screenshot test's image of the tile, cut to the round screen. -->
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
                 android:resource="@drawable/tile_preview_today" />

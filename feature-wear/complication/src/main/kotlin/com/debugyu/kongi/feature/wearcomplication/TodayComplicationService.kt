@@ -25,6 +25,7 @@ import androidx.wear.watchface.complications.datasource.SuspendingTimelineCompli
 import androidx.wear.watchface.complications.datasource.TimeInterval
 import androidx.wear.watchface.complications.datasource.TimelineEntry
 import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.domain.watchtoday.model.TimedChange
 import com.debugyu.kongi.domain.watchtoday.usecase.GetWatchDayTimelineUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.currentCoroutineContext
@@ -55,18 +56,20 @@ internal class TodayComplicationService : SuspendingTimelineComplicationDataSour
             Timber.w("지원하지 않는 컴플리케이션 형식을 요청받았어요 (%s)", type)
             return null
         }
-        val timeline = readTimeline()
+        val changes = readChanges()
         val tapAction = openAppIntent()
-        val now = todayComplicationData(this, timeline.now, type, tapAction)
-        val nextDay = timeline.nextDay
-        Timber.d("컴플리케이션을 보냈어요 (형식=%s, 자정 전환=%b)", type, nextDay != null)
-        if (nextDay == null) return ComplicationDataTimeline(now, emptyList())
-        // The entry holds today's data until midnight; the default takes over when it ends.
+        Timber.d("컴플리케이션을 보냈어요 (형식=%s, 앞으로 바뀔 횟수=%d)", type, changes.size - 1)
+        // Each entry holds until the next change. The watch shows the shortest one that has not ended,
+        // which is the one to show, and the default once all of them have.
         return ComplicationDataTimeline(
-            defaultComplicationData = todayComplicationData(this, nextDay, type, tapAction),
-            timelineEntries = listOf(
-                TimelineEntry(TimeInterval(Instant.EPOCH, timeline.nextDayStart), now),
-            ),
+            defaultComplicationData =
+                todayComplicationData(this, changes.last().value, type, tapAction),
+            timelineEntries = changes.zipWithNext { change, next ->
+                TimelineEntry(
+                    TimeInterval(Instant.EPOCH, next.start),
+                    todayComplicationData(this, change.value, type, tapAction),
+                )
+            },
         )
     }
 
@@ -85,16 +88,13 @@ internal class TodayComplicationService : SuspendingTimelineComplicationDataSour
         return todayComplicationData(this, preview, type, tapAction = null)
     }
 
-    private suspend fun readTimeline(): TodayComplicationTimeline = try {
-        getWatchDayTimeline().toTodayComplicationTimeline()
+    /** Returns what to show now, and what midnight makes of it if that is something else. */
+    private suspend fun readChanges(): List<TimedChange<TodayComplicationState>> = try {
+        getWatchDayTimeline().changes { it.day.toTodayComplicationState() }
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
         Timber.e(e, "컴플리케이션이 오늘 사본을 읽지 못했어요")
-        TodayComplicationTimeline(
-            now = TodayComplicationState.NotReceived,
-            nextDayStart = Instant.EPOCH,
-            nextDay = null,
-        )
+        listOf(TimedChange(Instant.EPOCH, TodayComplicationState.NotReceived))
     }
 
     /** Opens the watch app's launcher activity, so the complication does not have to name it. */

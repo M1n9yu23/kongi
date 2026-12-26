@@ -21,6 +21,6 @@
     <string name="wear_tile_not_received">Open the app on your phone first.</string>
     <!-- On the watch tile when the phone app has not been set up yet. Adopting the panda is the first step of the phone app, where the user names the pet. [CHAR LIMIT=50] -->
     <string name="wear_tile_not_adopted">Bring your panda home on your phone first.</string>
-    <!-- On the watch tile under the pet after midnight, until the phone sends the new day's habits. [CHAR LIMIT=50] -->
-    <string name="wear_tile_outdated">Getting today\'s news from your phone</string>
+    <!-- On the watch tile under the pet after midnight, until the phone sends the new day's habits. The user can help by keeping the phone within reach. [CHAR LIMIT=60] -->
+    <string name="wear_tile_outdated">Getting today\'s news from your phone. Keep it nearby.</string>
 </resources>

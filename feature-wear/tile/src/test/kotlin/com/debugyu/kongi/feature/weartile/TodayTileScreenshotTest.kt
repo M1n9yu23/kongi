@@ -25,8 +25,12 @@ import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ProtoLayoutScope
 import androidx.wear.tiles.renderer.TileRenderer
 import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.Furniture
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
+import com.debugyu.kongi.ui.house.SceneConditions
+import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.watchtoday.WatchProgressUi
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
@@ -92,24 +96,34 @@ class TodayTileScreenshotTest {
     )
 
     @Test
-    fun asleep_snoresInLettersThatShowInTheDark() = capture(READY.copy(mood = KongiMood.Asleep))
+    fun evening_dimsTheRoom() = capture(READY.copy(kongi = AT_HOME.at(SceneLight.Dusk)))
+
+    @Test
+    fun night_awake_lightsTheLamps() = capture(READY.copy(kongi = AT_HOME.at(SceneLight.Night)))
+
+    @Test
+    fun asleep_liesUnderTheBlanket() = capture(READY.copy(kongi = ASLEEP))
+
+    @Test
+    fun asleepWithoutABed_snoresInLettersThatShowInTheDark() = capture(
+        READY.copy(kongi = ASLEEP.copy(cabin = Cabin.Default.putAway(Furniture.Bed))),
+    )
 
     @Test
     fun allDone_fillsTheBar() = capture(
         READY.copy(
-            stage = KongiStage.Grown,
-            mood = KongiMood.Sparkling,
+            kongi = AT_HOME.copy(stage = KongiStage.Grown, mood = KongiMood.Sparkling),
             progress = WatchProgressUi(UiText.DynamicString("오늘 모두 지켰어요"), 1f),
         ),
     )
 
     @Test
-    fun nothingDue_saysSoWithoutABar() = capture(READY.copy(mood = KongiMood.Calm, progress = null))
+    fun nothingDue_saysSoWithoutABar() = capture(READY.copy(kongi = CALM, progress = null))
 
     @Test
     fun everyHabitCanWait_saysSoWithoutABar() = capture(
         READY.copy(
-            mood = KongiMood.Calm,
+            kongi = CALM,
             progress = WatchProgressUi(
                 UiText.StringResource(WatchTodayR.string.watch_today_progress_free),
                 fraction = null,
@@ -118,11 +132,27 @@ class TodayTileScreenshotTest {
     )
 
     @Test
-    fun outdated_keepsKongiCalmAndWaits() = capture(TodayTileState.Outdated(KongiStage.Baby))
+    fun outdated_keepsKongiCalmAndWaits() = capture(TodayTileState.Outdated(CALM))
+
+    @Test
+    @Config(qualifiers = "+en")
+    fun outdated_english() = capture(TodayTileState.Outdated(CALM))
 
     @Test
     @Config(fontScale = LARGE_FONT_SCALE)
-    fun outdated_largeFont() = capture(TodayTileState.Outdated(KongiStage.Baby))
+    fun outdated_largeFont() = capture(TodayTileState.Outdated(CALM))
+
+    @Test
+    @Config(qualifiers = SMALL_WATCH)
+    fun ready_smallWatch() = capture(READY)
+
+    @Test
+    @Config(qualifiers = SMALL_WATCH, fontScale = LARGE_FONT_SCALE)
+    fun outdated_smallWatch_largeFont() = capture(TodayTileState.Outdated(CALM))
+
+    @Test
+    @Config(qualifiers = SMALL_WATCH)
+    fun asleep_smallWatch_isInView() = capture(READY.copy(kongi = ASLEEP))
 
     @Test
     fun notReceived_saysToOpenThePhoneApp() = capture(TodayTileState.NotReceived)
@@ -137,15 +167,28 @@ class TodayTileScreenshotTest {
         /** Wear_OS_Large_Round: 454 px at 320 dpi. */
         const val WATCH = "ko-w227dp-h227dp-round-watch-xhdpi"
 
+        /** The smallest Wear OS watch: 384 px at 320 dpi. */
+        const val SMALL_WATCH = "ko-w192dp-h192dp-round-watch-xhdpi"
+
         /** The largest font size Wear OS settings offer. */
         const val LARGE_FONT_SCALE = 1.24f
 
         private const val INFLATE_TIMEOUT_SECONDS = 5L
 
-        private val READY = TodayTileState.Ready(
+        private val AT_HOME = TodayTileKongi(
             stage = KongiStage.Baby,
             mood = KongiMood.Cheerful,
+            cabin = Cabin.Default,
+            conditions = SceneConditions(SceneLight.Day),
+        )
+        private val CALM = AT_HOME.copy(mood = KongiMood.Calm)
+        private val ASLEEP = AT_HOME.copy(mood = KongiMood.Asleep).at(SceneLight.Night)
+
+        private val READY = TodayTileState.Ready(
+            kongi = AT_HOME,
             progress = WatchProgressUi(UiText.DynamicString("3개 중 1개 지켰어요"), 1 / 3f),
         )
+
+        private fun TodayTileKongi.at(light: SceneLight) = copy(conditions = SceneConditions(light))
     }
 }

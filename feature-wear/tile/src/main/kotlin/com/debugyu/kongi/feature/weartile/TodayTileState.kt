@@ -16,13 +16,16 @@
 
 package com.debugyu.kongi.feature.weartile
 
+import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.watchtoday.model.WatchDay
-import com.debugyu.kongi.domain.watchtoday.model.WatchDayTimeline
+import com.debugyu.kongi.domain.watchtoday.model.WatchKongi
+import com.debugyu.kongi.ui.house.SceneConditions
+import com.debugyu.kongi.ui.house.toSceneConditions
 import com.debugyu.kongi.ui.watchtoday.WatchProgressUi
 import com.debugyu.kongi.ui.watchtoday.toWatchProgressUi
-import java.time.Instant
+import java.time.LocalDateTime
 
 /** What the today tile shows, in the same cases as the watch's Kongi screen. */
 internal sealed interface TodayTileState {
@@ -34,20 +37,32 @@ internal sealed interface TodayTileState {
     data object NotAdopted : TodayTileState
 
     /**
-     * The watch's copy is from another day. Kongi's [stage] still holds, its mood does not, so
-     * Kongi is shown calm; null when the copy has no Kongi.
+     * The watch's copy is from another day. [kongi] waits for today's, calm or asleep; null when
+     * the copy has no Kongi.
      */
-    data class Outdated(val stage: KongiStage?) : TodayTileState
+    data class Outdated(val kongi: TodayTileKongi?) : TodayTileState
 
     /** Kongi as it feels today and how far today has come; [progress] is null when none is listed. */
-    data class Ready(val stage: KongiStage, val mood: KongiMood, val progress: WatchProgressUi?) :
-        TodayTileState
+    data class Ready(val kongi: TodayTileKongi, val progress: WatchProgressUi?) : TodayTileState
 }
 
-internal fun WatchDay.toTodayTileState(): TodayTileState = when (this) {
+/**
+ * Kongi in the room the user arranged on the phone.
+ *
+ * @property conditions the room at the hour the tile is shown.
+ */
+internal data class TodayTileKongi(
+    val stage: KongiStage,
+    val mood: KongiMood,
+    val cabin: Cabin,
+    val conditions: SceneConditions,
+)
+
+/** Returns what the tile shows of this day at [dateTime] on the watch's clock. */
+internal fun WatchDay.toTodayTileState(dateTime: LocalDateTime): TodayTileState = when (this) {
     WatchDay.NotReceived -> TodayTileState.NotReceived
 
-    is WatchDay.Outdated -> TodayTileState.Outdated(stage = kongi?.stage)
+    is WatchDay.Outdated -> TodayTileState.Outdated(kongi?.toTodayTileKongi(dateTime))
 
     is WatchDay.Current -> {
         val kongi = today.kongi
@@ -55,26 +70,16 @@ internal fun WatchDay.toTodayTileState(): TodayTileState = when (this) {
             TodayTileState.NotAdopted
         } else {
             TodayTileState.Ready(
-                stage = kongi.stage,
-                mood = kongi.mood,
+                kongi = kongi.toTodayTileKongi(dateTime),
                 progress = today.habits.toWatchProgressUi(),
             )
         }
     }
 }
 
-/**
- * The tile shows [now] until [nextDayStart], then [nextDay]; [nextDay] is null when midnight
- * changes nothing on the tile.
- */
-internal data class TodayTileTimeline(
-    val now: TodayTileState,
-    val nextDayStart: Instant,
-    val nextDay: TodayTileState?,
+private fun WatchKongi.toTodayTileKongi(dateTime: LocalDateTime) = TodayTileKongi(
+    stage = stage,
+    mood = mood,
+    cabin = cabin,
+    conditions = ambience.toSceneConditions(dateTime),
 )
-
-internal fun WatchDayTimeline.toTodayTileTimeline(): TodayTileTimeline {
-    val current = now.toTodayTileState()
-    val next = nextDay.toTodayTileState()
-    return TodayTileTimeline(current, nextDayStart, next.takeIf { it != current })
-}

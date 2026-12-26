@@ -18,6 +18,7 @@ package com.debugyu.kongi.feature.weartile
 
 import android.content.Context
 import androidx.wear.tiles.TileService
+import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.AppInitializer
 import com.debugyu.kongi.core.domain.ApplicationScope
 import com.debugyu.kongi.domain.watchtoday.usecase.ObserveWatchDayUseCase
@@ -36,19 +37,21 @@ import javax.inject.Singleton
  * app's process lives.
  *
  * That covers the phone's new list as well as the watch's own taps: when the phone publishes, the
- * Data Layer starts the process if it is not running, and this starts with it.
+ * Data Layer starts the process if it is not running, and this starts with it. What the hours
+ * change is already in the tile.
  */
 @Singleton
 internal class TodayTileUpdater @Inject constructor(
     @ApplicationContext private val context: Context,
     private val observeWatchDay: ObserveWatchDayUseCase,
+    private val clock: AppClock,
     @ApplicationScope private val scope: CoroutineScope,
 ) : AppInitializer {
 
     override fun initialize() {
         scope.launch {
             observeWatchDay()
-                .map { it.toTodayTileState() }
+                .map { it.toTodayTileState(clock.localNow()) }
                 .distinctUntilChanged()
                 .catch { e -> logFailure(e) }
                 .collect { requestUpdate() }

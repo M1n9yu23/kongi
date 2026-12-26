@@ -20,14 +20,15 @@ plugins {
     alias(libs.plugins.convention.screenshot)
 }
 
-// The watch's tile: Kongi and how far today has come, one swipe from the watch face. A tile is not
-// a destination other screens open, so there is no api module: only the watch app depends on this
-// one, to merge its service into the manifest.
+// The watch's tile: Kongi in its room and how far today has come, one swipe from the watch face. A
+// tile is not a destination other screens open, so there is no api module: only the watch app
+// depends on this one, to merge its service into the manifest.
 dependencies {
     implementation(projects.core.designsystemWear)
     implementation(projects.core.domain)
     implementation(projects.core.presentation)
     implementation(projects.domain.watchToday)
+    implementation(projects.ui.house)
     implementation(projects.ui.pet)
     implementation(projects.ui.watchToday)
     implementation(libs.androidx.wear.protolayout)

@@ -17,12 +17,38 @@
 package com.debugyu.kongi.domain.watchtoday.model
 
 import java.time.Instant
+import java.time.LocalDateTime
 
 /**
- * What the watch shows [now], and what it will show from [nextDayStart] if nothing new comes from
- * the phone before then.
+ * What the watch shows from now until its next day begins, if nothing new comes from the phone
+ * before then.
  *
- * A tile or complication hands both to the system, which switches at midnight by itself, so the
- * watch app does not have to be running to stop showing yesterday's counts.
+ * A tile or complication hands all of it to the system, which switches from one to the next by
+ * itself, so the watch app does not have to be running to put Kongi to bed or to stop showing
+ * yesterday's counts at midnight.
+ *
+ * @property hours the present moment, every full hour left of the day, and the start of the next day.
  */
-data class WatchDayTimeline(val now: WatchDay, val nextDayStart: Instant, val nextDay: WatchDay)
+data class WatchDayTimeline(val hours: List<WatchHour>) {
+
+    init {
+        require(hours.isNotEmpty()) { "A timeline starts with the present moment" }
+    }
+
+    /**
+     * Returns what [transform] makes of each hour, without the hours that change nothing. The first
+     * one is what to show now, and each lasts until the next one starts.
+     */
+    fun <T> changes(transform: (WatchHour) -> T): List<TimedChange<T>> = buildList {
+        hours.forEach { hour ->
+            val value = transform(hour)
+            if (isEmpty() || last().value != value) add(TimedChange(hour.start, value))
+        }
+    }
+}
+
+/** What the watch shows from [start] on, which is [dateTime] on its clock. */
+data class WatchHour(val start: Instant, val dateTime: LocalDateTime, val day: WatchDay)
+
+/** A [value] that holds from [start] on. */
+data class TimedChange<out T>(val start: Instant, val value: T)

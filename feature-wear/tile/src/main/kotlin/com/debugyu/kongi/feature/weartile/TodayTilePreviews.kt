@@ -22,8 +22,11 @@ import androidx.wear.tiles.tooling.preview.TilePreviewData
 import androidx.wear.tiles.tooling.preview.TilePreviewHelper
 import androidx.wear.tooling.preview.devices.WearDevices
 import com.debugyu.kongi.core.presentation.UiText
+import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
+import com.debugyu.kongi.ui.house.SceneConditions
+import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.watchtoday.WatchProgressUi
 
 private fun preview(context: Context, state: TodayTileState) = TilePreviewData { request ->
@@ -32,12 +35,18 @@ private fun preview(context: Context, state: TodayTileState) = TilePreviewData {
     ).build()
 }
 
+private fun previewKongi(mood: KongiMood) = TodayTileKongi(
+    stage = KongiStage.Baby,
+    mood = mood,
+    cabin = Cabin.Default,
+    conditions = SceneConditions(SceneLight.Day),
+)
+
 @Preview(device = WearDevices.LARGE_ROUND)
 private fun readyPreview(context: Context) = preview(
     context,
     TodayTileState.Ready(
-        stage = KongiStage.Baby,
-        mood = KongiMood.Cheerful,
+        kongi = previewKongi(KongiMood.Cheerful),
         progress = WatchProgressUi(UiText.DynamicString("1 of 3 done"), 1 / 3f),
     ),
 )
@@ -45,12 +54,12 @@ private fun readyPreview(context: Context) = preview(
 @Preview(device = WearDevices.LARGE_ROUND)
 private fun nothingDuePreview(context: Context) = preview(
     context,
-    TodayTileState.Ready(stage = KongiStage.Young, mood = KongiMood.Calm, progress = null),
+    TodayTileState.Ready(previewKongi(KongiMood.Calm), progress = null),
 )
 
 @Preview(device = WearDevices.LARGE_ROUND)
 private fun outdatedPreview(context: Context) =
-    preview(context, TodayTileState.Outdated(stage = KongiStage.Baby))
+    preview(context, TodayTileState.Outdated(previewKongi(KongiMood.Calm)))
 
 @Preview(device = WearDevices.LARGE_ROUND)
 private fun notReceivedPreview(context: Context) = preview(context, TodayTileState.NotReceived)

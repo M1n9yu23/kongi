@@ -19,43 +19,45 @@ package com.debugyu.kongi.domain.watchtoday.usecase
 import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.domain.watchtoday.model.WatchDay
 import com.debugyu.kongi.domain.watchtoday.model.WatchDayTimeline
-import com.debugyu.kongi.domain.watchtoday.model.waitingAt
+import com.debugyu.kongi.domain.watchtoday.model.WatchHour
+import com.debugyu.kongi.domain.watchtoday.model.dayAt
+import com.debugyu.kongi.domain.watchtoday.repository.WatchTodayRepository
 import kotlinx.coroutines.flow.first
-import java.time.LocalTime
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /**
- * Reads the watch's day once, for surfaces the system draws while the app may not be running,
- * such as the tile and complications.
+ * Reads the watch's day once, with what the clock alone will change until the next one begins, for
+ * surfaces the system draws while the app may not be running, such as the tile and complications.
  *
- * The day comes from [ObserveWatchDayUseCase], so an outdated list asks the phone for today here
- * too. The next day follows the same rules: once the watch's date moves on, a list for today is
- * outdated and only its Kongi is kept.
+ * It follows the same rules as [ObserveWatchDayUseCase], so a list that is outdated now asks the
+ * phone for today here too.
  */
 class GetWatchDayTimelineUseCase @Inject constructor(
-    private val observeWatchDay: ObserveWatchDayUseCase,
+    private val repository: WatchTodayRepository,
     private val clock: AppClock,
 ) {
 
     suspend operator fun invoke(): WatchDayTimeline {
-        val now = observeWatchDay().first()
-        val tomorrow = clock.today().plusDays(1)
-        return WatchDayTimeline(
-            now = now,
-            nextDayStart = tomorrow.atStartOfDay(clock.zone()).toInstant(),
-            nextDay = when (now) {
-                WatchDay.NotReceived -> now
-
-                is WatchDay.Current -> WatchDay.Outdated(
-                    kongi = now.today.kongi?.waitingAt(LocalTime.MIDNIGHT),
-                    watchDate = tomorrow,
-                )
-
-                is WatchDay.Outdated -> now.copy(
-                    kongi = now.kongi?.waitingAt(LocalTime.MIDNIGHT),
-                    watchDate = tomorrow,
-                )
+        val today = repository.observeToday().first()
+        val now = clock.now().atZone(clock.zone())
+        val timeline = WatchDayTimeline(
+            hours = now.untilNextDay().map { time ->
+                val dateTime = time.toLocalDateTime()
+                WatchHour(time.toInstant(), dateTime, today.dayAt(dateTime))
             },
         )
+        // A failure is logged where it happens; the next request asks again.
+        if (timeline.hours.first().day is WatchDay.Outdated) repository.requestRefresh()
+        return timeline
     }
+}
+
+/** Returns this moment, the full hours after it on the same day, and the start of the next day. */
+private fun ZonedDateTime.untilNextDay(): List<ZonedDateTime> {
+    val nextDay = toLocalDate().plusDays(1).atStartOfDay(zone)
+    val hours = generateSequence(truncatedTo(ChronoUnit.HOURS).plusHours(1)) { it.plusHours(1) }
+        .takeWhile { it.isBefore(nextDay) }
+    return listOf(this) + hours + nextDay
 }
