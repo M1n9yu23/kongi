@@ -17,8 +17,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Name of the watch's today screen, read by screen readers when it opens. [CHAR LIMIT=12] -->
     <string name="wear_today_title">오늘</string>
-    <!-- Read by screen readers for the pet at the top of the watch's today list: tapping it opens a screen with how the pet feels and how far today has come. [CHAR LIMIT=NONE] -->
-    <string name="wear_today_open_kongi">기분 살펴보기</string>
+    <!-- Read by screen readers for the pet at the top of the watch's today list: tapping it opens a screen with the pet in its room, how far it is from growing and how it feels. [CHAR LIMIT=NONE] -->
+    <string name="wear_today_open_kongi">방 보기</string>
 
     <!-- Read by screen readers for a habit's button on the watch once the habit is done for today. [CHAR LIMIT=NONE] -->
     <string name="wear_today_habit_done">다 했어요</string>
@@ -36,8 +36,8 @@
     </plurals>
     <!-- In place of wear_today_week once the habit is done as many times as the week asks for; it can still be done more. [CHAR LIMIT=20] -->
     <string name="wear_today_week_done">이번 주 목표를 채웠어요</string>
-    <!-- Read by screen readers for a habit's button on the watch: what a long press does once the habit has a completion today. [CHAR LIMIT=NONE] -->
-    <string name="wear_today_undo_label">하나 되돌리기</string>
+    <!-- Read by screen readers for a habit's button on the watch: what a long press does once the habit has a completion today. It takes back one completion, as on the phone. [CHAR LIMIT=NONE] -->
+    <string name="wear_today_undo_label">되돌리기</string>
 
     <!-- Shown on the watch when nothing has come from the phone yet. "The app" is this app on the phone. [CHAR LIMIT=NONE] -->
     <string name="wear_today_not_received">폰에서 앱을 열면 습관이 여기에 보여요.</string>

@@ -65,8 +65,8 @@ internal class WearTodayScreenTest {
 
         composeRule.onNodeWithContentDescription("Baby Kongi, smiling")
             .assert(
-                SemanticsMatcher("click label is See how it feels") {
-                    it.config.getOrNull(SemanticsActions.OnClick)?.label == "See how it feels"
+                SemanticsMatcher("click label is See its room") {
+                    it.config.getOrNull(SemanticsActions.OnClick)?.label == "See its room"
                 },
             )
             .performClick()
