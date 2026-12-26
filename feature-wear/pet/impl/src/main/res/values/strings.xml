@@ -14,7 +14,22 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- On the pet's screen on the watch, under the pet's name: how many bamboo leaves the pet, a panda, still needs to grow into its next stage. Each habit done for a day is one leaf. Has to fit on one line near the bottom of a small round screen. [CHAR LIMIT=20] -->
+    <plurals name="wear_pet_leaves_to_grow">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> leaf to grow</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> leaves to grow</item>
+    </plurals>
+    <!-- What a screen reader says for wear_pet_leaves_to_grow. %1$d is the number of leaves, %2$s the next stage's name (for example "Little Kongi"). [CHAR LIMIT=NONE] -->
+    <plurals name="wear_pet_leaves_to_grow_description">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> more leaf to <xliff:g id="stage" example="Little Kongi">%2$s</xliff:g></item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> more leaves to <xliff:g id="stage" example="Little Kongi">%2$s</xliff:g></item>
+    </plurals>
+    <!-- On the pet's screen on the watch, in place of wear_pet_leaves_to_grow once the pet is a grown panda and cannot grow further. [CHAR LIMIT=20] -->
+    <string name="wear_pet_grown">All grown up</string>
+    <!-- What a screen reader says for wear_pet_grown. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_grown_description">All grown up, a full-sized panda</string>
+
     <!-- On the pet's screen on the watch, under the pet's name: how the pet feels when every habit due today is done. Do not use the pet's name: the user may have renamed it. Shown on a small round screen, so keep it short. [CHAR LIMIT=NONE] -->
     <string name="wear_pet_mood_sparkling">Beaming, a leaf from every habit</string>
     <!-- On the pet's screen on the watch, how the pet feels when most habits of the last three days were done. [CHAR LIMIT=NONE] -->

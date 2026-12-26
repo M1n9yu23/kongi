@@ -24,6 +24,10 @@ import com.debugyu.kongi.core.domain.FakeClockTicks
 import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.habit.model.HabitId
+import com.debugyu.kongi.domain.house.model.Ambience
+import com.debugyu.kongi.domain.house.model.Cabin
+import com.debugyu.kongi.domain.house.model.EffectStrength
+import com.debugyu.kongi.domain.house.model.HouseEffect
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.watchtoday.model.WatchHabit
@@ -31,6 +35,8 @@ import com.debugyu.kongi.domain.watchtoday.model.WatchKongi
 import com.debugyu.kongi.domain.watchtoday.model.WatchToday
 import com.debugyu.kongi.domain.watchtoday.repository.FakeWatchTodayRepository
 import com.debugyu.kongi.domain.watchtoday.usecase.ObserveWatchDayUseCase
+import com.debugyu.kongi.ui.house.SceneConditions
+import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.watchtoday.WatchProgressUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,7 +76,8 @@ internal class WearPetViewModelTest {
     }
 
     private fun TestScope.viewModel(): WearPetViewModel {
-        val viewModel = WearPetViewModel(ObserveWatchDayUseCase(repository, clock, ticks))
+        val viewModel =
+            WearPetViewModel(ObserveWatchDayUseCase(repository, clock, ticks), clock, ticks)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect()
         }
@@ -95,6 +102,41 @@ internal class WearPetViewModelTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun state_roomFromThePhone_isShownInItsAir() = runTest {
+        val air = Ambience(setOf(HouseEffect.Rain), EffectStrength.Strong)
+        repository.today.value = repository.today.value!!.copy(
+            kongi = KONGI.copy(leavesToNextStage = 12, cabin = BARE_ROOM, ambience = air),
+        )
+
+        val state = viewModel().state.value
+
+        assertThat(state.leavesToNextStage).isEqualTo(12)
+        assertThat(state.cabin).isEqualTo(BARE_ROOM)
+        assertThat(state.conditions).isEqualTo(
+            SceneConditions(
+                SceneLight.Cloudy,
+                setOf(HouseEffect.Rain),
+                EffectStrength.Strong,
+            ),
+        )
+    }
+
+    @Test
+    fun state_eveningComes_lightFollowsTheWatch() = runTest {
+        val viewModel = viewModel()
+        assertThat(viewModel.state.value.conditions.light).isEqualTo(SceneLight.Day)
+
+        // Five in the afternoon, then eight.
+        clock.instant = Instant.parse("2026-12-13T08:00:00Z")
+        ticks.tick()
+        assertThat(viewModel.state.value.conditions.light).isEqualTo(SceneLight.Dusk)
+
+        clock.instant = Instant.parse("2026-12-13T11:00:00Z")
+        ticks.tick()
+        assertThat(viewModel.state.value.conditions.light).isEqualTo(SceneLight.Night)
     }
 
     @Test
@@ -132,10 +174,10 @@ internal class WearPetViewModelTest {
     }
 
     @Test
-    fun state_listFromYesterday_keepsNameAndStageButNotItsMoodOrProgress() = runTest {
+    fun state_listFromYesterday_keepsKongiAndItsRoomButNotItsMoodOrProgress() = runTest {
         repository.today.value = WatchToday(
             date = TODAY.minusDays(1),
-            kongi = KONGI.copy(mood = KongiMood.Sparkling),
+            kongi = KONGI.copy(mood = KongiMood.Sparkling, cabin = BARE_ROOM),
             habits = listOf(WATER),
         )
 
@@ -144,6 +186,7 @@ internal class WearPetViewModelTest {
                 content = WearPetContent.OUTDATED,
                 name = "콩이",
                 stage = KongiStage.Baby,
+                cabin = BARE_ROOM,
             ),
         )
     }
@@ -160,6 +203,7 @@ internal class WearPetViewModelTest {
 
     private companion object {
         val TODAY: LocalDate = LocalDate.of(2026, 12, 13)
+        val BARE_ROOM = Cabin.Default.copy(furniture = emptyList())
         val KONGI = WatchKongi(name = "콩이", stage = KongiStage.Baby, mood = KongiMood.Cheerful)
         val WATER = WatchHabit(HabitId(1), "물 마시기", HabitIcon.WATER, count = 1, target = 1)
         val BOOK = WatchHabit(HabitId(2), "책 읽기", HabitIcon.BOOK, count = 1, target = 3)

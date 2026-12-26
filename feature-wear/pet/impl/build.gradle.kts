@@ -22,6 +22,7 @@ plugins {
 dependencies {
     implementation(projects.featureWear.pet.api)
     implementation(projects.domain.watchToday)
+    implementation(projects.ui.house)
     implementation(projects.ui.pet)
     implementation(projects.ui.watchToday)
     implementation(libs.timber)

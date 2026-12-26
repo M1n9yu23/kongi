@@ -17,8 +17,11 @@
 package com.debugyu.kongi.feature.wearpet.impl
 
 import androidx.compose.runtime.Immutable
+import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
+import com.debugyu.kongi.ui.house.SceneConditions
+import com.debugyu.kongi.ui.house.SceneLight
 import com.debugyu.kongi.ui.watchtoday.WatchProgressUi
 
 /**
@@ -27,6 +30,9 @@ import com.debugyu.kongi.ui.watchtoday.WatchProgressUi
  * [name] is null while the watch knows of no Kongi. [mood] and [progress] count only when
  * [content] is [WearPetContent.READY]: on another day's list they would be yesterday's.
  * [progress] is null while no habit is due today.
+ *
+ * @property leavesToNextStage null once Kongi is grown, and while the phone does not say.
+ * @property conditions the room at the watch's own hour.
  */
 @Immutable
 internal data class WearPetState(
@@ -34,6 +40,9 @@ internal data class WearPetState(
     val name: String? = null,
     val stage: KongiStage = KongiStage.Newborn,
     val mood: KongiMood = KongiMood.Calm,
+    val leavesToNextStage: Int? = null,
+    val cabin: Cabin = Cabin.Default,
+    val conditions: SceneConditions = SceneConditions(SceneLight.Day),
     val progress: WatchProgressUi? = null,
 )
 

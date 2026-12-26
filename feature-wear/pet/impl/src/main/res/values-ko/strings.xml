@@ -14,7 +14,20 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- On the pet's screen on the watch, under the pet's name: how many bamboo leaves the pet, a panda, still needs to grow into its next stage. Each habit done for a day is one leaf. Has to fit on one line near the bottom of a small round screen. [CHAR LIMIT=20] -->
+    <plurals name="wear_pet_leaves_to_grow">
+        <item quantity="other">자라기까지 잎 <xliff:g id="count" example="12">%1$d</xliff:g>장</item>
+    </plurals>
+    <!-- What a screen reader says for wear_pet_leaves_to_grow. %1$d is the number of leaves, %2$s the next stage's name (for example "Little Kongi"). [CHAR LIMIT=NONE] -->
+    <plurals name="wear_pet_leaves_to_grow_description">
+        <item quantity="other"><xliff:g id="stage" example="꼬마 콩이">%2$s</xliff:g>까지 잎 <xliff:g id="count" example="12">%1$d</xliff:g>장 남았어요</item>
+    </plurals>
+    <!-- On the pet's screen on the watch, in place of wear_pet_leaves_to_grow once the pet is a grown panda and cannot grow further. [CHAR LIMIT=20] -->
+    <string name="wear_pet_grown">다 컸어요</string>
+    <!-- What a screen reader says for wear_pet_grown. [CHAR LIMIT=NONE] -->
+    <string name="wear_pet_grown_description">이제 다 자란 어른 판다예요</string>
+
     <!-- On the pet's screen on the watch, under the pet's name: how the pet feels when every habit due today is done. Do not use the pet's name: the user may have renamed it. Shown on a small round screen, so keep it short. [CHAR LIMIT=NONE] -->
     <string name="wear_pet_mood_sparkling">오늘 잎을 다 받아서 반짝반짝 신났어요</string>
     <!-- On the pet's screen on the watch, how the pet feels when most habits of the last three days were done. [CHAR LIMIT=NONE] -->
