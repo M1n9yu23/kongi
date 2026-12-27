@@ -24,11 +24,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
@@ -41,7 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -56,7 +63,9 @@ import com.debugyu.kongi.domain.house.model.YardItem
 import com.debugyu.kongi.feature.decorate.impl.DecorateAction
 import com.debugyu.kongi.feature.decorate.impl.DecorateState
 import com.debugyu.kongi.feature.decorate.impl.R
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateNotice
 import com.debugyu.kongi.feature.decorate.impl.model.act
+import com.debugyu.kongi.feature.decorate.impl.model.nameRes
 import com.debugyu.kongi.ui.house.rememberPowerSaving
 import com.debugyu.kongi.ui.pet.rememberKongiAtHomeState
 
@@ -130,7 +139,34 @@ internal fun ArrangeableHouse(
                 .padding(top = tabsTopGap, end = HouseTokens.TabsEndGap)
                 .onPlaced { tabs = it.boundsInParent().roundToIntRect() },
         )
+        Notice(state.notice)
     }
+}
+
+/** Says [notice] to screen readers. Always there, since they only hear of a text that changes. */
+@Composable
+private fun Notice(notice: DecorateNotice?) {
+    val text = when (notice) {
+        is DecorateNotice.PutAway ->
+            stringResource(R.string.decorate_put_away_done, stringResource(notice.item.nameRes))
+
+        is DecorateNotice.Undone -> if (notice.stepsLeft > 0) {
+            pluralStringResource(R.plurals.decorate_undo_done, notice.stepsLeft, notice.stepsLeft)
+        } else {
+            stringResource(R.string.decorate_undo_done_last)
+        }
+
+        null -> null
+    }
+    Spacer(
+        modifier = Modifier
+            .size(HouseTokens.NoticeSize)
+            .testTag(ArrangeableHouseTags.NOTICE)
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                if (text != null) contentDescription = text
+            },
+    )
 }
 
 @Composable
@@ -162,10 +198,15 @@ private val HousePlace.labelRes: Int
 
 /** Tags tests find the tabs by. */
 internal object ArrangeableHouseTags {
+    const val NOTICE = "text_decorate_notice"
+
     fun tabOf(place: HousePlace): String = "btn_decorate_place_${place.name}"
 }
 
 private object HouseTokens {
     val TabGap = 3.dp
     val TabsEndGap = 12.dp
+
+    /** Shows nothing, but a node without a size is left out for screen readers. */
+    val NoticeSize = 1.dp
 }

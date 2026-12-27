@@ -73,6 +73,7 @@ import com.debugyu.kongi.domain.house.usecase.SaveYardUseCase
 import com.debugyu.kongi.domain.pet.repository.FakePetRepository
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateNotice
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
 import com.debugyu.kongi.feature.decorate.impl.model.effects
@@ -287,6 +288,23 @@ internal class DecorateViewModelTest {
         assertThat(savedCabin[Furniture.Rug]).isNull()
         assertThat(viewModel.now.statusOf(Furniture.Rug)).isEqualTo(ItemStatus.Owned)
         assertThat(viewModel.now.picked).isNull()
+    }
+
+    @Test
+    fun notice_putAwayAndUndo_saysWhatHappenedUntilTheNextAction() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Rug))
+        assertThat(viewModel.now.notice).isEqualTo(DecorateNotice.PutAway(Furniture.Rug))
+        viewModel.onAction(DecorateAction.OnPutAway(Furniture.Clock))
+        assertThat(viewModel.now.notice).isEqualTo(DecorateNotice.PutAway(Furniture.Clock))
+
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(viewModel.now.notice).isEqualTo(DecorateNotice.Undone(stepsLeft = 1))
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(viewModel.now.notice).isEqualTo(DecorateNotice.Undone(stepsLeft = 0))
+        viewModel.onAction(DecorateAction.OnUndoClick)
+        assertThat(viewModel.now.notice).isNull()
     }
 
     @Test

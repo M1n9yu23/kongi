@@ -45,6 +45,7 @@ import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateNotice
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.feature.decorate.impl.model.HouseLayout
@@ -121,6 +122,7 @@ internal class DecorateViewModel @AssistedInject constructor(
     private val saving = Mutex()
 
     private val picked = MutableStateFlow<PlaceableItem?>(null)
+    private val notice = MutableStateFlow<DecorateNotice?>(null)
     private val offer = MutableStateFlow<Offer?>(null)
 
     /** What is being paid for right now. */
@@ -161,7 +163,8 @@ internal class DecorateViewModel @AssistedInject constructor(
         belongings,
         kongi,
         dialogue,
-    ) { belongings, kongi, dialogue ->
+        notice,
+    ) { belongings, kongi, dialogue, notice ->
         if (belongings == null) {
             DecorateState(isLoading = false, isUnavailable = true)
         } else {
@@ -177,6 +180,10 @@ internal class DecorateViewModel @AssistedInject constructor(
                 mood = kongi.mood,
                 picked = dialogue.picked
                     ?.takeIf { it.place == section.place && layout[it] != null },
+                // Still there if putting it away could not be saved.
+                notice = notice?.takeUnless {
+                    it is DecorateNotice.PutAway && layout[it.item] != null
+                },
                 items = section.items.map {
                     HouseItemUi(it, belongings.statusOf(it, section), layout.colorOf(it))
                 },
@@ -198,6 +205,7 @@ internal class DecorateViewModel @AssistedInject constructor(
     )
 
     fun onAction(action: DecorateAction) {
+        notice.value = null
         when (action) {
             is DecorateAction.OnPlaceClick -> if (action.place != section.value.place) {
                 show(DecorateSection.of(action.place).first())
@@ -228,6 +236,7 @@ internal class DecorateViewModel @AssistedInject constructor(
             is DecorateAction.OnPutAway -> {
                 picked.value = null
                 change { it.putAway(action.item) }
+                notice.value = DecorateNotice.PutAway(action.item)
             }
 
             is DecorateAction.OnEffectClick -> {
@@ -364,7 +373,9 @@ internal class DecorateViewModel @AssistedInject constructor(
     private fun undo() {
         val now = arrangement.getAndUpdate { it?.undone() } ?: return
         save()
-        val changed = now.layout.sectionOfChangeTo(now.undone().layout)
+        val undone = now.undone()
+        if (undone != now) notice.value = DecorateNotice.Undone(undone.earlier.size)
+        val changed = now.layout.sectionOfChangeTo(undone.layout)
         if (changed != null && changed.place != section.value.place) show(changed)
     }
 

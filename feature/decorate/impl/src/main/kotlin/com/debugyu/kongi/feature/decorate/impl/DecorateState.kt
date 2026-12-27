@@ -26,6 +26,7 @@ import com.debugyu.kongi.domain.house.model.Snack
 import com.debugyu.kongi.domain.house.model.Yard
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateNotice
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.ui.house.SceneConditions
@@ -38,6 +39,8 @@ import com.debugyu.kongi.ui.house.SceneLight
  * [snacksGiven] when that was a snack, the [lastSnack], for Kongi to eat. With
  * [isUnavailable], the house could not be read, and nothing can be changed: saving a change would
  * replace what is stored.
+ *
+ * [notice] is what screen readers say about the last change, until the user does something else.
  */
 @Immutable
 internal data class DecorateState(
@@ -49,6 +52,7 @@ internal data class DecorateState(
     val stage: KongiStage = KongiStage.Newborn,
     val mood: KongiMood = KongiMood.Calm,
     val picked: PlaceableItem? = null,
+    val notice: DecorateNotice? = null,
     val items: List<HouseItemUi> = emptyList(),
     val leaves: Int = 0,
     val offer: HouseItem? = null,

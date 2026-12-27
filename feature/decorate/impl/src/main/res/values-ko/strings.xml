@@ -47,6 +47,14 @@
     <string name="decorate_floor">바닥</string>
     <!-- What a screen reader says for the arrow button on the decorate screen that takes back the last change to the house. [CHAR LIMIT=NONE] -->
     <string name="decorate_undo">되돌리기</string>
+    <!-- What a screen reader says once the last change to the house is taken back: how many changes before it can still be. [CHAR LIMIT=NONE] -->
+    <plurals name="decorate_undo_done">
+        <item quantity="other">되돌렸어요. <xliff:g id="count" example="3">%1$d</xliff:g>번 더 되돌릴 수 있어요</item>
+    </plurals>
+    <!-- What a screen reader says once a change to the house is taken back and no other is left. [CHAR LIMIT=NONE] -->
+    <string name="decorate_undo_done_last">되돌렸어요. 더 되돌릴 것은 없어요</string>
+    <!-- What a screen reader says once a piece of furniture or a thing in the yard is put away. %1$s is its name. [CHAR LIMIT=NONE] -->
+    <string name="decorate_put_away_done"><xliff:g id="name" example="침대">%1$s</xliff:g>, 보관했어요</string>
     <!-- Button on the decorate screen that closes it. Everything is saved already. [CHAR LIMIT=12] -->
     <string name="decorate_done">다 했어요</string>
     <!-- On the decorate screen, in a small box beside a piece of furniture or a thing in the yard: mirrors it left to right. [CHAR LIMIT=10] -->

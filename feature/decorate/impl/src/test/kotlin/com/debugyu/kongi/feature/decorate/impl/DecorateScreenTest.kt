@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -63,6 +66,7 @@ import com.debugyu.kongi.feature.decorate.impl.component.ItemListTags
 import com.debugyu.kongi.feature.decorate.impl.component.ItemTileTags
 import com.debugyu.kongi.feature.decorate.impl.component.SectionTabsTags
 import com.debugyu.kongi.feature.decorate.impl.component.SnackListTags
+import com.debugyu.kongi.feature.decorate.impl.model.DecorateNotice
 import com.debugyu.kongi.feature.decorate.impl.model.DecorateSection
 import com.debugyu.kongi.feature.decorate.impl.model.HouseItemUi
 import com.debugyu.kongi.feature.decorate.impl.model.ItemStatus
@@ -158,6 +162,26 @@ internal class DecorateScreenTest {
             .performTouchInput { click(bottomCenter - Offset(0f, 2f)) }
 
         assertThat(actions).containsExactly(DecorateAction.OnUndoClick)
+    }
+
+    @Test
+    fun screenReader_putAwayAndUndo_hearsWhatHappened() {
+        setScreen()
+        val notice = composeRule.onNodeWithTag(ArrangeableHouseTags.NOTICE)
+        notice.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+
+        listOf(
+            DecorateNotice.PutAway(Furniture.Bed) to "Bed, put away",
+            DecorateNotice.Undone(stepsLeft = 2) to "Undone. 2 more changes to take back",
+            DecorateNotice.Undone(stepsLeft = 1) to "Undone. 1 more change to take back",
+            DecorateNotice.Undone(stepsLeft = 0) to "Undone. Nothing more to take back",
+        ).forEach { (said, text) ->
+            state = state.copy(notice = said)
+            frames()
+
+            notice.assertContentDescriptionEquals(text)
+        }
     }
 
     @Test
