@@ -18,7 +18,7 @@
     <!-- Heading of the first onboarding page, where the user names the pet, a panda cub, and adopts it. [CHAR LIMIT=30] -->
     <string name="onboarding_adopt_title">판다를 데려와 볼까요?</string>
     <!-- Text under the heading of the first onboarding page. "Kongi" is the pet's name and is not translated. [CHAR LIMIT=NONE] -->
-    <string name="onboarding_adopt_message">콩이는 습관을 지킬 때마다 대나무 잎을 받아먹고 자라는 판다 친구예요. 데려오기 전에 이름을 지어 주세요.</string>
+    <string name="onboarding_adopt_message">콩이는 습관을 지킬 때마다 대나무 잎을 받아먹고 자라는 판다 친구예요. 모은 잎으로 집도 꾸밀 수 있어요. 데려오기 전에 이름을 지어 주세요.</string>
     <!-- Label above the field for the pet's name on the first onboarding page. "Kongi" is the pet's name and is not translated. [CHAR LIMIT=20] -->
     <string name="onboarding_kongi_name_label">콩이 이름</string>
     <!-- Button on the first onboarding page that saves the name and adopts the pet. [CHAR LIMIT=20] -->

@@ -18,7 +18,7 @@
     <!-- Heading of the first onboarding page, where the user names the pet, a panda cub, and adopts it. [CHAR LIMIT=30] -->
     <string name="onboarding_adopt_title">Let\'s bring your panda home</string>
     <!-- Text under the heading of the first onboarding page. "Kongi" is the pet's name and is not translated. [CHAR LIMIT=NONE] -->
-    <string name="onboarding_adopt_message">Kongi is a panda that gets a bamboo leaf and grows each time you keep a habit. Give it a name before you bring it home.</string>
+    <string name="onboarding_adopt_message">Kongi is a panda that gets a bamboo leaf and grows each time you keep a habit. You can also decorate its house with the leaves. Give it a name before you bring it home.</string>
     <!-- Label above the field for the pet's name on the first onboarding page. "Kongi" is the pet's name and is not translated. [CHAR LIMIT=20] -->
     <string name="onboarding_kongi_name_label">Kongi\'s name</string>
     <!-- Button on the first onboarding page that saves the name and adopts the pet. [CHAR LIMIT=20] -->
