@@ -172,7 +172,13 @@ internal fun DecorateScreen(
     val title = stringResource(R.string.decorate_title)
     Box(modifier = modifier.fillMaxSize().semantics { paneTitle = title }) {
         when {
-            state.isLoading -> ScreenLoading()
+            state.isLoading -> {
+                // The house comes in under the status bar next.
+                if (configuration == DeviceConfiguration.MOBILE_PORTRAIT) {
+                    StatusBarIcons(dark = null)
+                }
+                ScreenLoading()
+            }
 
             state.isUnavailable -> Unavailable(onAction)
 
