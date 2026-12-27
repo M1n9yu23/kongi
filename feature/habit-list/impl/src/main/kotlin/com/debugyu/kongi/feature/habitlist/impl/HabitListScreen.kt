@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
@@ -126,8 +127,8 @@ internal fun HabitListRoot(
 /**
  * A top bar with back and a button that adds a habit, then the habits the user keeps now and,
  * under a heading of their own, the archived ones. With no habit kept it says so and offers to
- * make one; while the habits load the list stays empty, and if they cannot be read it says what
- * to do instead.
+ * make one; while the habits load nothing is shown under the bar, and if they cannot be read it
+ * says what to do instead.
  *
  * Two or more habits under one heading can be put in another order: by dragging the dots at the
  * start of a row, or with the row's actions for screen readers.
@@ -138,7 +139,6 @@ internal fun HabitListScreen(
     onAction: (HabitListAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = AppTheme.spacing
     val title = stringResource(R.string.habit_list_title)
     val listState = rememberLazyListState()
     val dragState = rememberHabitDragState(
@@ -166,35 +166,54 @@ internal fun HabitListScreen(
                 )
             },
         )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            state = listState,
-            contentPadding = WindowInsets.safeDrawing
-                .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                .add(
-                    WindowInsets(
-                        left = spacing.screenMargin,
-                        top = spacing.sectionGap,
-                        right = spacing.screenMargin,
-                        bottom = spacing.sectionGap,
-                    ),
+        if (state.content == HabitListContent.LOADING) {
+            ScreenLoading()
+        } else {
+            Habits(state, listState, dragState, onAction, Modifier.weight(1f))
+        }
+    }
+}
+
+/**
+ * The scrolling part of the screen. It is composed only once there is something to show: a row
+ * that joins a list already on screen fades in, which is for a habit brought back from the
+ * archive and not for every row each time the screen opens.
+ */
+@Composable
+private fun Habits(
+    state: HabitListState,
+    listState: LazyListState,
+    dragState: HabitDragState,
+    onAction: (HabitListAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = AppTheme.spacing
+    LazyColumn(
+        modifier = modifier,
+        state = listState,
+        contentPadding = WindowInsets.safeDrawing
+            .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+            .add(
+                WindowInsets(
+                    left = spacing.screenMargin,
+                    top = spacing.sectionGap,
+                    right = spacing.screenMargin,
+                    bottom = spacing.sectionGap,
+                ),
+            )
+            .asPaddingValues(),
+        verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
+    ) {
+        if (state.content == HabitListContent.LOAD_FAILED) {
+            item(key = KEY_MESSAGE) {
+                PixelEmptyState(
+                    title = stringResource(R.string.habit_list_load_failed_title),
+                    message = stringResource(R.string.habit_list_load_failed_message),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                .asPaddingValues(),
-            verticalArrangement = Arrangement.spacedBy(spacing.itemGap),
-        ) {
-            when (state.content) {
-                HabitListContent.LOADING -> item(key = KEY_MESSAGE) { ScreenLoading() }
-
-                HabitListContent.LOAD_FAILED -> item(key = KEY_MESSAGE) {
-                    PixelEmptyState(
-                        title = stringResource(R.string.habit_list_load_failed_title),
-                        message = stringResource(R.string.habit_list_load_failed_message),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                HabitListContent.READY -> habitItems(state, dragState, onAction)
             }
+        } else {
+            habitItems(state, dragState, onAction)
         }
     }
 }
