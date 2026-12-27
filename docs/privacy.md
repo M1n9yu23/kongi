@@ -8,7 +8,7 @@ lang: en
 
 [한국어](../ko/privacy/)
 
-Effective January 4, 2027
+Effective December 27, 2026
 
 Kongi is a habit app for Android phones and Wear OS, made by Debugyu (MinGyu Son), an individual developer. This policy explains what Kongi stores and where, when it sends anything off your device, and how you can delete it.
 
