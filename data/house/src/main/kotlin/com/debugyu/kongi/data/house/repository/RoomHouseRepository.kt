@@ -22,6 +22,7 @@ import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.core.domain.Outcome
+import com.debugyu.kongi.core.domain.changeTimeAfter
 import com.debugyu.kongi.data.house.HouseDatabase
 import com.debugyu.kongi.data.house.dao.HouseDao
 import com.debugyu.kongi.data.house.entity.GivenSnackEntity
@@ -44,6 +45,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
+import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 
@@ -155,15 +157,9 @@ internal class RoomHouseRepository @Inject constructor(
             Outcome.Success(gift)
         }
 
-    /**
-     * The time of a change to what was last changed at [previous]: now, or a millisecond after
-     * [previous] when the clock reads no later, as after taking a change from a device whose clock
-     * runs ahead. The later change wins a sync, whatever the clock says.
-     */
-    private fun changeTimeAfter(previous: Long?): Long {
-        val now = clock.now().toEpochMilli()
-        return if (previous == null || now > previous) now else previous + 1
-    }
+    /** The time, in epoch milliseconds, of a change to what was last changed at [previous]. */
+    private fun changeTimeAfter(previous: Long?): Long =
+        clock.changeTimeAfter(previous?.let(Instant::ofEpochMilli)).toEpochMilli()
 
     private companion object {
         const val SUBJECT = "집"

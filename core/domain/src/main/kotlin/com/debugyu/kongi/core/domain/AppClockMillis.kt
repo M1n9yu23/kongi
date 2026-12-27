@@ -14,17 +14,16 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.data.habit
+package com.debugyu.kongi.core.domain
 
-import com.debugyu.kongi.core.domain.AppClock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 /**
- * Now, cut to the milliseconds `habit.db` and the backup keep, so a change time read back from
+ * Now, cut to the milliseconds the databases and the backup keep, so a change time read back from
  * either equals the one written.
  */
-internal fun AppClock.nowInMillis(): Instant = now().truncatedTo(ChronoUnit.MILLIS)
+fun AppClock.nowInMillis(): Instant = now().truncatedTo(ChronoUnit.MILLIS)
 
 /**
  * The change time for an item last changed at [previous]: now, or one millisecond after
@@ -34,7 +33,7 @@ internal fun AppClock.nowInMillis(): Instant = now().truncatedTo(ChronoUnit.MILL
  * The later change wins a sync, and the backup's rules refuse a change that is not later than the
  * one they hold, so a change made after another must carry a later time whatever the clock says.
  */
-internal fun AppClock.changeTimeAfter(previous: Instant?): Instant {
+fun AppClock.changeTimeAfter(previous: Instant?): Instant {
     val now = nowInMillis()
     return if (previous == null || now > previous) now else previous.plusMillis(1)
 }

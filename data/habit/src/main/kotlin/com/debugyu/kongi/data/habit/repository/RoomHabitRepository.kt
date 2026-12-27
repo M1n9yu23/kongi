@@ -22,8 +22,9 @@ import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.core.domain.Outcome
+import com.debugyu.kongi.core.domain.changeTimeAfter
+import com.debugyu.kongi.core.domain.nowInMillis
 import com.debugyu.kongi.data.habit.HabitDatabase
-import com.debugyu.kongi.data.habit.changeTimeAfter
 import com.debugyu.kongi.data.habit.dao.HabitDao
 import com.debugyu.kongi.data.habit.entity.CheckInEntity
 import com.debugyu.kongi.data.habit.entity.HabitEntity
@@ -32,7 +33,6 @@ import com.debugyu.kongi.data.habit.mapper.toCheckIn
 import com.debugyu.kongi.data.habit.mapper.toEntity
 import com.debugyu.kongi.data.habit.mapper.toHabit
 import com.debugyu.kongi.data.habit.mapper.toNewEntity
-import com.debugyu.kongi.data.habit.nowInMillis
 import com.debugyu.kongi.data.habit.positionAtEnd
 import com.debugyu.kongi.data.habit.withPositionAt
 import com.debugyu.kongi.domain.habit.model.CheckIn

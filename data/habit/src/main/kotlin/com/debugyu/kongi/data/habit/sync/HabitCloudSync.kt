@@ -21,12 +21,12 @@ import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.AppInitializer
 import com.debugyu.kongi.core.domain.ApplicationScope
 import com.debugyu.kongi.core.domain.EmptyOutcome
+import com.debugyu.kongi.core.domain.nowInMillis
 import com.debugyu.kongi.data.habit.HabitDatabase
 import com.debugyu.kongi.data.habit.dao.HabitSyncDao
 import com.debugyu.kongi.data.habit.entity.HabitEntity
 import com.debugyu.kongi.data.habit.entity.LeafEntity
 import com.debugyu.kongi.data.habit.mapper.toHabit
-import com.debugyu.kongi.data.habit.nowInMillis
 import com.debugyu.kongi.domain.account.CloudBackupParticipant
 import com.debugyu.kongi.domain.account.error.AccountError
 import com.debugyu.kongi.domain.account.model.BackupSyncState

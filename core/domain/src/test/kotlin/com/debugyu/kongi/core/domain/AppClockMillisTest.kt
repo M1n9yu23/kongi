@@ -14,11 +14,10 @@
  * limitations under the License.
  */
 
-package com.debugyu.kongi.data.habit
+package com.debugyu.kongi.core.domain
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import com.debugyu.kongi.core.domain.FakeAppClock
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -36,7 +35,7 @@ internal class AppClockMillisTest {
     }
 
     private companion object {
-        /** Has microseconds, which `habit.db` and the backup do not keep. */
+        /** Has microseconds, which the databases and the backup do not keep. */
         val NOW: Instant = Instant.parse("2026-12-15T05:00:00.000123Z")
         val NOW_IN_MILLIS: Instant = Instant.parse("2026-12-15T05:00:00Z")
         val AHEAD: Instant = Instant.parse("2026-12-15T06:00:00Z")
