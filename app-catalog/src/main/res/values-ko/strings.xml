@@ -252,6 +252,21 @@
     <!-- Message of the catalog's sample dialog, saying what the sofa costs. [CHAR LIMIT=NONE] -->
     <string name="catalog_confirm_message">대나무 잎 40장을 써요. 쓴 잎은 돌려받을 수 없어요.</string>
 
+    <!-- Heading of the catalog section that shows the dialog asking for one short text. [CHAR LIMIT=40] -->
+    <string name="catalog_text_dialog_title">글자를 묻는 대화상자</string>
+
+    <!-- Button in the catalog that opens the sample dialog asking for a name, and that agrees in it. [CHAR LIMIT=20] -->
+    <string name="catalog_text_dialog_open">이름 바꾸기</string>
+
+    <!-- Title of the catalog's sample dialog asking for a name. [CHAR LIMIT=40] -->
+    <string name="catalog_text_dialog_heading">콩이 이름 바꾸기</string>
+
+    <!-- Label above the field of the catalog's sample dialog asking for a name. [CHAR LIMIT=20] -->
+    <string name="catalog_text_dialog_label">새 이름</string>
+
+    <!-- Error in the catalog's sample dialog asking for a name while it is empty. [CHAR LIMIT=NONE] -->
+    <string name="catalog_text_dialog_error">이름을 적어 주세요.</string>
+
     <!-- Heading of the catalog section that shows every pixel icon and the icon button. [CHAR LIMIT=40] -->
     <string name="catalog_icons_title">아이콘</string>
 

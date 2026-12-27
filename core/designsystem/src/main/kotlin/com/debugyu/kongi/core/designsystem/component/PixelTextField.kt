@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,7 +63,8 @@ import com.debugyu.kongi.core.designsystem.theme.AppTheme
  *
  * While the user is typing, a line one UI pixel thick in the focus colour runs just outside the
  * border, the same mark every focused control in the app gets, and the whole field, error and
- * counter included, is scrolled into view whenever the keyboard's height or the error changes.
+ * counter included, is scrolled into view whenever the keyboard's height or the error changes, or
+ * just the box where the rest does not fit.
  * Greyed out and not editable when [enabled] is false.
  */
 @Composable
@@ -80,7 +82,8 @@ fun PixelTextField(
     val scheme = AppTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
-    val bringIntoView = rememberKeptInView(focused, errorText)
+    val box = remember { BringIntoViewRequester() }
+    val bringIntoView = rememberKeptInView(focused, errorText, box)
     val inputTransformation = remember(maxLength) { maxLength?.let(::MaxCodePoints) }
     val line = when {
         !enabled -> scheme.outlineVariant
@@ -105,6 +108,7 @@ fun PixelTextField(
             state = state,
             modifier = Modifier
                 .fillMaxWidth()
+                .bringIntoViewRequester(box)
                 .semantics {
                     contentDescription = label
                     if (errorText != null) error(errorText)

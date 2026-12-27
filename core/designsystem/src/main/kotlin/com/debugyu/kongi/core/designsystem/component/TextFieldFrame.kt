@@ -56,15 +56,24 @@ internal fun Modifier.textFieldFrame(interactionSource: InteractionSource, line:
  * Returns a requester that scrolls whatever it is attached to into view while the field is
  * [focused], again whenever the keyboard's height or [key] changes. A text field alone keeps only
  * its cursor in view, which leaves its border and the error under it behind the keyboard.
+ *
+ * Where not all of it fits, as in a dialog on a phone held sideways, [box] is what stays in view.
  */
 @Composable
-internal fun rememberKeptInView(focused: Boolean, key: Any? = null): BringIntoViewRequester {
+internal fun rememberKeptInView(
+    focused: Boolean,
+    key: Any? = null,
+    box: BringIntoViewRequester? = null,
+): BringIntoViewRequester {
     val requester = remember { BringIntoViewRequester() }
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     LaunchedEffect(focused, key) {
         if (focused) {
-            snapshotFlow { ime.getBottom(density) }.collect { requester.bringIntoView() }
+            snapshotFlow { ime.getBottom(density) }.collect {
+                requester.bringIntoView()
+                box?.bringIntoView()
+            }
         }
     }
     return requester

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,6 +77,7 @@ import com.debugyu.kongi.core.designsystem.component.PressableSurface
 import com.debugyu.kongi.core.designsystem.component.PrimaryActionButton
 import com.debugyu.kongi.core.designsystem.component.PrimaryHeaderButton
 import com.debugyu.kongi.core.designsystem.component.SecondaryActionButton
+import com.debugyu.kongi.core.designsystem.component.TextFieldDialog
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.habit.model.HabitIcon
@@ -112,6 +114,7 @@ internal fun ComponentsSection(modifier: Modifier = Modifier) {
         Snackbar()
         Dialog()
         Confirmation()
+        AskingForText()
         Icons()
         TopBars()
         EmptyState()
@@ -601,6 +604,33 @@ private fun Confirmation() {
             dismissText = stringResource(R.string.catalog_dialog_cancel),
             onConfirm = { showing = false },
             onDismiss = { showing = false },
+        )
+    }
+}
+
+/** The dialog that asks for one short text; an empty one shows the error. */
+@Composable
+private fun AskingForText() {
+    var showing by rememberSaveable { mutableStateOf(false) }
+    val name = rememberTextFieldState()
+    Group(stringResource(R.string.catalog_text_dialog_title)) {
+        SecondaryActionButton(
+            text = stringResource(R.string.catalog_text_dialog_open),
+            onClick = { showing = true },
+        )
+    }
+    if (showing) {
+        TextFieldDialog(
+            title = stringResource(R.string.catalog_text_dialog_heading),
+            state = name,
+            label = stringResource(R.string.catalog_text_dialog_label),
+            confirmText = stringResource(R.string.catalog_text_dialog_open),
+            dismissText = stringResource(R.string.catalog_dialog_cancel),
+            onConfirm = { if (name.text.isNotBlank()) showing = false },
+            onDismiss = { showing = false },
+            errorText = stringResource(R.string.catalog_text_dialog_error)
+                .takeIf { name.text.isBlank() },
+            maxLength = ComponentsTokens.NAME_MAX_LENGTH,
         )
     }
 }

@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -66,9 +68,23 @@ import androidx.core.view.WindowCompat
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.core.pixelart.PixelScale
 
+/** A [PixelDialog] that says [message] between its title and its [buttons]. */
+@Composable
+internal fun PixelDialog(
+    title: String,
+    message: String,
+    onDismiss: () -> Unit,
+    buttons: @Composable FlowRowScope.() -> Unit,
+) = PixelDialog(title = title, onDismiss = onDismiss, buttons = buttons) {
+    DialogMessage(message)
+}
+
 /**
- * The frame of the app's dialogs: a panel with [title], [message] and a row of [buttons], in the
+ * The frame of the app's dialogs: a panel with [title], [content] and a row of [buttons], in the
  * middle of a shaded screen. [onDismiss] runs on the back gesture and a tap outside the panel.
+ *
+ * The panel stays clear of the keyboard and scrolls when it is taller than the room left, as with
+ * a large font on a phone held sideways.
  *
  * The screen behind is shaded with a checkerboard of the scrim colour, one UI pixel per cell,
  * instead of the platform's translucent dim, which would blend colours outside the palette.
@@ -76,9 +92,9 @@ import com.debugyu.kongi.core.pixelart.PixelScale
 @Composable
 internal fun PixelDialog(
     title: String,
-    message: String,
     onDismiss: () -> Unit,
     buttons: @Composable FlowRowScope.() -> Unit,
+    content: @Composable () -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -114,20 +130,27 @@ internal fun PixelDialog(
         ) {
             DialogPanel(
                 title = title,
-                message = message,
-                modifier = Modifier.onPlaced { placement.panel = it },
                 buttons = buttons,
+                modifier = Modifier.onPlaced { placement.panel = it },
+                content = content,
             )
         }
     }
 }
 
 @Composable
+private fun DialogMessage(message: String) = Text(
+    text = message,
+    color = AppTheme.colorScheme.onSurface,
+    style = AppTheme.typography.bodyLarge,
+)
+
+@Composable
 private fun DialogPanel(
     title: String,
-    message: String,
-    modifier: Modifier = Modifier,
     buttons: @Composable FlowRowScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
     val scheme = AppTheme.colorScheme
     PixelPanel(
@@ -135,14 +158,17 @@ private fun DialogPanel(
             .widthIn(max = DialogTokens.MaxWidth)
             .semantics { paneTitle = title },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(DialogTokens.ContentGap)) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(DialogTokens.ContentGap),
+        ) {
             Text(
                 text = title,
                 color = scheme.onSurface,
                 style = AppTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(text = message, color = scheme.onSurface, style = AppTheme.typography.bodyLarge)
+            content()
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(
@@ -212,10 +238,12 @@ private fun DialogPanelPreview(darkTheme: Boolean) {
         ) {
             DialogPanel(
                 title = "습관을 지울까요?",
-                message = "지금까지의 기록도 함께 지워지고 되돌릴 수 없어요.",
+                buttons = {
+                    SecondaryActionButton(text = "취소", onClick = {})
+                    DestructiveActionButton(text = "삭제", onClick = {})
+                },
             ) {
-                SecondaryActionButton(text = "취소", onClick = {})
-                DestructiveActionButton(text = "삭제", onClick = {})
+                DialogMessage("지금까지의 기록도 함께 지워지고 되돌릴 수 없어요.")
             }
         }
     }
