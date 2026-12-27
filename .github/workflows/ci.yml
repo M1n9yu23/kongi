@@ -37,10 +37,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # gradle.properties keeps the heap small for a desktop that also runs the IDE and emulators,
+      # which is too little for linting and testing every module in one build.
       # The runner image already ships the SDK platform that compileSdk needs.
       # verifyRoborazziDebug compares the screenshot tests against the committed baselines.
       - name: Format, lint, unit and screenshot tests, debug builds
-        run: ./gradlew spotlessCheck lint testDebugUnitTest verifyRoborazziDebug assembleDebug
+        run: >-
+          ./gradlew "-Dorg.gradle.jvmargs=-Xmx4096M -Dfile.encoding=UTF-8"
+          spotlessCheck lint testDebugUnitTest verifyRoborazziDebug assembleDebug
 
       - name: Upload reports
         if: failure()
