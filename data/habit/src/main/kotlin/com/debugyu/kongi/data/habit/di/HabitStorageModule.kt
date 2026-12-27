@@ -24,6 +24,7 @@ import com.debugyu.kongi.data.habit.MIGRATION_2_3
 import com.debugyu.kongi.data.habit.MIGRATION_3_4
 import com.debugyu.kongi.data.habit.MIGRATION_4_5
 import com.debugyu.kongi.data.habit.MIGRATION_5_6
+import com.debugyu.kongi.data.habit.MIGRATION_6_7
 import com.debugyu.kongi.data.habit.dao.HabitDao
 import com.debugyu.kongi.data.habit.dao.HabitSyncDao
 import dagger.Module
@@ -51,6 +52,7 @@ internal object HabitStorageModule {
                 MIGRATION_3_4,
                 MIGRATION_4_5,
                 MIGRATION_5_6,
+                MIGRATION_6_7,
             )
             .build()
 

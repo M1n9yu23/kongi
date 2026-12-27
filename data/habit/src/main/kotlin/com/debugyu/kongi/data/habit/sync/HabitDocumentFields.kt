@@ -59,6 +59,12 @@ internal object HabitFields {
     const val COUNT = "count"
     const val TARGET = "target"
 
+    /**
+     * The days the habit earned a leaf on, a list that only grows. It stays when a day is undone and
+     * when the habit is deleted. Absent from documents version 0.1.0 made, whose deletions drop it.
+     */
+    const val LEAVES = "leaves"
+
     /** Set by the server on every write; the cursor that lets a sync read only what changed. */
     const val SERVER_UPDATED_AT = "serverUpdatedAt"
 }
@@ -66,7 +72,7 @@ internal object HabitFields {
 /**
  * Reads a habit document's fields. A part this version cannot read, such as a day with a missing
  * count, is left out rather than failing the whole document; a deletion mark has no habit and no
- * days.
+ * days, only leaves.
  *
  * A document written before habits carried [HabitFields.CREATED_AT] was made at the start of its
  * creation day in UTC, the time `habit.db`'s migration to version 3 gave the same habit. One
@@ -81,15 +87,21 @@ internal fun habitDocumentOf(syncId: String, fields: Map<String, Any?>): HabitDo
         deleted = deleted,
         updatedAt = fields.instant(HabitFields.UPDATED_AT),
         days = if (deleted) emptyList() else daysOf(fields[HabitFields.DAYS]),
+        leaves = leavesOf(fields[HabitFields.LEAVES]),
     )
 }
 
 /**
  * The fields [this] upload writes, apart from the server's write time. A deletion's fields replace
  * the whole document; every other upload's are merged into it, map by map, so a day written here
- * keeps the days written elsewhere.
+ * keeps the days written elsewhere. A merge replaces a list whole, so the caller has to add
+ * [HabitFields.LEAVES] to the document's own. A deletion lists its leaves even when it has none: the
+ * security rules take one without the list for version 0.1.0's and let it drop the leaves.
  */
 internal fun HabitUpload.toFields(): Map<String, Any?> = buildMap {
+    if (leaves.isNotEmpty() || replacesDocument) {
+        put(HabitFields.LEAVES, leaves.sorted().map { it.toString() })
+    }
     when (change) {
         is HabitChange.Deleted -> {
             put(HabitFields.DELETED, true)
@@ -183,6 +195,11 @@ private fun daysOf(value: Any?): List<DayRecord> {
         )
     }.sortedBy { it.date }
 }
+
+private fun leavesOf(value: Any?): Set<LocalDate> =
+    (value as? List<*>).orEmpty().mapNotNullTo(mutableSetOf()) { date ->
+        (date as? String)?.let { parseOrNull { LocalDate.parse(it) } }
+    }
 
 /** Firestore reads every whole number back as a [Long]. */
 private fun Map<*, *>.int(key: String): Int? = (this[key] as? Number)?.toInt()

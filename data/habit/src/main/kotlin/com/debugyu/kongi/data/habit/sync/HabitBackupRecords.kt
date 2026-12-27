@@ -27,6 +27,7 @@ import java.time.LocalTime
  * @property habit the habit's fields, or null in a deletion mark or a document that has only days.
  * @property updatedAt when [habit] or its deletion was last changed; null when the document has
  *   neither.
+ * @property leaves the days the habit earned a leaf on, which outlive the days and the habit.
  */
 internal data class HabitDocument(
     val syncId: String,
@@ -34,6 +35,7 @@ internal data class HabitDocument(
     val deleted: Boolean,
     val updatedAt: Instant?,
     val days: List<DayRecord>,
+    val leaves: Set<LocalDate>,
 )
 
 /**
@@ -76,11 +78,17 @@ internal data class HabitBackupSnapshot(
     val newestServerTime: Instant?,
 )
 
-/** What one habit's document receives from the device. */
+/**
+ * What one habit's document receives from the device.
+ *
+ * @property leaves the days to add to the ones the document lists. With a deletion, which replaces
+ *   the document, every leaf the device knows of.
+ */
 internal data class HabitUpload(
     val syncId: String,
     val change: HabitChange?,
     val days: List<DayRecord>,
+    val leaves: Set<LocalDate>,
 )
 
 internal sealed interface HabitChange {
@@ -90,6 +98,9 @@ internal sealed interface HabitChange {
     /** The habit as changed at [updatedAt]; replaces its fields and keeps its days. */
     data class Saved(val habit: HabitRecord, override val updatedAt: Instant) : HabitChange
 
-    /** The habit deleted at [updatedAt]; replaces the whole document with a deletion mark. */
+    /**
+     * The habit deleted at [updatedAt]; replaces the whole document with a deletion mark and the
+     * habit's leaves.
+     */
     data class Deleted(override val updatedAt: Instant) : HabitChange
 }

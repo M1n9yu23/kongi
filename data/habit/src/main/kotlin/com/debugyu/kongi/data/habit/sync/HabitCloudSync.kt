@@ -24,7 +24,7 @@ import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.data.habit.HabitDatabase
 import com.debugyu.kongi.data.habit.dao.HabitSyncDao
 import com.debugyu.kongi.data.habit.entity.HabitEntity
-import com.debugyu.kongi.data.habit.mapper.earnedLeaf
+import com.debugyu.kongi.data.habit.entity.LeafEntity
 import com.debugyu.kongi.data.habit.mapper.toHabit
 import com.debugyu.kongi.data.habit.nowInMillis
 import com.debugyu.kongi.domain.account.CloudBackupParticipant
@@ -63,7 +63,8 @@ import kotlin.time.Duration.Companion.seconds
  * The database stays the source of truth, and the screens never wait for the network:
  * - **Receiving.** It listens to the backup's documents written since the last merge and merges
  *   each into the database, item by item: the habit, then each of its days. The later change wins
- *   ([newerOf]); a deletion is a change like any other, kept as a mark on both sides.
+ *   ([newerOf]); a deletion is a change like any other, kept as a mark on both sides. Leaves are
+ *   never taken back, so both sides end up with every leaf either one had.
  * - **Sending.** Once the server has confirmed what it holds, it sends every row the device marked
  *   pending, then clears the marks of the rows that did not change again meanwhile. Offline, the
  *   rows simply stay pending. A document the backup refuses keeps its rows pending and is sent
@@ -210,20 +211,34 @@ internal class HabitCloudSync @Inject constructor(
     private suspend fun sendPending(user: UserId): SendResult {
         val pendingHabits = dao.getPendingHabits()
         val pendingDays = dao.getPendingCheckIns()
-        if (pendingHabits.isEmpty() && pendingDays.isEmpty()) return SendResult.NOTHING_PENDING
+        val pendingLeaves = dao.getPendingLeaves()
+        if (pendingHabits.isEmpty() && pendingDays.isEmpty() && pendingLeaves.isEmpty()) {
+            return SendResult.NOTHING_PENDING
+        }
 
         val habitsBySyncId = pendingHabits.associateBy { it.syncId }
         val daysBySyncId = pendingDays.groupBy({ it.habitSyncId }, { it.checkIn })
-        val uploads = (habitsBySyncId.keys + daysBySyncId.keys).map { syncId ->
+        val leavesBySyncId = pendingLeaves.groupBy { it.habitSyncId }
+        val syncIds = habitsBySyncId.keys + daysBySyncId.keys + leavesBySyncId.keys
+        val uploads = syncIds.map { syncId ->
+            val change = habitsBySyncId[syncId]?.toChange()
+            // A deletion replaces the document, so it carries the leaves already sent as well.
+            val leaves = if (change is HabitChange.Deleted) {
+                dao.getLeaves(syncId)
+            } else {
+                leavesBySyncId[syncId].orEmpty()
+            }
             HabitUpload(
                 syncId = syncId,
-                change = habitsBySyncId[syncId]?.toChange(),
+                change = change,
                 days = daysBySyncId[syncId].orEmpty().map { it.toDayRecord() },
+                leaves = leaves.mapTo(mutableSetOf()) { it.date },
             )
         }
         val refused = backup.upload(user, uploads)
         val habits = pendingHabits.filterNot { it.syncId in refused }
         val days = pendingDays.filterNot { it.habitSyncId in refused }
+        val leaves = pendingLeaves.filterNot { it.habitSyncId in refused }
 
         database.writeTransaction {
             for (habit in habits) {
@@ -240,8 +255,14 @@ internal class HabitCloudSync @Inject constructor(
                     dao.markCheckInSent(day.habitId, day.date, day.updatedAt)
                 }
             }
+            dao.upsertLeaves(leaves.map { it.copy(pending = false) })
         }
-        Timber.i("습관 %d개와 날짜 %d개를 백업에 보냈어요", habits.size, days.size)
+        Timber.i(
+            "습관 %d개와 날짜 %d개, 잎 %d장을 백업에 보냈어요",
+            habits.size,
+            days.size,
+            leaves.size,
+        )
         if (refused.isEmpty()) return SendResult.SENT
         Timber.w("백업이 습관 문서 %d개를 거절해서 잠시 뒤 다시 보내요", refused.size)
         return SendResult.SOME_REFUSED
@@ -257,12 +278,18 @@ internal class HabitCloudSync @Inject constructor(
         // Outside the transaction: the reminders read the database themselves.
         changes.deletedHabits.forEach { reminders.cancel(HabitId(it)) }
         changes.savedHabits.forEach { reminders.schedule(it) }
-        if (changes.habits + changes.days > 0) {
-            Timber.i("백업에서 습관 %d개와 날짜 %d개를 받았어요", changes.habits, changes.days)
+        if (changes.habits + changes.days + changes.leaves > 0) {
+            Timber.i(
+                "백업에서 습관 %d개와 날짜 %d개, 잎 %d장을 받았어요",
+                changes.habits,
+                changes.days,
+                changes.leaves,
+            )
         }
     }
 
     private suspend fun mergeDocument(document: HabitDocument, changes: MergeChanges) {
+        mergeLeaves(document, changes)
         val stored = dao.getHabitBySyncId(document.syncId)
         // A document without readable habit fields says nothing about the habit, only its days.
         val backupTime = document.updatedAt.takeIf { document.deleted || document.habit != null }
@@ -277,8 +304,24 @@ internal class HabitCloudSync @Inject constructor(
             Newer.NEITHER -> stored?.takeUnless { it.deleted }?.id
         }
         if (habitId != null) {
-            document.days.forEach { mergeDay(habitId, document.syncId, it, changes) }
+            document.days.forEach { mergeDay(habitId, it, changes) }
         }
+    }
+
+    /**
+     * Gives the device every leaf of the document, and marks for sending those the document lacks: a
+     * document version 0.1.0 wrote lists none, not even for its filled days, and a deletion made by
+     * a device that had not heard of a leaf drops it.
+     */
+    private suspend fun mergeLeaves(document: HabitDocument, changes: MergeChanges) {
+        val stored = dao.getLeaves(document.syncId).associateBy { it.date }
+        val filledDays = document.days.filter { it.count >= it.target }.map { it.date }
+        val dates = stored.keys + filledDays + document.leaves
+        val changed = dates
+            .map { LeafEntity(document.syncId, it, pending = it !in document.leaves) }
+            .filter { it != stored[it.date] }
+        dao.upsertLeaves(changed)
+        changes.leaves += changed.count { it.date !in stored }
     }
 
     /** Stores the backup's version of the habit; returns its row id, or null once it is gone. */
@@ -308,19 +351,9 @@ internal class HabitCloudSync @Inject constructor(
         return entity.id
     }
 
-    private suspend fun mergeDay(
-        habitId: Long,
-        habitSyncId: String,
-        day: DayRecord,
-        changes: MergeChanges,
-    ) {
+    private suspend fun mergeDay(habitId: Long, day: DayRecord, changes: MergeChanges) {
         val stored = dao.getCheckIn(habitId, day.date)
-        val newer = newerOf(stored?.updatedAt, day.updatedAt)
-        // A day another device filled earned its leaf there, even if this device undid it since.
-        if (newer != Newer.NEITHER) {
-            day.toEntity(habitId).earnedLeaf(habitSyncId)?.let { dao.insertLeafIfAbsent(it) }
-        }
-        when (newer) {
+        when (newerOf(stored?.updatedAt, day.updatedAt)) {
             // An undone day the device already forgot, such as its own undo coming back, is no
             // change.
             Newer.BACKUP -> when {
@@ -349,6 +382,7 @@ internal class HabitCloudSync @Inject constructor(
     private class MergeChanges {
         var habits = 0
         var days = 0
+        var leaves = 0
         val savedHabits = mutableListOf<Habit>()
         val deletedHabits = mutableListOf<Long>()
     }

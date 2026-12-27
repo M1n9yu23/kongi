@@ -80,7 +80,7 @@ internal class FirestoreHabitBackup @Inject constructor(
             val write = if (upload.replacesDocument) {
                 document.set(fields)
             } else {
-                document.set(fields, SetOptions.merge())
+                document.set(fields.addingLeaves(), SetOptions.merge())
             }
             upload.syncId to write
         }
@@ -125,6 +125,12 @@ internal class FirestoreHabitBackup @Inject constructor(
         val error = e.toDeletionError()
         Timber.w("습관 백업을 지우지 못했어요 (%s, 오류=%s)", e.javaClass.simpleName, error)
         Outcome.Failure(error)
+    }
+
+    /** Has the server add the leaves to those another device wrote, instead of replacing them. */
+    private fun Map<String, Any?>.addingLeaves(): Map<String, Any?> {
+        val leaves = this[HabitFields.LEAVES] as? List<*> ?: return this
+        return this + (HabitFields.LEAVES to FieldValue.arrayUnion(*leaves.toTypedArray()))
     }
 
     private fun habits(userId: UserId): CollectionReference =

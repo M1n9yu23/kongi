@@ -114,9 +114,11 @@ internal class HabitCloudSyncTest {
         val sent = (upload.change as HabitChange.Saved).habit
         assertThat(sent.name).isEqualTo("Read")
         assertThat(upload.days).containsExactly(DayRecord(TODAY, 1, 1, NOW))
+        assertThat(upload.leaves).isEqualTo(setOf(TODAY))
         await(sync.observeSyncState(USER)) { it == BackupSyncState(NOW, isUpToDate = true) }
         assertThat(database.habitSyncDao().getPendingHabits()).isEmpty()
         assertThat(database.habitSyncDao().getPendingCheckIns()).isEmpty()
+        assertThat(database.habitSyncDao().getPendingLeaves()).isEmpty()
     }
 
     @Test
@@ -296,7 +298,9 @@ internal class HabitCloudSyncTest {
         val sent = awaitUploads(3).last().days.single()
         await(database.habitSyncDao().observePendingCount()) { it == 0 }
 
-        backup.emit(snapshot(document(record(), syncIdOf(habit), NOW, days = listOf(sent))))
+        val document =
+            document(record(), syncIdOf(habit), NOW, days = listOf(sent), leaves = setOf(TODAY))
+        backup.emit(snapshot(document))
         delay(SETTLE_MILLIS)
 
         assertThat(database.habitSyncDao().getCheckIn(habit.id.value, TODAY)).isNull()
@@ -339,7 +343,7 @@ internal class HabitCloudSyncTest {
         awaitUploads(2)
         await(database.habitSyncDao().observePendingCount()) { it == 0 }
         val theirs = DayRecord(TODAY, count = 1, target = 1, updatedAt = LATER)
-        val yesterday = theirs.copy(date = TODAY.minusDays(1))
+        val yesterday = theirs.copy(date = YESTERDAY)
 
         backup.emit(
             snapshot(document(record(), syncIdOf(habit), NOW, days = listOf(theirs, yesterday))),
@@ -347,6 +351,80 @@ internal class HabitCloudSyncTest {
 
         await(repository.observeCheckIns(habit.id)) { it.size == 2 }
         assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(2)
+    }
+
+    @Test
+    fun leavesInTheBackup_areEarnedHereToo() = runBlocking<Unit> {
+        val undone = DAY.copy(count = 0)
+        signInAndCatchUp(
+            document(record(), days = listOf(undone), leaves = setOf(TODAY)),
+            deletionMark("deleted-habit", at = NOW, leaves = setOf(TODAY, YESTERDAY)),
+        )
+
+        await(repository.observeEarnedLeafCount()) { it == 3 }
+        delay(SETTLE_MILLIS)
+
+        assertThat(repository.observeCheckIns(TODAY, TODAY).first()).isEmpty()
+        assertThat(backup.uploads.value).isEmpty()
+    }
+
+    @Test
+    fun filledDayInADocumentWithoutLeaves_earnsItsLeafAndSendsIt() = runBlocking<Unit> {
+        signInAndCatchUp(document(record(), days = listOf(DAY), leaves = emptySet()))
+
+        val upload = awaitUploads(1).single()
+
+        assertThat(upload)
+            .isEqualTo(HabitUpload("backup-habit", change = null, emptyList(), setOf(TODAY)))
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+    }
+
+    @Test
+    fun leavesOfADeletedHabit_areSentWithTheDeletion() = runBlocking<Unit> {
+        val habit = sendOneHabit()
+        repository.checkIn(habit.id, YESTERDAY)
+        awaitUploads(2)
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+        clock.instant = LATER
+
+        repository.deleteHabit(habit.id)
+
+        val upload = awaitUploads(3).last()
+        assertThat(upload.change).isEqualTo(HabitChange.Deleted(LATER))
+        assertThat(upload.leaves).isEqualTo(setOf(YESTERDAY))
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
+    }
+
+    @Test
+    fun deletionThatDroppedALeaf_getsItBack() = runBlocking<Unit> {
+        val habit = sendOneHabit()
+        val syncId = syncIdOf(habit)
+        repository.checkIn(habit.id, TODAY)
+        awaitUploads(2)
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+
+        backup.emit(snapshot(deletionMark(syncId, at = LATER, leaves = setOf(YESTERDAY))))
+
+        assertThat(awaitUploads(3).last())
+            .isEqualTo(HabitUpload(syncId, change = null, emptyList(), setOf(TODAY)))
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(2)
+    }
+
+    @Test
+    fun refusedLeaf_staysPendingUntilTheBackupHasIt() = runBlocking<Unit> {
+        val habit = sendOneHabit()
+        val syncId = syncIdOf(habit)
+        backup.refused = setOf(syncId)
+        repository.checkIn(habit.id, TODAY)
+        awaitUploads(2)
+        assertThat(database.habitSyncDao().getPendingLeaves().single().date).isEqualTo(TODAY)
+
+        backup.emit(snapshot(deletionMark(syncId, at = LATER, leaves = setOf(TODAY))))
+
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+        assertThat(repository.observeEarnedLeafCount().first()).isEqualTo(1)
     }
 
     @Test
@@ -593,10 +671,11 @@ internal class HabitCloudSyncTest {
         syncId: String = "backup-habit",
         at: Instant = NOW,
         days: List<DayRecord> = emptyList(),
-    ) = HabitDocument(syncId, record, deleted = false, updatedAt = at, days = days)
+        leaves: Set<LocalDate> = days.filter { it.count >= it.target }.map { it.date }.toSet(),
+    ) = HabitDocument(syncId, record, deleted = false, updatedAt = at, days, leaves)
 
-    private fun deletionMark(syncId: String, at: Instant) =
-        HabitDocument(syncId, habit = null, deleted = true, updatedAt = at, days = emptyList())
+    private fun deletionMark(syncId: String, at: Instant, leaves: Set<LocalDate> = emptySet()) =
+        HabitDocument(syncId, habit = null, deleted = true, updatedAt = at, emptyList(), leaves)
 
     private fun snapshot(vararg documents: HabitDocument) =
         HabitBackupSnapshot(documents.toList(), fromServer = true, newestServerTime = SERVER_TIME)
@@ -604,6 +683,7 @@ internal class HabitCloudSyncTest {
     private companion object {
         val USER = UserId("user-1")
         val TODAY: LocalDate = LocalDate.of(2026, 12, 14)
+        val YESTERDAY: LocalDate = TODAY.minusDays(1)
         val EARLIER: Instant = Instant.parse("2026-12-14T04:00:00Z")
         val NOW: Instant = Instant.parse("2026-12-14T05:00:00Z")
         val LATER: Instant = Instant.parse("2026-12-14T05:01:00Z")

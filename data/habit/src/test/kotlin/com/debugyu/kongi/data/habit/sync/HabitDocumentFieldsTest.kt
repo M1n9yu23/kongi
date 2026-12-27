@@ -18,6 +18,7 @@ package com.debugyu.kongi.data.habit.sync
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -33,28 +34,35 @@ import java.time.LocalTime
 internal class HabitDocumentFieldsTest {
 
     @Test
-    fun savedHabitWithDays_readsBackAsWritten() {
-        val upload = HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), listOf(DAY))
+    fun savedHabitWithDaysAndLeaves_readsBackAsWritten() {
+        val upload =
+            HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), listOf(DAY), LEAVES)
 
         val document = habitDocumentOf(SYNC_ID, upload.toFields())
 
         assertThat(document).isEqualTo(
-            HabitDocument(SYNC_ID, RECORD, deleted = false, UPDATED_AT, listOf(DAY)),
+            HabitDocument(
+                SYNC_ID,
+                RECORD,
+                deleted = false,
+                UPDATED_AT,
+                days = listOf(DAY),
+                leaves = LEAVES,
+            ),
         )
     }
 
     @Test
     fun habitWithoutOptionalFields_readsBackAsWritten() {
         val record = RECORD.copy(scheduleDays = null, reminderTimes = emptyList())
-        val upload = HabitUpload(SYNC_ID, HabitChange.Saved(record, UPDATED_AT), emptyList())
+        val upload = savedUpload(record)
 
         assertThat(habitDocumentOf(SYNC_ID, upload.toFields()).habit).isEqualTo(record)
     }
 
     @Test
     fun habitWithoutCreationTime_wasMadeAtTheStartOfItsCreationDayInUtc() {
-        val fields = HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), emptyList())
-            .toFields() - HabitFields.CREATED_AT
+        val fields = savedUpload().toFields() - HabitFields.CREATED_AT
 
         assertThat(habitDocumentOf(SYNC_ID, fields).habit?.createdAt)
             .isEqualTo(Instant.parse("2026-12-01T00:00:00Z"))
@@ -72,18 +80,30 @@ internal class HabitDocumentFieldsTest {
     }
 
     @Test
-    fun deletion_replacesTheDocumentWithAMarkOnly() {
-        val upload = HabitUpload(SYNC_ID, HabitChange.Deleted(UPDATED_AT), listOf(DAY))
+    fun deletion_replacesTheDocumentWithAMarkAndItsLeaves() {
+        val upload = HabitUpload(SYNC_ID, HabitChange.Deleted(UPDATED_AT), listOf(DAY), LEAVES)
 
         assertThat(upload.replacesDocument).isTrue()
         assertThat(upload.toFields()).isEqualTo(
-            mapOf(HabitFields.DELETED to true, HabitFields.UPDATED_AT to UPDATED_AT.toEpochMilli()),
+            mapOf(
+                HabitFields.LEAVES to listOf("2026-12-13", "2026-12-14"),
+                HabitFields.DELETED to true,
+                HabitFields.UPDATED_AT to UPDATED_AT.toEpochMilli(),
+            ),
         )
     }
 
     @Test
+    fun deletionWithoutLeaves_stillListsThem() {
+        val upload =
+            HabitUpload(SYNC_ID, HabitChange.Deleted(UPDATED_AT), emptyList(), leaves = emptySet())
+
+        assertThat(upload.toFields()[HabitFields.LEAVES]).isEqualTo(emptyList<String>())
+    }
+
+    @Test
     fun daysOnly_mergeIntoTheDocumentWithoutHabitFields() {
-        val upload = HabitUpload(SYNC_ID, change = null, days = listOf(DAY))
+        val upload = HabitUpload(SYNC_ID, change = null, days = listOf(DAY), leaves = emptySet())
 
         assertThat(upload.replacesDocument).isFalse()
         assertThat(upload.toFields().keys).isEqualTo(setOf(HabitFields.DAYS))
@@ -106,9 +126,33 @@ internal class HabitDocumentFieldsTest {
     }
 
     @Test
+    fun deletionMark_keepsItsLeaves() {
+        val fields = mapOf(
+            HabitFields.DELETED to true,
+            HabitFields.UPDATED_AT to UPDATED_AT.toEpochMilli(),
+            HabitFields.LEAVES to listOf("2026-12-13", "2026-12-14"),
+        )
+
+        assertThat(habitDocumentOf(SYNC_ID, fields).leaves).isEqualTo(LEAVES)
+    }
+
+    @Test
+    fun documentWithoutLeaves_hasNone() {
+        assertThat(savedFields().keys).doesNotContain(HabitFields.LEAVES)
+        assertThat(habitDocumentOf(SYNC_ID, savedFields()).leaves).isEmpty()
+    }
+
+    @Test
+    fun unreadableLeaves_areLeftOut() {
+        val fields = mapOf(HabitFields.LEAVES to listOf("2026-12-13", "yesterday", 7L, null))
+
+        assertThat(habitDocumentOf(SYNC_ID, fields).leaves)
+            .isEqualTo(setOf(LocalDate.of(2026, 12, 13)))
+    }
+
+    @Test
     fun missingHabitField_readsWithoutHabitButKeepsDays() {
-        val fields = HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), listOf(DAY))
-            .toFields() - HabitFields.NAME
+        val fields = savedUpload(days = listOf(DAY)).toFields() - HabitFields.NAME
 
         val document = habitDocumentOf(SYNC_ID, fields)
 
@@ -131,8 +175,7 @@ internal class HabitDocumentFieldsTest {
 
     @Test
     fun unreadableReminderTime_readsWithoutHabit() {
-        val fields = HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), emptyList())
-            .toFields() + (HabitFields.REMINDER_TIME to "7 o'clock")
+        val fields = savedUpload().toFields() + (HabitFields.REMINDER_TIME to "7 o'clock")
 
         assertThat(habitDocumentOf(SYNC_ID, fields).habit).isNull()
     }
@@ -166,8 +209,7 @@ internal class HabitDocumentFieldsTest {
     @Test
     fun timesPerWeek_readsBackAsWritten() {
         val record = RECORD.copy(scheduleDays = null, timesPerWeek = 3)
-        val fields = HabitUpload(SYNC_ID, HabitChange.Saved(record, UPDATED_AT), emptyList())
-            .toFields()
+        val fields = savedUpload(record).toFields()
 
         assertThat(fields[HabitFields.TIMES_PER_WEEK]).isEqualTo(3L)
         assertThat(habitDocumentOf(SYNC_ID, fields).habit).isEqualTo(record)
@@ -190,8 +232,10 @@ internal class HabitDocumentFieldsTest {
         }
     }
 
-    private fun savedFields(): Map<String, Any?> =
-        HabitUpload(SYNC_ID, HabitChange.Saved(RECORD, UPDATED_AT), emptyList()).toFields()
+    private fun savedUpload(record: HabitRecord = RECORD, days: List<DayRecord> = emptyList()) =
+        HabitUpload(SYNC_ID, HabitChange.Saved(record, UPDATED_AT), days, leaves = emptySet())
+
+    private fun savedFields(): Map<String, Any?> = savedUpload().toFields()
 
     private fun dayFields(): Map<String, Any> = mapOf(
         HabitFields.COUNT to DAY.count.toLong(),
@@ -214,6 +258,7 @@ internal class HabitDocumentFieldsTest {
             createdAt = Instant.parse("2026-12-01T08:15:30.456Z"),
             position = -7,
         )
+        val LEAVES = setOf(LocalDate.of(2026, 12, 13), LocalDate.of(2026, 12, 14))
         val DAY = DayRecord(LocalDate.of(2026, 12, 14), count = 2, target = 3, UPDATED_AT)
     }
 }

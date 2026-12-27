@@ -3,14 +3,14 @@ rules_version = '2';
 // Cloud Firestore security rules for Kongi's cloud backup.
 //
 // Each signed-in user reads and writes only their own backup:
-//   users/{uid}/habits/{syncId}  one habit, its days and its deletion mark
+//   users/{uid}/habits/{syncId}  one habit, its days, the leaves it earned and its deletion mark
 //   users/{uid}/pet/kongi        Kongi and the growth journal
 // A user may also delete their own documents, which deleting the account or all data does.
 // Everything else is denied.
 //
 // The field names match HabitFields (data:habit) and PetFields (data:pet). Changing either side
-// means changing both. Rules cannot loop over a map, so the entries of a habit's `days` map are
-// not checked one by one.
+// means changing both. Rules cannot loop over a map or a list, so the entries of a habit's `days`
+// and `leaves` are not checked one by one.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -60,12 +60,14 @@ service cloud.firestore {
     function isHabitWrite(before, after) {
       return isStampedNow(after)
         && (isDeletionMark(after) || (isHabitDocument(after) && keepsCreatedAt(before, after)))
+        && keepsLeaves(before, after)
         && isNewerHabitChange(before, after);
     }
 
-    // A deleted habit keeps only the mark: its name and days leave the backup with it.
+    // A deleted habit keeps only the mark and the days it earned leaves on: its name and the rest
+    // of its days leave the backup with it.
     function isDeletionMark(data) {
-      return data.keys().hasOnly(['deleted', 'updatedAt', 'serverUpdatedAt'])
+      return data.keys().hasOnly(['deleted', 'updatedAt', 'leaves', 'serverUpdatedAt'])
         && data.keys().hasAll(['deleted', 'updatedAt', 'serverUpdatedAt'])
         && data.deleted == true
         && data.updatedAt is int;
@@ -76,7 +78,8 @@ service cloud.firestore {
     // documents written before they existed lack them.
     function isHabitDocument(data) {
       return data.keys().hasOnly(habitFields().concat(
-          ['createdAt', 'position', 'reminderTimes', 'timesPerWeek', 'days', 'serverUpdatedAt']))
+          ['createdAt', 'position', 'reminderTimes', 'timesPerWeek', 'days', 'leaves',
+            'serverUpdatedAt']))
         && (!data.keys().hasAny(habitFields()) || hasHabitFields(data))
         && (!('createdAt' in data)
           || (data.keys().hasAny(habitFields()) && data.createdAt is int && data.createdAt >= 0))
@@ -87,6 +90,14 @@ service cloud.firestore {
         && (!('timesPerWeek' in data)
           || (data.keys().hasAny(habitFields()) && isTimesPerWeek(data.timesPerWeek)))
         && data.get('days', {}) is map;
+    }
+
+    // The days the habit earned a leaf on only ever grow in number. This refuses a deletion from a
+    // device that has not heard of every leaf, as a deletion replaces the document. A deletion made
+    // by version 0.1.0 knows no leaves and drops the list; a newer device puts its own back.
+    function keepsLeaves(before, after) {
+      return !('leaves' in after)
+        || (after.leaves is list && after.leaves.hasAll(before.get('leaves', [])));
     }
 
     // How many days a week the habit asks for, or null when it names its days or is due every day.

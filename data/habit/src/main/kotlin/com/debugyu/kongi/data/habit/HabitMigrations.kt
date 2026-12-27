@@ -109,5 +109,16 @@ internal val MIGRATION_5_6: Migration = object : Migration(5, 6) {
     }
 }
 
+/**
+ * Version 7 adds whether each leaf still has to be sent to the backup, which until then kept only
+ * the days. Every leaf starts pending, so the next sync sends those of undone days and deleted
+ * habits too.
+ */
+internal val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE leaves ADD COLUMN pending INTEGER NOT NULL DEFAULT 1")
+    }
+}
+
 /** The migration's own time in epoch milliseconds, as SQLite computes it. */
 private const val NOW_MILLIS = "CAST(strftime('%s', 'now') AS INTEGER) * 1000"

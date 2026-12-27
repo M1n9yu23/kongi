@@ -20,7 +20,6 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.Upsert
@@ -38,10 +37,11 @@ import java.time.LocalDate
 @Dao
 internal interface HabitSyncDao {
 
-    /** Emits how many habits and days wait to be sent to the backup. */
+    /** Emits how many habits, days and leaves wait to be sent to the backup. */
     @Query(
         "SELECT (SELECT COUNT(*) FROM habits WHERE pending = 1) + " +
-            "(SELECT COUNT(*) FROM check_ins WHERE pending = 1)",
+            "(SELECT COUNT(*) FROM check_ins WHERE pending = 1) + " +
+            "(SELECT COUNT(*) FROM leaves WHERE pending = 1)",
     )
     fun observePendingCount(): Flow<Int>
 
@@ -54,6 +54,13 @@ internal interface HabitSyncDao {
             "JOIN habits ON habits.id = check_ins.habit_id WHERE check_ins.pending = 1",
     )
     suspend fun getPendingCheckIns(): List<PendingCheckIn>
+
+    @Query("SELECT * FROM leaves WHERE pending = 1")
+    suspend fun getPendingLeaves(): List<LeafEntity>
+
+    /** Every leaf the habit earned, also once the habit is gone. */
+    @Query("SELECT * FROM leaves WHERE habit_sync_id = :habitSyncId")
+    suspend fun getLeaves(habitSyncId: String): List<LeafEntity>
 
     /** The habit or its deletion mark. */
     @Query("SELECT * FROM habits WHERE sync_id = :syncId")
@@ -78,9 +85,9 @@ internal interface HabitSyncDao {
     @Upsert
     suspend fun upsertCheckIn(checkIn: CheckInEntity)
 
-    /** Records the leaf, unless the habit already earned one on that date. */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertLeafIfAbsent(leaf: LeafEntity)
+    /** Stores the leaves, replacing only the pending mark of those already there. */
+    @Upsert
+    suspend fun upsertLeaves(leaves: List<LeafEntity>)
 
     @Query("DELETE FROM check_ins WHERE habit_id = :habitId AND date = :date")
     suspend fun deleteCheckIn(habitId: Long, date: LocalDate)

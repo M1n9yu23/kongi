@@ -33,7 +33,8 @@ import com.debugyu.kongi.data.habit.entity.SyncStateEntity
  * an auto-migration from this one. Version 2 added the cloud backup's columns ([MIGRATION_1_2]),
  * version 3 the time each habit was made ([MIGRATION_2_3]), version 4 the leaves the habits
  * earned ([MIGRATION_3_4]), version 5 the user's own order of the habits ([MIGRATION_4_5]), version
- * 6 the habits done some times a week ([MIGRATION_5_6]).
+ * 6 the habits done some times a week ([MIGRATION_5_6]), version 7 which leaves the backup has
+ * ([MIGRATION_6_7]).
  */
 @Database(
     entities = [
@@ -42,7 +43,7 @@ import com.debugyu.kongi.data.habit.entity.SyncStateEntity
         LeafEntity::class,
         SyncStateEntity::class,
     ],
-    version = 6,
+    version = 7,
 )
 @TypeConverters(HabitTypeConverters::class)
 internal abstract class HabitDatabase : RoomDatabase() {

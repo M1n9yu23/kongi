@@ -29,9 +29,11 @@ import java.time.LocalDate
  * @property habitSyncId the habit's id in the backup rather than its row id: every device calls
  *   the habit by it, and it means something after the habit is gone. There is no foreign key, so
  *   the leaf outlives the habit.
+ * @property pending whether the backup may not have the leaf yet.
  */
 @Entity(tableName = "leaves", primaryKeys = ["habit_sync_id", "date"])
 internal data class LeafEntity(
     @ColumnInfo(name = "habit_sync_id") val habitSyncId: String,
     val date: LocalDate,
+    val pending: Boolean = true,
 )

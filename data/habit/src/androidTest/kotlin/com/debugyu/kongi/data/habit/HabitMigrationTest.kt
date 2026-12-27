@@ -191,6 +191,26 @@ internal class HabitMigrationTest {
         assertThat(rows).containsExactly(listOf(null, null, "0"), listOf("5", null, "0"))
     }
 
+    @Test
+    fun migrate6To7_marksEveryLeafForSending() {
+        helper.createDatabase(NAME, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO leaves (habit_sync_id, date) VALUES " +
+                    "('read', '2026-12-02'), ('gone', '2026-12-01')",
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(NAME, 7, true, MIGRATION_6_7)
+
+        val leaves = db.query("SELECT habit_sync_id, date, pending FROM leaves ORDER BY 1").use {
+            buildList { while (it.moveToNext()) add(List(it.columnCount) { i -> it.getString(i) }) }
+        }
+        assertThat(leaves).containsExactly(
+            listOf("gone", "2026-12-01", "1"),
+            listOf("read", "2026-12-02", "1"),
+        )
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
     }
