@@ -24,7 +24,7 @@ Kongi is a habit app for Android phones and Wear OS, made by Debugyu (MinGyu Son
 | Data | When | Why | How long it is kept |
 |---|---|---|---|
 | Google account details: name, email address, profile photo address, Firebase user ID | When you sign in with Google | To know who is signed in and to tie the backup to that account | Until you delete the account |
-| Backup: habits (name, icon, days of the week or times a week, daily goal, reminder times, order in the list, whether it is archived, when it was created), the count for each day, the days each habit earned a bamboo leaf, Kongi (name, the day you brought it home, the day it first reached each stage), its house (what you brought home, how you arranged it, the effects you chose, the snacks you gave, the leaves you spent), and its postcards (the week, the place, Kongi's stage, the leaves given back, the name, icon and number of days of each habit you kept that week, whether you have read it) | When you sign in, and whenever any of it changes while you are signed in | So you can keep going on a new phone or after reinstalling | Until you delete your account or all data |
+| Backup: habits (name, icon, days of the week or times a week, daily goal, reminder times, order in the list, whether it is archived, when it was created), the count and the goal for each day, the days each habit earned a bamboo leaf, Kongi (name, the day you brought it home, the day it first reached each stage), its house (what you brought home, how you arranged it, the effects you chose, the snacks you gave, the leaves you spent), and its postcards (the week, the place, Kongi's stage, the leaves given back, the name, icon and number of days of each habit you kept that week, whether it came with a backdrop for the yard, whether you have read it), and when you last changed each habit, each day's count, Kongi's name and the house | When you sign in, and whenever any of it changes while you are signed in | So you can keep going on a new phone or after reinstalling | Until you delete your account or all data |
 | IP address at sign-in | When you sign in with Google | Firebase uses it to stop abuse and fraudulent sign-ins | A few weeks |
 | Crash reports: where in the code the crash happened, device model, OS version, app version, the device's technical state at the time (memory, storage and so on), Crashlytics installation ID, and the error log the app keeps | When the app crashes, unless you turned crash reports off | To find and fix the crash | 90 days |
 | Install details: Firebase installation ID, app version, the device's language and country settings, time zone, OS version | When you open the app | To switch backup off remotely for a while if the server has a problem | Until the developer deletes them |
@@ -40,13 +40,16 @@ If you don't sign in, your habits, records, Kongi, its house, its postcards and 
 
 If Google backup is on for your phone, Android can include this app's habits, records, Kongi, its house, its postcards and settings in your Google account's device backup. Google runs that backup, and the developer can't see it. You can turn it off in your phone's settings.
 
-Your phone and watch exchange today's habits (name, icon, progress), Kongi's state and the check-ins you make on the watch through the Wear OS connection in Google Play services. This data doesn't pass through any server of the developer's. The watch app doesn't sign in, back up or send crash reports.
+Your phone and watch exchange today's habits (name, icon, progress), Kongi's name and state, the room and effects you arranged, your vibration setting and the check-ins you make on the watch through the Wear OS connection in Google Play services. This data doesn't pass through any server of the developer's. The watch app doesn't sign in, back up or send crash reports.
+
+If you save a postcard picture as a wallpaper, it goes to the Kongi album in your phone's gallery. On Android 9 and lower, it goes where you choose to save it. If you send a postcard picture, only the app you pick gets it. The pictures and their file names contain no habit names or dates.
 
 ## 3. Permissions
 
 | Permission | Used for |
 |---|---|
 | Notifications | Habit reminders |
+| Alarms & reminders (optional) | Sending reminders at the exact time you set, when "Right on time" is on |
 | Run at startup | Scheduling reminders again after the phone restarts |
 | Internet and network state | Sign-in, backup and crash reports |
 
@@ -80,7 +83,7 @@ If you have uninstalled the app or can't use it, send an email titled "Delete my
 
 - Crash reports aren't linked to your account, so they aren't deleted separately. They are deleted automatically after 90 days.
 - After Firebase removes deleted account data from its live systems, it removes it from its backup systems within 180 days.
-- Data on your device is deleted when you delete it in the app or uninstall the app.
+- Data on your device is deleted when you delete it in the app or uninstall the app. Postcard pictures you saved to your gallery or another folder stay until you delete them yourself.
 
 ## 6. Your rights
 
