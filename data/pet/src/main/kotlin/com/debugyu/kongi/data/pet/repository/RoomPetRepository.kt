@@ -17,9 +17,13 @@
 package com.debugyu.kongi.data.pet.repository
 
 import com.debugyu.kongi.core.database.storageCall
+import com.debugyu.kongi.core.database.writeTransaction
+import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.core.domain.Outcome
+import com.debugyu.kongi.core.domain.changeTimeAfter
+import com.debugyu.kongi.data.pet.PetDatabase
 import com.debugyu.kongi.data.pet.dao.PetDao
 import com.debugyu.kongi.data.pet.mapper.toEntity
 import com.debugyu.kongi.data.pet.mapper.toMilestoneOrNull
@@ -32,6 +36,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -39,9 +44,13 @@ import javax.inject.Inject
  * [PetRepository] over `pet.db`.
  *
  * Unscoped: all state lives in the database, and Room notifies every flow on it whichever
- * instance wrote. Each write is a single statement, so none needs an explicit transaction.
+ * instance wrote.
  */
-internal class RoomPetRepository @Inject constructor(private val dao: PetDao) : PetRepository {
+internal class RoomPetRepository @Inject constructor(
+    private val database: PetDatabase,
+    private val dao: PetDao,
+    private val clock: AppClock,
+) : PetRepository {
 
     override fun observePet(): Flow<Pet?> =
         dao.observePet().map { it?.toPet() }.distinctUntilChanged()
@@ -51,6 +60,20 @@ internal class RoomPetRepository @Inject constructor(private val dao: PetDao) : 
         Timber.i("콩이를 데려왔어요")
         Outcome.Success(Unit)
     }
+
+    override suspend fun rename(name: String): EmptyOutcome<DataError.Local> =
+        storageCall(SUBJECT) {
+            database.writeTransaction {
+                val pet = dao.getPet()
+                    ?: return@writeTransaction Outcome.Failure(DataError.Local.NOT_FOUND)
+                if (pet.name != name) {
+                    val renamedAt = clock.changeTimeAfter(Instant.ofEpochMilli(pet.renamedAt))
+                    dao.upsertPet(pet.copy(name = name, renamedAt = renamedAt.toEpochMilli()))
+                    Timber.i("콩이 이름을 바꿨어요")
+                }
+                Outcome.Success(Unit)
+            }
+        }
 
     override fun observeMilestones(): Flow<List<GrowthMilestone>> =
         dao.observeMilestones().map { rows ->

@@ -18,8 +18,12 @@ package com.debugyu.kongi.data.pet.sync
 
 import java.time.LocalDate
 
-/** Kongi as the backup keeps it. */
-internal data class PetRecord(val name: String, val adoptedOn: LocalDate)
+/**
+ * Kongi as the backup keeps it.
+ *
+ * @property renamedAt when the user last renamed it, in epoch milliseconds; 0 when they never did.
+ */
+internal data class PetRecord(val name: String, val adoptedOn: LocalDate, val renamedAt: Long = 0)
 
 /**
  * Kongi's document in the backup.

@@ -43,6 +43,14 @@ interface PetRepository {
      */
     suspend fun adopt(pet: Pet): EmptyOutcome<DataError.Local>
 
+    /**
+     * Gives the adopted Kongi another [name], which has already passed [Pet.validateName]. The day
+     * it was adopted and its growth journal are kept, and the name it already has changes nothing.
+     *
+     * Fails with [DataError.Local.NOT_FOUND] when no Kongi has been adopted.
+     */
+    suspend fun rename(name: String): EmptyOutcome<DataError.Local>
+
     /** Emits every recorded milestone in stage order. */
     fun observeMilestones(): Flow<List<GrowthMilestone>>
 

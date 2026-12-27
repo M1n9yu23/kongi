@@ -58,6 +58,11 @@ class FakePetRepository(
         this.pet.value = pet
     }
 
+    override suspend fun rename(name: String): EmptyOutcome<DataError.Local> {
+        val adopted = pet.value ?: return Outcome.Failure(DataError.Local.NOT_FOUND)
+        return write { pet.value = adopted.copy(name = name) }
+    }
+
     override fun observeMilestones(): Flow<List<GrowthMilestone>> = milestones
 
     override suspend fun recordMilestones(

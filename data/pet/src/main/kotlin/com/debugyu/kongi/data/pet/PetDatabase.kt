@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.pet
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -27,12 +28,13 @@ import com.debugyu.kongi.data.pet.entity.PetSyncStateEntity
 /**
  * The pet domain's own database, stored as `pet.db`.
  *
- * Its schema is exported to `data/pet/schemas/` and committed, so a later version can declare an
- * auto-migration from this one.
+ * Its schema is exported to `data/pet/schemas/` and committed for the auto-migrations. Version 2
+ * added when Kongi was renamed to the `pet` table.
  */
 @Database(
     entities = [PetEntity::class, GrowthMilestoneEntity::class, PetSyncStateEntity::class],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(PetTypeConverters::class)
 internal abstract class PetDatabase : RoomDatabase() {

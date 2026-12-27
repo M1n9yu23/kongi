@@ -33,6 +33,22 @@ internal class PetDocumentFieldsTest {
     }
 
     @Test
+    fun renamedKongi_readsBackWithTheTime() {
+        val renamed = KONGI.copy(renamedAt = 1_766_800_000_000)
+
+        val fields = PetUpload(renamed, emptyMap()).toFields()
+
+        assertThat(petRecordOf(fields)).isEqualTo(renamed)
+    }
+
+    @Test
+    fun neverRenamedKongi_writesNoRenameTime() {
+        val fields = PetUpload(KONGI, emptyMap()).toFields()
+
+        assertThat(fields.keys).isEqualTo(setOf(PetFields.NAME, PetFields.ADOPTED_ON))
+    }
+
+    @Test
     fun journalOnly_writesNoKongiFields() {
         val fields = PetUpload(pet = null, mapOf("Baby" to DEC_3)).toFields()
 

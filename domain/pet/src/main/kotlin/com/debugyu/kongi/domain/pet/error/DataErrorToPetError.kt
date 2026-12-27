@@ -22,7 +22,7 @@ import com.debugyu.kongi.core.domain.DataError
 internal fun DataError.Local.toPetError(): PetError = when (this) {
     DataError.Local.DISK_FULL -> PetError.DISK_FULL
 
-    // Nothing about Kongi can be deleted from under a write, so this is a storage fault too.
+    // Kongi is missing only once all data has been deleted, which leaves every screen that writes.
     DataError.Local.NOT_FOUND,
     DataError.Local.UNKNOWN,
     -> PetError.STORAGE

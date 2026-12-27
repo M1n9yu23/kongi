@@ -28,6 +28,9 @@ internal object PetFields {
     const val ADOPTED_ON = "adoptedOn"
     const val MILESTONES = "milestones"
 
+    /** Missing until Kongi is renamed, as in every document version 0.1.0 wrote. */
+    const val RENAMED_AT = "renamedAt"
+
     /** Set by the server on every write. */
     const val SERVER_UPDATED_AT = "serverUpdatedAt"
 }
@@ -36,7 +39,7 @@ internal object PetFields {
 internal fun petRecordOf(fields: Map<String, Any?>): PetRecord? {
     val name = fields[PetFields.NAME] as? String ?: return null
     val adoptedOn = (fields[PetFields.ADOPTED_ON] as? String)?.toDateOrNull() ?: return null
-    return PetRecord(name, adoptedOn)
+    return PetRecord(name, adoptedOn, renamedAt = fields[PetFields.RENAMED_AT] as? Long ?: 0)
 }
 
 /** Reads the growth journal from the document's fields, skipping entries it cannot read. */
@@ -55,6 +58,7 @@ internal fun PetUpload.toFields(): Map<String, Any?> = buildMap {
     pet?.let {
         put(PetFields.NAME, it.name)
         put(PetFields.ADOPTED_ON, it.adoptedOn.toString())
+        if (it.renamedAt > 0) put(PetFields.RENAMED_AT, it.renamedAt)
     }
     if (milestones.isNotEmpty()) {
         put(PetFields.MILESTONES, milestones.mapValues { (_, date) -> date.toString() })

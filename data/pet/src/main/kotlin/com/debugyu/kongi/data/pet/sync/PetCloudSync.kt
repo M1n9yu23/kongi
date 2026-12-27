@@ -149,7 +149,13 @@ internal class PetCloudSync @Inject constructor(
             database.useWriterConnection { connection ->
                 connection.immediateTransaction {
                     plan.storePet?.let {
-                        dao.upsertPet(PetEntity(name = it.name, adoptedOn = it.adoptedOn))
+                        dao.upsertPet(
+                            PetEntity(
+                                name = it.name,
+                                adoptedOn = it.adoptedOn,
+                                renamedAt = it.renamedAt,
+                            ),
+                        )
                     }
                     dao.upsertMilestones(
                         plan.storeMilestones.map { (stage, date) ->
@@ -180,7 +186,7 @@ internal class PetCloudSync @Inject constructor(
     }
 
     private fun Step.plan(): PetSyncPlan = planPetSync(
-        devicePet = pet?.let { PetRecord(it.name, it.adoptedOn) },
+        devicePet = pet?.let { PetRecord(it.name, it.adoptedOn, it.renamedAt) },
         deviceMilestones = milestones.associate { it.stage to it.reachedOn },
         backupPet = snapshot.pet,
         backupMilestones = snapshot.milestones,

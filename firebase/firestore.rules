@@ -173,20 +173,24 @@ service cloud.firestore {
 
     function isPetWrite(before, after) {
       return isStampedNow(after)
-        && after.keys().hasOnly(['name', 'adoptedOn', 'milestones', 'serverUpdatedAt'])
+        && after.keys().hasOnly(['name', 'adoptedOn', 'renamedAt', 'milestones', 'serverUpdatedAt'])
         && isPet(before, after)
         && isJournal(before.get('milestones', {}), after.get('milestones', {}));
     }
 
     // Kongi comes with its name and the day it was adopted, and the one adopted first wins: a
-    // change must move the adoption day earlier.
+    // change must move the adoption day earlier. Of the same Kongi the later name wins, so a new
+    // name must come with a later `renamedAt`, which is missing until Kongi is renamed.
     function isPet(before, after) {
-      return !after.keys().hasAny(['name', 'adoptedOn'])
+      return !after.keys().hasAny(['name', 'adoptedOn', 'renamedAt'])
         || (isName(after.name, 10)
           && isDate(after.adoptedOn)
-          && (!after.diff(before).affectedKeys().hasAny(['name', 'adoptedOn'])
+          && isChangeTime(after.get('renamedAt', 0))
+          && (!after.diff(before).affectedKeys().hasAny(['name', 'adoptedOn', 'renamedAt'])
             || !('adoptedOn' in before)
-            || after.adoptedOn < before.adoptedOn));
+            || after.adoptedOn < before.adoptedOn
+            || (after.adoptedOn == before.adoptedOn
+              && after.get('renamedAt', 0) > before.get('renamedAt', 0))));
     }
 
     // Each stage keeps the earliest day it was reached.

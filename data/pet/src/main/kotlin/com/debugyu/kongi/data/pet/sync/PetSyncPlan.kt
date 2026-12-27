@@ -38,8 +38,9 @@ internal data class PetSyncPlan(
  *
  * **Kongi itself:** the one adopted first wins, name and all. Each device adopts its own Kongi
  * during onboarding, before anyone can sign in, so a new phone would otherwise replace the Kongi
- * a user has raised for months with the one adopted a minute ago. Adopted on the same day, the
- * backup's stays.
+ * a user has raised for months with the one adopted a minute ago. Adopted on the same day, they
+ * are taken for the same Kongi: the name given later wins, and the backup's stays when neither is
+ * later, as when neither was ever renamed.
  *
  * **The growth journal:** each stage keeps the earliest date either side recorded, as on a single
  * device, where a stage keeps the date it was first reached.
@@ -51,7 +52,7 @@ internal fun planPetSync(
     backupMilestones: Map<String, LocalDate>,
 ): PetSyncPlan {
     val backupWins = backupPet != null &&
-        (devicePet == null || backupPet.adoptedOn <= devicePet.adoptedOn)
+        (devicePet == null || !devicePet.isKeptOver(backupPet))
     val storePet = backupPet.takeIf { backupWins && it != devicePet }
     val uploadPet = devicePet.takeIf { !backupWins && it != null }
 
@@ -71,4 +72,10 @@ internal fun planPetSync(
             PetUpload(uploadPet, uploadMilestones)
         },
     )
+}
+
+/** Whether [this] Kongi of the device stays when the backup holds [other]. */
+private fun PetRecord.isKeptOver(other: PetRecord): Boolean = when {
+    adoptedOn != other.adoptedOn -> adoptedOn < other.adoptedOn
+    else -> renamedAt > other.renamedAt
 }

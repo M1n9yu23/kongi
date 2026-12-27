@@ -36,6 +36,10 @@ internal interface PetDao {
     @Query("SELECT * FROM pet WHERE id = ${PetEntity.ONLY_ID}")
     fun observePet(): Flow<PetEntity?>
 
+    /** Returns the adopted Kongi, or null before adopting. */
+    @Query("SELECT * FROM pet WHERE id = ${PetEntity.ONLY_ID}")
+    suspend fun getPet(): PetEntity?
+
     /** Stores the adopted Kongi, replacing the earlier one. */
     @Upsert
     suspend fun upsertPet(pet: PetEntity)

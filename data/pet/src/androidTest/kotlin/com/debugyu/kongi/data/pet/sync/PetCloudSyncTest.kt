@@ -32,6 +32,7 @@ import com.debugyu.kongi.data.pet.PetDatabase
 import com.debugyu.kongi.data.pet.PetUserDataParticipant
 import com.debugyu.kongi.data.pet.entity.GrowthMilestoneEntity
 import com.debugyu.kongi.data.pet.entity.PetEntity
+import com.debugyu.kongi.data.pet.repository.RoomPetRepository
 import com.debugyu.kongi.domain.account.error.AccountError
 import com.debugyu.kongi.domain.account.model.BackupSyncState
 import com.debugyu.kongi.domain.account.model.UserId
@@ -136,6 +137,53 @@ internal class PetCloudSyncTest {
         val second = await(backup.uploads) { it.size == 2 }.last()
         assertThat(second).isEqualTo(PetUpload(pet = null, mapOf("Baby" to DEC_10)))
         assertThat(backup.uploads.value.first().milestones).isEqualTo(emptyMap())
+    }
+
+    @Test
+    fun renamedOnTheDevice_isSentAndNotOverwrittenByTheOldName() = runBlocking<Unit> {
+        adoptOnDevice(DEVICE_KONGI)
+        val backup = start(confirmed(pet = DEVICE_KONGI))
+        await(sync.observeSyncState(USER)) { it.isUpToDate }
+
+        repository().rename("Bao")
+
+        val renamed = DEVICE_KONGI.copy(name = "Bao", renamedAt = NOW.toEpochMilli())
+        assertThat(await(backup.uploads) { it.isNotEmpty() }.single())
+            .isEqualTo(PetUpload(renamed, emptyMap()))
+        await(sync.observeSyncState(USER)) { it.isUpToDate }
+        delay(SETTLE_MILLIS)
+        assertThat(database.petDao().getPet()?.name).isEqualTo("Bao")
+        assertThat(backup.uploads.value.size).isEqualTo(1)
+    }
+
+    @Test
+    fun renamedOnAnotherDevice_isStoredAndTheNextRenameHereIsLater() = runBlocking<Unit> {
+        adoptOnDevice(DEVICE_KONGI)
+        val backup = start(confirmed(pet = DEVICE_KONGI))
+        await(sync.observeSyncState(USER)) { it.isUpToDate }
+
+        // The other device's clock runs an hour ahead.
+        val ahead = NOW.plusSeconds(3_600).toEpochMilli()
+        backup.document.value = confirmed(DEVICE_KONGI.copy(name = "Bao", renamedAt = ahead))
+        await(database.petDao().observePet()) { it?.name == "Bao" }
+        assertThat(backup.uploads.value).isEmpty()
+
+        repository().rename("Tori")
+
+        assertThat(await(backup.uploads) { it.isNotEmpty() }.single().pet)
+            .isEqualTo(DEVICE_KONGI.copy(name = "Tori", renamedAt = ahead + 1))
+    }
+
+    @Test
+    fun earlierKongiNeverRenamed_replacesARenamedOneAndSettles() = runBlocking<Unit> {
+        adoptOnDevice(BACKUP_KONGI)
+        val backup = start(confirmed(pet = DEVICE_KONGI.copy(renamedAt = 5)))
+
+        // The document keeps the rename time the upload left out, and the device takes it over.
+        await(database.petDao().observePet()) { it?.renamedAt == 5L }
+        await(sync.observeSyncState(USER)) { it.isUpToDate }
+        assertThat(database.petDao().getPet()?.name).isEqualTo(BACKUP_KONGI.name)
+        assertThat(backup.uploads.value).containsExactly(PetUpload(BACKUP_KONGI, emptyMap()))
     }
 
     @Test
@@ -255,6 +303,8 @@ internal class PetCloudSyncTest {
     }
 
     private lateinit var sync: PetCloudSync
+
+    private fun repository() = RoomPetRepository(database, database.petDao(), clock)
 
     private fun rowCount(table: String): Int =
         database.query("SELECT COUNT(*) FROM $table", null).use { cursor ->

@@ -71,6 +71,54 @@ internal class PetSyncPlanTest {
     }
 
     @Test
+    fun renamedOnTheDevice_isSent() {
+        val renamed = OLD_KONGI.copy(name = "Mochi", renamedAt = 1)
+
+        val plan = planPetSync(renamed, emptyMap(), OLD_KONGI, emptyMap())
+
+        assertThat(plan).isEqualTo(PetSyncPlan(null, emptyMap(), PetUpload(renamed, emptyMap())))
+    }
+
+    @Test
+    fun renamedInTheBackup_replacesTheDevicesName() {
+        val renamed = OLD_KONGI.copy(name = "Mochi", renamedAt = 1)
+
+        val plan = planPetSync(OLD_KONGI, emptyMap(), renamed, emptyMap())
+
+        assertThat(plan).isEqualTo(PetSyncPlan(renamed, emptyMap(), upload = null))
+    }
+
+    @Test
+    fun renamedOnBothSides_theLaterNameWins() {
+        val earlier = OLD_KONGI.copy(name = "Mochi", renamedAt = 1)
+        val later = OLD_KONGI.copy(name = "Bao", renamedAt = 2)
+
+        assertThat(planPetSync(earlier, emptyMap(), later, emptyMap()).storePet).isEqualTo(later)
+        assertThat(planPetSync(later, emptyMap(), earlier, emptyMap()).upload)
+            .isEqualTo(PetUpload(later, emptyMap()))
+    }
+
+    @Test
+    fun renamedAtTheSameTime_theBackupsNameStays() {
+        val device = OLD_KONGI.copy(name = "Mochi", renamedAt = 1)
+        val backup = OLD_KONGI.copy(name = "Bao", renamedAt = 1)
+
+        val plan = planPetSync(device, emptyMap(), backup, emptyMap())
+
+        assertThat(plan).isEqualTo(PetSyncPlan(backup, emptyMap(), upload = null))
+    }
+
+    @Test
+    fun renamedButAdoptedLater_stillGivesWayToTheOneAdoptedFirst() {
+        val renamedNewer = NEW_KONGI.copy(renamedAt = 9)
+
+        assertThat(planPetSync(renamedNewer, emptyMap(), OLD_KONGI, emptyMap()).storePet)
+            .isEqualTo(OLD_KONGI)
+        assertThat(planPetSync(OLD_KONGI, emptyMap(), renamedNewer, emptyMap()).upload)
+            .isEqualTo(PetUpload(OLD_KONGI, emptyMap()))
+    }
+
+    @Test
     fun journals_keepTheEarlierDateOfEachStageBothWays() {
         val device = mapOf(BABY to DEC_3, LITTLE to DEC_10)
         val backup = mapOf(BABY to DEC_5, LITTLE to DEC_8, YOUNG to DEC_10)

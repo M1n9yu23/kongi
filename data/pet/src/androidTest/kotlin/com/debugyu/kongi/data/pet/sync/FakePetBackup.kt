@@ -25,8 +25,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * A [PetBackup] that acts like the server: an upload merges into [document], which is emitted
- * again as confirmed, and a deletion empties it. [uploads] records every upload and
+ * A [PetBackup] that acts like the server: an upload merges into [document] field by field, so a
+ * rename time it leaves out stays, and is emitted again as confirmed; a deletion empties it. [uploads] records every upload and
  * [deletedUsers] every deletion.
  */
 internal class FakePetBackup(initial: PetBackupSnapshot) : PetBackup {
@@ -42,8 +42,11 @@ internal class FakePetBackup(initial: PetBackupSnapshot) : PetBackup {
     override suspend fun upload(userId: UserId, upload: PetUpload) {
         uploads.update { it + upload }
         document.update {
+            val keptRenamedAt = it.pet?.renamedAt ?: 0
             PetBackupSnapshot(
-                pet = upload.pet ?: it.pet,
+                pet = upload.pet
+                    ?.run { if (renamedAt > 0) this else copy(renamedAt = keptRenamedAt) }
+                    ?: it.pet,
                 milestones = it.milestones + upload.milestones,
                 fromServer = true,
                 hasPendingWrites = false,

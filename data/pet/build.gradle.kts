@@ -38,6 +38,7 @@ dependencies {
 
     androidTestImplementation(projects.core.testing)
     androidTestImplementation(projects.domain.account.testing)
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.assertk)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.turbine)

@@ -21,7 +21,7 @@ import com.debugyu.kongi.domain.pet.error.PetError
 import java.time.LocalDate
 
 /**
- * The user's Kongi, as adopted during onboarding.
+ * The user's Kongi, as adopted during onboarding and perhaps renamed since.
  *
  * @property name the name the user gave Kongi, trimmed and checked by [validateName]. It is user
  *   input: never log it.

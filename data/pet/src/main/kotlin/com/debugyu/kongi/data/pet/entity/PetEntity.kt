@@ -25,12 +25,16 @@ import java.time.LocalDate
  * The single row of the `pet` table: the adopted Kongi.
  *
  * There is one Kongi per user, so [id] is always [ONLY_ID] and adopting again replaces the row.
+ *
+ * @property renamedAt when the user last renamed it, in epoch milliseconds, which decides between
+ *   two names of the same Kongi in a sync; 0 while it has the name it was adopted with.
  */
 @Entity(tableName = "pet")
 internal data class PetEntity(
     @PrimaryKey val id: Int = ONLY_ID,
     val name: String,
     @ColumnInfo(name = "adopted_on") val adoptedOn: LocalDate,
+    @ColumnInfo(name = "renamed_at", defaultValue = "0") val renamedAt: Long = 0,
 ) {
     companion object {
         /** The id of the one row the table ever holds. */
