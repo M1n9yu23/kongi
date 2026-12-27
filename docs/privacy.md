@@ -14,8 +14,8 @@ Kongi is a habit app for Android phones and Wear OS, made by Debugyu (MinGyu Son
 
 ## Summary
 
-- If you don't sign in, your habits, records and Kongi stay on your device. The developer can't see them.
-- If you sign in with Google, Kongi backs up your habits, records and Kongi to Google Firebase. Signing in is optional.
+- If you don't sign in, your habits, records, Kongi, its house and its postcards stay on your device. The developer can't see them.
+- If you sign in with Google, Kongi backs up your habits, records, Kongi, its house and its postcards to Google Firebase. Signing in is optional.
 - If the app crashes, it sends a crash report. Crash reports never include what you typed, such as habit names, and you can turn them off in Settings.
 - Kongi has no ads and no usage analytics. Your personal information is never sold or given to other companies.
 
@@ -24,7 +24,7 @@ Kongi is a habit app for Android phones and Wear OS, made by Debugyu (MinGyu Son
 | Data | When | Why | How long it is kept |
 |---|---|---|---|
 | Google account details: name, email address, profile photo address, Firebase user ID | When you sign in with Google | To know who is signed in and to tie the backup to that account | Until you delete the account |
-| Backup: habits (name, icon, days of the week, daily goal, reminder time, whether it is archived, when it was created), the count for each day, and Kongi (name, the day you brought it home, the day it first reached each stage) | When you sign in, and whenever a habit or record changes while you are signed in | So you can keep going on a new phone or after reinstalling | Until you delete your account or all data |
+| Backup: habits (name, icon, days of the week or times a week, daily goal, reminder times, order in the list, whether it is archived, when it was created), the count for each day, the days each habit earned a bamboo leaf, Kongi (name, the day you brought it home, the day it first reached each stage), its house (what you brought home, how you arranged it, the effects you chose, the snacks you gave, the leaves you spent), and its postcards (the week, the place, Kongi's stage, the leaves given back, the name, icon and number of days of each habit you kept that week, whether you have read it) | When you sign in, and whenever any of it changes while you are signed in | So you can keep going on a new phone or after reinstalling | Until you delete your account or all data |
 | IP address at sign-in | When you sign in with Google | Firebase uses it to stop abuse and fraudulent sign-ins | A few weeks |
 | Crash reports: where in the code the crash happened, device model, OS version, app version, the device's technical state at the time (memory, storage and so on), Crashlytics installation ID, and the error log the app keeps | When the app crashes, unless you turned crash reports off | To find and fix the crash | 90 days |
 | Install details: Firebase installation ID, app version, the device's language and country settings, time zone, OS version | When you open the app | To switch backup off remotely for a while if the server has a problem | Until the developer deletes them |
@@ -32,13 +32,13 @@ Kongi is a habit app for Android phones and Wear OS, made by Debugyu (MinGyu Son
 
 The app's error log never contains habit names, Kongi's name, email addresses or sign-in tokens.
 
-When you delete a habit, its name and records are removed from the backup. A "deleted" mark stays so that your other devices learn about the deletion. The mark goes too when you delete your account or all data.
+When you delete a habit, its name and records are removed from the backup. A "deleted" mark stays so that your other devices learn about the deletion, along with the days the habit earned a leaf, so that you keep your leaves. Postcards you already received keep the name of the habit as it was that week. All of this goes too when you delete your account or all data.
 
 ## 2. What stays on your device
 
-If you don't sign in, your habits, records, Kongi and app settings stay on your phone.
+If you don't sign in, your habits, records, Kongi, its house, its postcards and app settings stay on your phone.
 
-If Google backup is on for your phone, Android can include this app's habits, records, Kongi and settings in your Google account's device backup. Google runs that backup, and the developer can't see it. You can turn it off in your phone's settings.
+If Google backup is on for your phone, Android can include this app's habits, records, Kongi, its house, its postcards and settings in your Google account's device backup. Google runs that backup, and the developer can't see it. You can turn it off in your phone's settings.
 
 Your phone and watch exchange today's habits (name, icon, progress), Kongi's state and the check-ins you make on the watch through the Wear OS connection in Google Play services. This data doesn't pass through any server of the developer's. The watch app doesn't sign in, back up or send crash reports.
 
@@ -68,8 +68,8 @@ Your data may be stored and processed in the United States and other countries w
 
 ### In the app
 
-- Delete account (Settings > Account and backup > Delete account): deletes your backup, your sign-in account (Firebase), and the habits, records and Kongi on this device. You pick your Google account once more to confirm.
-- Delete all data (Settings > Delete all data): deletes the habits, records and Kongi on this device, and your backup too if you are signed in. You stay signed in.
+- Delete account (Settings > Account and backup > Delete account): deletes your backup, your sign-in account (Firebase), and the habits, records, Kongi, its house and its postcards on this device. You pick your Google account once more to confirm.
+- Delete all data (Settings > Delete all data): deletes the habits, records, Kongi, its house and its postcards on this device, and your backup too if you are signed in. You stay signed in.
 - Sign out (Settings > Account and backup > Sign out): deletes the data on this device only and keeps your backup. Sign in with the same account to get it back.
 
 ### Without the app
@@ -95,7 +95,7 @@ You can ask to see, correct or delete your data, or ask the developer to stop pr
 
 ## 8. Children
 
-Anyone can use Kongi, whatever their age. Signing in with Google and backing up are for people 14 and over: Korean law requires a parent's or guardian's consent before personal information of a child under 14 can be processed, and Kongi has no way to ask for it. Without signing in you can use everything except backup, and your habits, records and Kongi stay on your device. If I learn that a child under 14 has backed up data, I will delete it without delay. A parent or guardian can also ask for deletion at the address below.
+Anyone can use Kongi, whatever their age. Signing in with Google and backing up are for people 14 and over: Korean law requires a parent's or guardian's consent before personal information of a child under 14 can be processed, and Kongi has no way to ask for it. Without signing in you can use everything except backup, and your habits, records, Kongi, its house and its postcards stay on your device. If I learn that a child under 14 has backed up data, I will delete it without delay. A parent or guardian can also ask for deletion at the address below.
 
 ## 9. Contact
 
