@@ -122,6 +122,48 @@ internal class HabitCloudSyncTest {
     }
 
     @Test
+    fun anotherUser_isSentWhatTheFirstOnesBackupAlreadyHad() = runBlocking<Unit> {
+        val habit = sendOneHabit()
+        repository.checkIn(habit.id, TODAY)
+        awaitUploads(2)
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+        session.user.value = null
+
+        signInAndCatchUp(user = OTHER_USER)
+
+        val upload = awaitUploads(3).last()
+        assertThat((upload.change as HabitChange.Saved).habit.name).isEqualTo("Read")
+        assertThat(upload.days).containsExactly(DayRecord(TODAY, 1, 1, NOW))
+        assertThat(upload.leaves).isEqualTo(setOf(TODAY))
+        await(sync.observeSyncState(OTHER_USER)) { it.isUpToDate }
+    }
+
+    @Test
+    fun anotherUser_keepsTheNewerHabitOfTheirBackup() = runBlocking<Unit> {
+        val habit = sendOneHabit()
+        session.user.value = null
+
+        // Before the sign-in, so that the sync never sees the first user's snapshot.
+        backup.emit(snapshot(document(record("Read more"), syncId = syncIdOf(habit), at = LATER)))
+        session.user.value = OTHER_USER
+
+        await(repository.observeHabits()) { it.single().name == "Read more" }
+        await(database.habitSyncDao().observePendingCount()) { it == 0 }
+        assertThat(backup.uploads.value.size).isEqualTo(1)
+    }
+
+    @Test
+    fun sameUserAgain_isNotSentWhatTheirBackupHas() = runBlocking<Unit> {
+        sendOneHabit()
+        session.user.value = null
+
+        signInAndCatchUp()
+        delay(SETTLE_MILLIS)
+
+        assertThat(backup.uploads.value.size).isEqualTo(1)
+    }
+
+    @Test
     fun cachedSnapshotOnly_sendsNothing() = runBlocking<Unit> {
         repository.addHabit(draft(), TODAY)
 
@@ -615,8 +657,9 @@ internal class HabitCloudSyncTest {
     private suspend fun signInAndCatchUp(
         vararg documents: HabitDocument,
         newestServerTime: Instant? = null,
+        user: UserId = USER,
     ) {
-        session.user.value = USER
+        session.user.value = user
         backup.emit(HabitBackupSnapshot(documents.toList(), fromServer = true, newestServerTime))
     }
 
@@ -682,6 +725,7 @@ internal class HabitCloudSyncTest {
 
     private companion object {
         val USER = UserId("user-1")
+        val OTHER_USER = UserId("user-2")
         val TODAY: LocalDate = LocalDate.of(2026, 12, 14)
         val YESTERDAY: LocalDate = TODAY.minusDays(1)
         val EARLIER: Instant = Instant.parse("2026-12-14T04:00:00Z")

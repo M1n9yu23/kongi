@@ -120,7 +120,7 @@ internal class HabitCloudSync @Inject constructor(
         try {
             coroutineScope {
                 Timber.i("습관 백업 동기화를 시작해요")
-                dao.insertSyncState(user.value)
+                dao.startSyncWith(user.value)
                 val caughtUp = MutableStateFlow(false)
                 launch { receive(user, caughtUp) }
                 launch { send(user, caughtUp) }

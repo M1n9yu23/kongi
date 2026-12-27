@@ -21,6 +21,7 @@ import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import com.debugyu.kongi.data.habit.entity.CheckInEntity
@@ -126,8 +127,40 @@ internal interface HabitSyncDao {
     @Query("SELECT last_synced_at FROM sync_state WHERE user_id = :userId")
     fun observeLastSyncedAt(userId: String): Flow<Instant?>
 
-    @Query("INSERT OR IGNORE INTO sync_state (user_id) VALUES (:userId)")
+    /**
+     * Prepares the database for a sync with [userId]'s backup.
+     *
+     * The pending marks tell what one user's backup lacks. Rows can outlive the session they were
+     * sent in, as when a new phone restores the database and its owner picks another account, so a
+     * user this device has not synced with gets every row marked for sending.
+     */
+    @Transaction
+    suspend fun startSyncWith(userId: String) {
+        if (hasSyncState(userId)) return
+        deleteSyncStates()
+        insertSyncState(userId)
+        markAllHabitsPending()
+        markAllCheckInsPending()
+        markAllLeavesPending()
+    }
+
+    @Query("SELECT EXISTS(SELECT 1 FROM sync_state WHERE user_id = :userId)")
+    suspend fun hasSyncState(userId: String): Boolean
+
+    @Query("DELETE FROM sync_state")
+    suspend fun deleteSyncStates()
+
+    @Query("INSERT INTO sync_state (user_id) VALUES (:userId)")
     suspend fun insertSyncState(userId: String)
+
+    @Query("UPDATE habits SET pending = 1")
+    suspend fun markAllHabitsPending()
+
+    @Query("UPDATE check_ins SET pending = 1")
+    suspend fun markAllCheckInsPending()
+
+    @Query("UPDATE leaves SET pending = 1")
+    suspend fun markAllLeavesPending()
 
     /** Moves the cursor forward to [cursor]; never back. */
     @Query(
