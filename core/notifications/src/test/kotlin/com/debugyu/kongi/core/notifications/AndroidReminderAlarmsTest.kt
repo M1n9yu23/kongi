@@ -139,6 +139,24 @@ internal class AndroidReminderAlarmsTest {
     }
 
     @Test
+    fun timeOf_isTheReminderTimeEvenInANewProcess() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        alarms.set(1, eight, exact = true)
+
+        assertThat(AndroidReminderAlarms(context).timeOf(1)).isEqualTo(eight)
+        assertThat(alarms.timeOf(2)).isNull()
+    }
+
+    @Test
+    fun timeOf_cancelled_isNull() {
+        alarms.set(1, eight, exact = false)
+
+        alarms.cancel(1)
+
+        assertThat(alarms.timeOf(1)).isNull()
+    }
+
+    @Test
     fun idOf_otherIntent_isNull() {
         assertThat(AndroidReminderAlarms.idOf(Intent(Intent.ACTION_BOOT_COMPLETED))).isNull()
     }

@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -57,6 +58,10 @@ import javax.inject.Singleton
  * reminder showing is taken away.
  * That start also brings back alarms lost while the app was stopped. Alarms are set even while
  * notifications are not allowed, so allowing them later needs nothing else.
+ *
+ * An alarm may go off minutes after its time, and anything can start the app in between: the user,
+ * the watch, a widget. Setting alarms again therefore keeps a reminder of today that is past its
+ * time but has not come, rather than moving on to the next one.
  */
 @Singleton
 internal class HabitReminders @Inject constructor(
@@ -86,7 +91,7 @@ internal class HabitReminders @Inject constructor(
     override suspend fun schedule(habit: Habit) = mutex.withLock {
         val settings = currentSettings()
         if (settings.remindersEnabled) {
-            setNext(habit, settings.exactReminders)
+            setWaitingOrNext(habit, settings.exactReminders)
         } else {
             alarms.cancel(habit.id.value)
         }
@@ -122,7 +127,7 @@ internal class HabitReminders @Inject constructor(
     private suspend fun setAll() = mutex.withLock {
         val all = habits.observeHabits().first()
         val exact = currentSettings().exactReminders
-        all.forEach { setNext(it, exact) }
+        all.forEach { setWaitingOrNext(it, exact) }
         Timber.i("리마인더 알람을 모두 다시 맞췄어요 (습관 %d개)", all.size)
     }
 
@@ -132,6 +137,25 @@ internal class HabitReminders @Inject constructor(
             notifier.dismiss(habit.id.value)
         }
         Timber.i("리마인더를 모두 껐어요")
+    }
+
+    private fun setWaitingOrNext(habit: Habit, exact: Boolean) {
+        val waiting = waitingReminder(habit)
+        if (waiting == null) setNext(habit, exact) else alarms.set(habit.id.value, waiting, exact)
+    }
+
+    /**
+     * Returns the time of the habit's reminder that is due today but has not come yet, or null when
+     * there is none or the habit no longer asks for it. [onAlarm] always sets a later alarm, so an
+     * alarm still set for a time in the past has not gone off.
+     */
+    private fun waitingReminder(habit: Habit): Instant? {
+        val alarm = alarms.timeOf(habit.id.value) ?: return null
+        val time = alarm.atZone(clock.zone()).toLocalDateTime()
+        val now = clock.localNow()
+        val isPastToday = time.toLocalDate() == now.toLocalDate() && !time.isAfter(now)
+        val isAskedFor = habit.nextReminderAfter(time.minusNanos(1)) == time
+        return alarm.takeIf { isPastToday && isAskedFor }
     }
 
     private fun setNext(habit: Habit, exact: Boolean) {

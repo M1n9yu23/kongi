@@ -40,4 +40,14 @@ interface ReminderAlarms {
 
     /** Removes the alarm named [id], if it has one. */
     fun cancel(id: Long)
+
+    /**
+     * Returns the time the alarm named [id] was last set for, or null when it was never set or was
+     * cancelled.
+     *
+     * The time outlives the alarm: it stays after the alarm goes off, and after a reboot or a
+     * forced stop clears it. A caller that sets the following alarm whenever one goes off can
+     * therefore tell from a time already past that the alarm has not come yet.
+     */
+    fun timeOf(id: Long): Instant?
 }

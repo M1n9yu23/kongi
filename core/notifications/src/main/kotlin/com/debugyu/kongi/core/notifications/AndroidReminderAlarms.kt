@@ -21,6 +21,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.AlarmManagerCompat
+import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -47,13 +48,25 @@ internal class AndroidReminderAlarms @Inject constructor(
 
     private val alarmManager: AlarmManager = checkNotNull(context.getSystemService())
 
+    /** AlarmManager does not tell an app which alarms it has, so their times are kept here. */
+    private val times by lazy { context.getSharedPreferences(TIMES_FILE, Context.MODE_PRIVATE) }
+
     override fun set(id: Long, at: Instant, exact: Boolean) {
         val isExact = exact && setExact(id, at)
         if (!isExact) cancel(id, Precision.EXACT)
         setWindow(id, if (isExact) at + BACKUP_DELAY else at)
+        times.edit { putLong(id.toString(), at.toEpochMilli()) }
     }
 
-    override fun cancel(id: Long) = Precision.entries.forEach { cancel(id, it) }
+    override fun cancel(id: Long) {
+        Precision.entries.forEach { cancel(id, it) }
+        times.edit { remove(id.toString()) }
+    }
+
+    override fun timeOf(id: Long): Instant? {
+        val key = id.toString()
+        return if (key in times) Instant.ofEpochMilli(times.getLong(key, 0)) else null
+    }
 
     /** Sets the exact alarm and returns true, or returns false when Android does not allow it. */
     private fun setExact(id: Long, at: Instant): Boolean {
@@ -115,6 +128,7 @@ internal class AndroidReminderAlarms @Inject constructor(
 
     internal companion object {
         private const val SCHEME = "kongi-reminder"
+        private const val TIMES_FILE = "reminder_alarms"
 
         /** How long after its time an alarm may go off, the shortest window Android allows. */
         private const val WINDOW_MILLIS = 10 * 60 * 1_000L

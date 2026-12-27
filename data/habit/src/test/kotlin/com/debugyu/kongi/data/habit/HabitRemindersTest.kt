@@ -102,6 +102,37 @@ internal class HabitRemindersTest {
     }
 
     @Test
+    fun initialize_betweenAReminderTimeAndItsAlarm_keepsThatReminder() =
+        runTest(UnconfinedTestDispatcher()) {
+            alarms.set[1L] = seoulInstant(today, 8)
+            clock.instant = seoulInstant(today, 8, minute = 3)
+
+            reminders().initialize()
+
+            assertThat(alarms.set.getValue(1L)).isEqualTo(seoulInstant(today, 8))
+        }
+
+    @Test
+    fun initialize_afterTheReminderCame_doesNotRepeatIt() = runTest(UnconfinedTestDispatcher()) {
+        clock.instant = seoulInstant(today, 8, minute = 3)
+        reminders().onAlarm(1)
+
+        reminders().initialize()
+
+        assertThat(alarms.set.getValue(1L)).isEqualTo(seoulInstant(today.plusDays(1), 8))
+    }
+
+    @Test
+    fun initialize_yesterdaysReminderNeverCame_setsTheNext() = runTest(UnconfinedTestDispatcher()) {
+        alarms.set[1L] = seoulInstant(today.minusDays(1), 8)
+        clock.instant = seoulInstant(today, 9)
+
+        reminders().initialize()
+
+        assertThat(alarms.set.getValue(1L)).isEqualTo(seoulInstant(today.plusDays(1), 8))
+    }
+
+    @Test
     fun switchingOff_removesEveryAlarmAndShownReminder() = runTest(UnconfinedTestDispatcher()) {
         reminders().initialize()
         notifier.shown[1L] = "Habit 1"
@@ -139,6 +170,18 @@ internal class HabitRemindersTest {
         reminders().schedule(read)
 
         assertThat(alarms.set).isEqualTo(mapOf(2L to seoulInstant(today, 21, 30)))
+    }
+
+    @Test
+    fun schedule_whileAReminderWaits_keepsItOnlyIfStillAskedFor() = runTest {
+        alarms.set[1L] = seoulInstant(today, 8)
+        clock.instant = seoulInstant(today, 8, minute = 3)
+
+        reminders().schedule(water.copy(name = "Water"))
+        assertThat(alarms.set.getValue(1L)).isEqualTo(seoulInstant(today, 8))
+
+        reminders().schedule(water.copy(reminderTimes = listOf(LocalTime.of(9, 0))))
+        assertThat(alarms.set.getValue(1L)).isEqualTo(seoulInstant(today, 9))
     }
 
     @Test
@@ -310,6 +353,8 @@ internal class HabitRemindersTest {
             set.remove(id)
             exact.remove(id)
         }
+
+        override fun timeOf(id: Long): Instant? = set[id]
     }
 
     private class FakeReminderNotifier : ReminderNotifier {
