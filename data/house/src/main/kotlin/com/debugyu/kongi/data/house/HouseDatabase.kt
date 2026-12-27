@@ -23,6 +23,7 @@ import com.debugyu.kongi.data.house.dao.HouseDao
 import com.debugyu.kongi.data.house.entity.AmbienceEntity
 import com.debugyu.kongi.data.house.entity.CabinEntity
 import com.debugyu.kongi.data.house.entity.GivenSnackEntity
+import com.debugyu.kongi.data.house.entity.HouseSyncStateEntity
 import com.debugyu.kongi.data.house.entity.OwnedItemEntity
 import com.debugyu.kongi.data.house.entity.YardEntity
 
@@ -31,7 +32,8 @@ import com.debugyu.kongi.data.house.entity.YardEntity
  *
  * Its schema is exported to `data/house/schemas/` and committed for the auto-migrations. Version 2
  * added the time of day and the daily change to the `ambience` table, version 3 the colours of the
- * furniture to `cabin`, and version 4 its wallpaper and floor, and the `given_snacks` table.
+ * furniture to `cabin`, version 4 its wallpaper and floor, and the `given_snacks` table, and
+ * version 5 when each arrangement was changed, and the `sync_state` table.
  */
 @Database(
     entities = [
@@ -40,12 +42,14 @@ import com.debugyu.kongi.data.house.entity.YardEntity
         YardEntity::class,
         AmbienceEntity::class,
         GivenSnackEntity::class,
+        HouseSyncStateEntity::class,
     ],
-    version = 4,
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 internal abstract class HouseDatabase : RoomDatabase() {

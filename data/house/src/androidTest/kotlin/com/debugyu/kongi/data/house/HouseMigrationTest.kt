@@ -101,6 +101,33 @@ internal class HouseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate4To5_keepsTheHouseAsChangedAtAnUnknownTime() {
+        helper.createDatabase(NAME, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO cabin VALUES (0, 'SummerSea', '[]', '{}', 'WoodPanels', 'Floorboards')",
+            )
+            db.execSQL("INSERT INTO yard VALUES (0, 'SummerSea', 'None', 'Snow', '[]')")
+            db.execSQL("INSERT INTO ambience VALUES (0, 'Rain', 'Strong', NULL, 1)")
+            db.execSQL("INSERT INTO given_snacks VALUES ('id-1', 'IcePop', 3)")
+        }
+
+        val db = helper.runMigrationsAndValidate(NAME, 5, true)
+
+        val parts = listOf("cabin" to "wallpaper", "yard" to "ground", "ambience" to "effects")
+        val kept = parts.map { (table, column) ->
+            db.query("SELECT $column, updated_at FROM $table").use { cursor ->
+                cursor.moveToFirst()
+                cursor.getString(0) to cursor.getLong(1)
+            }
+        }
+        assertThat(kept).isEqualTo(listOf("WoodPanels" to 0L, "Snow" to 0L, "Rain" to 0L))
+        db.query("SELECT leaves_spent FROM given_snacks").use { cursor ->
+            cursor.moveToFirst()
+            assertThat(cursor.getInt(0)).isEqualTo(3)
+        }
+    }
+
     private companion object {
         const val NAME = "house-migration-test.db"
     }

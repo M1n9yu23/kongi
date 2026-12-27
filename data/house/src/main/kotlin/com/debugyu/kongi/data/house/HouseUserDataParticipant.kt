@@ -21,19 +21,23 @@ import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.core.domain.Outcome
 import com.debugyu.kongi.data.house.dao.HouseDao
+import com.debugyu.kongi.data.house.sync.HouseCloudSync
 import com.debugyu.kongi.domain.account.UserDataParticipant
 import timber.log.Timber
 import javax.inject.Inject
 
 /**
- * Deletes everything the user brought home and every arrangement from `house.db`, which leaves
- * the house everyone starts with.
+ * Deletes everything the user brought home, every arrangement and the sync's own state from
+ * `house.db`, once the sync has stopped, so it cannot bring them back. That leaves the house
+ * everyone starts with.
  */
-internal class HouseUserDataParticipant @Inject constructor(private val dao: HouseDao) :
-    UserDataParticipant {
+internal class HouseUserDataParticipant @Inject constructor(
+    private val sync: HouseCloudSync,
+    private val dao: HouseDao,
+) : UserDataParticipant {
 
     override suspend fun clearUserData(): EmptyOutcome<DataError.Local> = storageCall("집") {
-        dao.deleteAll()
+        sync.whileStopped { dao.deleteAll() }
         Timber.i("기기의 집을 지웠어요")
         Outcome.Success(Unit)
     }

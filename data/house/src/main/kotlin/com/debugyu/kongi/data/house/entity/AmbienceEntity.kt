@@ -28,6 +28,7 @@ import androidx.room.PrimaryKey
  * @property strength the constant's name.
  * @property time the constant's name, or null to follow the clock.
  * @property changesDaily whether each day brings an effect of its own.
+ * @property updatedAt as in [CabinEntity.updatedAt].
  */
 @Entity(tableName = "ambience")
 internal data class AmbienceEntity(
@@ -36,6 +37,7 @@ internal data class AmbienceEntity(
     val strength: String,
     val time: String? = null,
     @ColumnInfo(name = "changes_daily", defaultValue = "0") val changesDaily: Boolean = false,
+    @ColumnInfo(name = "updated_at", defaultValue = "0") val updatedAt: Long = 0,
 ) {
     companion object {
         /** The id of the one row the table ever holds. */

@@ -32,6 +32,8 @@ import androidx.room.PrimaryKey
  *   to the colour's.
  * @property wallpaper the constant's name.
  * @property floor the constant's name.
+ * @property updatedAt when the user last changed it, in epoch milliseconds, which decides between
+ *   two devices; 0 for a row from before this was kept.
  */
 @Entity(tableName = "cabin")
 internal data class CabinEntity(
@@ -41,6 +43,7 @@ internal data class CabinEntity(
     @ColumnInfo(defaultValue = "{}") val colors: String = "{}",
     @ColumnInfo(defaultValue = "LeafStripes") val wallpaper: String = "LeafStripes",
     @ColumnInfo(defaultValue = "Floorboards") val floor: String = "Floorboards",
+    @ColumnInfo(name = "updated_at", defaultValue = "0") val updatedAt: Long = 0,
 ) {
     companion object {
         /** The id of the one row the table ever holds. */

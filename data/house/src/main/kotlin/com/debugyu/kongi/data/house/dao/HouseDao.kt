@@ -18,12 +18,14 @@ package com.debugyu.kongi.data.house.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import com.debugyu.kongi.data.house.entity.AmbienceEntity
 import com.debugyu.kongi.data.house.entity.CabinEntity
 import com.debugyu.kongi.data.house.entity.GivenSnackEntity
+import com.debugyu.kongi.data.house.entity.HouseSyncStateEntity
 import com.debugyu.kongi.data.house.entity.OwnedItemEntity
 import com.debugyu.kongi.data.house.entity.YardEntity
 import kotlinx.coroutines.flow.Flow
@@ -31,8 +33,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Queries over `house.db`. Every `Flow` re-emits when a table it reads changes.
  *
- * Reads that decide a write (`isOwned`, `getLeavesSpentOn`, `getSpentLeafCount`) are meant to run
- * inside the caller's transaction together with that write.
+ * Reads that decide a write (every `get…` and `isOwned`) are meant to run inside the caller's
+ * transaction together with that write.
  */
 @Dao
 internal interface HouseDao {
@@ -49,9 +51,28 @@ internal interface HouseDao {
     @Query("SELECT * FROM ambience WHERE id = ${AmbienceEntity.ONLY_ID}")
     fun observeAmbience(): Flow<AmbienceEntity?>
 
+    @Query("SELECT * FROM cabin WHERE id = ${CabinEntity.ONLY_ID}")
+    suspend fun getCabin(): CabinEntity?
+
+    @Query("SELECT * FROM yard WHERE id = ${YardEntity.ONLY_ID}")
+    suspend fun getYard(): YardEntity?
+
+    @Query("SELECT * FROM ambience WHERE id = ${AmbienceEntity.ONLY_ID}")
+    suspend fun getAmbience(): AmbienceEntity?
+
     /** Emits everything the user brought home, in no particular order. */
     @Query("SELECT * FROM owned_items")
     fun observeOwnedItems(): Flow<List<OwnedItemEntity>>
+
+    @Query("SELECT * FROM owned_items")
+    suspend fun getOwnedItems(): List<OwnedItemEntity>
+
+    /** Emits every snack given, in no particular order. */
+    @Query("SELECT * FROM given_snacks")
+    fun observeGivenSnacks(): Flow<List<GivenSnackEntity>>
+
+    @Query("SELECT * FROM given_snacks")
+    suspend fun getGivenSnacks(): List<GivenSnackEntity>
 
     /** Emits the leaves spent on every thing and every snack, those of things this version does not know too. */
     @Query(SPENT_LEAVES)
@@ -74,8 +95,16 @@ internal interface HouseDao {
     @Upsert
     suspend fun upsertOwnedItem(item: OwnedItemEntity)
 
+    /** As [upsertOwnedItem], for each of [items]. */
+    @Upsert
+    suspend fun upsertOwnedItems(items: List<OwnedItemEntity>)
+
     @Insert
     suspend fun insertGivenSnack(snack: GivenSnackEntity)
+
+    /** Stores the snacks whose id is not stored yet. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertGivenSnacksIfAbsent(snacks: List<GivenSnackEntity>)
 
     @Upsert
     suspend fun upsertCabin(cabin: CabinEntity)
@@ -85,6 +114,17 @@ internal interface HouseDao {
 
     @Upsert
     suspend fun upsertAmbience(ambience: AmbienceEntity)
+
+    /** Emits [HouseSyncStateEntity.lastSyncedAt] of the user, or null when there is none. */
+    @Query("SELECT last_synced_at FROM sync_state WHERE user_id = :userId")
+    fun observeLastSyncedAt(userId: String): Flow<Long?>
+
+    /** Stores [state] unless the user has one. Returns whether it did as a row id, -1 if not. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSyncStateIfAbsent(state: HouseSyncStateEntity): Long
+
+    @Upsert
+    suspend fun upsertSyncState(state: HouseSyncStateEntity)
 
     /**
      * Empties every table of `house.db` in one transaction, so the device never keeps half of the
@@ -97,6 +137,7 @@ internal interface HouseDao {
         deleteCabin()
         deleteYard()
         deleteAmbience()
+        deleteAllSyncStates()
     }
 
     @Query("DELETE FROM owned_items")
@@ -113,6 +154,9 @@ internal interface HouseDao {
 
     @Query("DELETE FROM ambience")
     suspend fun deleteAmbience()
+
+    @Query("DELETE FROM sync_state")
+    suspend fun deleteAllSyncStates()
 
     private companion object {
         const val SPENT_LEAVES =

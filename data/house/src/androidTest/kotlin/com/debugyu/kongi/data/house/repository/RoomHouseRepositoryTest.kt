@@ -21,14 +21,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.cash.turbine.test
 import assertk.assertThat
-import assertk.assertions.contains
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
 import com.debugyu.kongi.core.domain.DataError
+import com.debugyu.kongi.core.domain.FakeAppClock
 import com.debugyu.kongi.core.domain.Outcome
 import com.debugyu.kongi.data.house.HouseDatabase
-import com.debugyu.kongi.data.house.HouseUserDataParticipant
 import com.debugyu.kongi.data.house.entity.OwnedItemEntity
+import com.debugyu.kongi.data.house.mapper.toEntity
 import com.debugyu.kongi.domain.house.model.Ambience
 import com.debugyu.kongi.domain.house.model.Cabin
 import com.debugyu.kongi.domain.house.model.CabinFloor
@@ -54,11 +54,14 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
+import java.time.ZoneOffset
 
 /** The repository over a real in-memory `house.db`, held to the [HouseRepository] contract. */
 @RunWith(AndroidJUnit4::class)
 internal class RoomHouseRepositoryTest {
 
+    private val clock = FakeAppClock(NOW, ZoneOffset.UTC)
     private lateinit var database: HouseDatabase
     private lateinit var repository: RoomHouseRepository
 
@@ -66,7 +69,7 @@ internal class RoomHouseRepositoryTest {
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         database = Room.inMemoryDatabaseBuilder(context, HouseDatabase::class.java).build()
-        repository = RoomHouseRepository(database, database.houseDao())
+        repository = RoomHouseRepository(database, database.houseDao(), clock)
     }
 
     @After
@@ -227,33 +230,26 @@ internal class RoomHouseRepositoryTest {
     }
 
     @Test
-    fun clearUserData_emptiesEveryTable() = runTest {
+    fun save_keepsWhenItWasChanged() = runTest {
         repository.saveCabin(Cabin.Default)
         repository.saveYard(Yard.Default)
         repository.saveAmbience(Ambience.Default)
-        repository.bringHome(Furniture.Sofa, earnedLeaves = 100)
-        repository.giveSnack(Snack.IcePop, earnedLeaves = 100)
-        val tables = tables()
-        assertThat(tables).contains("owned_items")
 
-        val outcome = HouseUserDataParticipant(database.houseDao()).clearUserData()
-
-        assertThat(outcome).isEqualTo(Outcome.Success(Unit))
-        for (table in tables) assertThat(rowCount(table), table).isEqualTo(0)
+        val dao = database.houseDao()
+        assertThat(dao.getCabin()?.updatedAt).isEqualTo(NOW.toEpochMilli())
+        assertThat(dao.getYard()?.updatedAt).isEqualTo(NOW.toEpochMilli())
+        assertThat(dao.getAmbience()?.updatedAt).isEqualTo(NOW.toEpochMilli())
     }
 
-    /** Every table the app made, so one added later and forgotten in the deletion fails here. */
-    private fun tables(): List<String> = database.query(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' " +
-            "AND name NOT IN ('android_metadata', 'room_master_table')",
-        null,
-    ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
+    @Test
+    fun save_overAChangeFromAClockThatRunsAhead_isStillTheLaterOne() = runTest {
+        val ahead = NOW.toEpochMilli() + 60_000
+        database.houseDao().upsertCabin(Cabin.Default.toEntity(updatedAt = ahead))
 
-    private fun rowCount(table: String): Int =
-        database.query("SELECT COUNT(*) FROM $table", null).use { cursor ->
-            cursor.moveToFirst()
-            cursor.getInt(0)
-        }
+        repository.saveCabin(Cabin.Default.copy(furniture = emptyList()))
+
+        assertThat(database.houseDao().getCabin()?.updatedAt).isEqualTo(ahead + 1)
+    }
 
     /**
      * Stops the database from growing past the pages it has now, which SQLite reports exactly as
@@ -271,5 +267,7 @@ internal class RoomHouseRepositoryTest {
     private companion object {
         /** Enough furniture that its JSON never fits into SQLite's default 4 KiB page. */
         const val MORE_THAN_A_PAGE = 2_000
+
+        val NOW: Instant = Instant.parse("2026-12-27T05:00:00Z")
     }
 }

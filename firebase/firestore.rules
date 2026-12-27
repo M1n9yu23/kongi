@@ -5,12 +5,14 @@ rules_version = '2';
 // Each signed-in user reads and writes only their own backup:
 //   users/{uid}/habits/{syncId}  one habit, its days, the leaves it earned and its deletion mark
 //   users/{uid}/pet/kongi        Kongi and the growth journal
+//   users/{uid}/house/home       how the house is arranged and what was brought home for it
+//   users/{uid}/house/snacks     every snack given to Kongi
 // A user may also delete their own documents, which deleting the account or all data does.
 // Everything else is denied.
 //
-// The field names match HabitFields (data:habit) and PetFields (data:pet). Changing either side
-// means changing both. Rules cannot loop over a map or a list, so the entries of a habit's `days`
-// and `leaves` are not checked one by one.
+// The field names match HabitFields (data:habit), PetFields (data:pet) and HouseFields (data:house).
+// Changing either side means changing both. Rules cannot loop over a map or a list, so the entries of
+// a habit's `days` and `leaves` and of the house's `owned` and `given` are not checked one by one.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -26,6 +28,13 @@ service cloud.firestore {
       allow read, delete: if isOwner(uid);
       allow create: if isOwner(uid) && isPetWrite({}, request.resource.data);
       allow update: if isOwner(uid) && isPetWrite(resource.data, request.resource.data);
+    }
+
+    match /users/{uid}/house/{document} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && isHouseWrite(document, {}, request.resource.data);
+      allow update: if isOwner(uid)
+        && isHouseWrite(document, resource.data, request.resource.data);
     }
 
     function isOwner(uid) {
@@ -184,6 +193,96 @@ service cloud.firestore {
     function isMilestone(before, after, stage) {
       return !(stage in after)
         || (isDate(after[stage]) && (!(stage in before) || after[stage] <= before[stage]));
+    }
+
+    // ---- The house ----
+
+    function isHouseWrite(document, before, after) {
+      return isStampedNow(after)
+        && after.keys().hasAll(before.keys())
+        && ((document == 'home' && isHome(before, after))
+          || (document == 'snacks' && isSnacks(before, after)));
+    }
+
+    function isHome(before, after) {
+      return after.keys().hasOnly(['cabin', 'yard', 'ambience', 'owned', 'serverUpdatedAt'])
+        && (!('cabin' in after) || isCabin(after.cabin))
+        && (!('yard' in after) || isYard(after.yard))
+        && (!('ambience' in after) || isAmbience(after.ambience))
+        && isNewerArrangement(before, after, 'cabin')
+        && isNewerArrangement(before, after, 'yard')
+        && isNewerArrangement(before, after, 'ambience')
+        && isOwned(before.get('owned', {}), after.get('owned', {}));
+    }
+
+    // What was brought home is never lost again. The leaves spent on it may change: they drop to 0
+    // when it comes as a gift.
+    function isOwned(before, after) {
+      return after is map && after.keys().hasAll(before.keys());
+    }
+
+    // A snack given stays given, for the leaves it cost.
+    function isSnacks(before, after) {
+      return after.keys().hasOnly(['given', 'serverUpdatedAt'])
+        && after.given is map
+        && after.given.keys().hasAll(before.get('given', {}).keys())
+        && after.given.diff(before.get('given', {})).changedKeys().size() == 0;
+    }
+
+    // Of each arrangement the later change wins, as of a habit. Sending the same one again changes
+    // no field and passes.
+    function isNewerArrangement(before, after, part) {
+      return !after.diff(before).affectedKeys().hasAny([part])
+        || after[part].updatedAt > before.get([part, 'updatedAt'], -1);
+    }
+
+    function isCabin(data) {
+      return data is map
+        && data.keys().hasOnly(['view', 'furniture', 'colors', 'wallpaper', 'floor', 'updatedAt'])
+        && isConstant(data.view)
+        && isLayout(data.furniture)
+        && isLayout(data.colors)
+        && isConstant(data.wallpaper)
+        && isConstant(data.floor)
+        && isChangeTime(data.updatedAt);
+    }
+
+    function isYard(data) {
+      return data is map
+        && data.keys().hasOnly(['backdrop', 'fence', 'ground', 'items', 'updatedAt'])
+        && isConstant(data.backdrop)
+        && isConstant(data.fence)
+        && isConstant(data.ground)
+        && isLayout(data.items)
+        && isChangeTime(data.updatedAt);
+    }
+
+    function isAmbience(data) {
+      return data is map
+        && data.keys().hasOnly(['effects', 'strength', 'time', 'changesDaily', 'updatedAt'])
+        && data.effects is string
+        && data.effects.size() <= 1000
+        && data.effects.matches('([A-Z][A-Za-z0-9]*(,[A-Z][A-Za-z0-9]*)*)?')
+        && isConstant(data.strength)
+        && (data.time == null || isConstant(data.time))
+        && data.changesDaily is bool
+        && isChangeTime(data.updatedAt);
+    }
+
+    // The name of an enum constant. Which ones there are is left to the app, so that adding one
+    // does not have to wait for new rules.
+    function isConstant(value) {
+      return value is string && value.matches('[A-Z][A-Za-z0-9]{0,39}');
+    }
+
+    // Placed things or colours as JSON: far more room than a full house takes.
+    function isLayout(value) {
+      return value is string && value.size() >= 2 && value.size() <= 20000;
+    }
+
+    // Epoch milliseconds, or 0 when the app does not know.
+    function isChangeTime(value) {
+      return value is int && value >= 0;
     }
   }
 }

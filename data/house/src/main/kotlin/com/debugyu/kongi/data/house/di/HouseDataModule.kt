@@ -16,15 +16,12 @@
 
 package com.debugyu.kongi.data.house.di
 
-import com.debugyu.kongi.data.house.HouseUserDataParticipant
 import com.debugyu.kongi.data.house.repository.RoomHouseRepository
-import com.debugyu.kongi.domain.account.UserDataParticipant
 import com.debugyu.kongi.domain.house.repository.HouseRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import dagger.multibindings.IntoSet
 
 /**
  * The contracts this module fulfils. Kept apart from [HouseStorageModule] so an end-to-end test
@@ -36,8 +33,4 @@ internal interface HouseDataModule {
 
     @Binds
     fun houseRepository(impl: RoomHouseRepository): HouseRepository
-
-    @Binds
-    @IntoSet
-    fun houseUserDataParticipant(impl: HouseUserDataParticipant): UserDataParticipant
 }

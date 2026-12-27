@@ -74,14 +74,14 @@ internal class HouseMappersTest {
             floor = CabinFloor.OiledPaper,
         )
 
-        assertThat(cabin.toEntity().toCabin()).isEqualTo(cabin)
+        assertThat(cabin.toEntity(updatedAt = 0).toCabin()).isEqualTo(cabin)
     }
 
     @Test
     fun cabin_emptied_staysEmpty() {
         val empty = Cabin.Default.copy(furniture = emptyList())
 
-        assertThat(empty.toEntity().toCabin()).isEqualTo(empty)
+        assertThat(empty.toEntity(updatedAt = 0).toCabin()).isEqualTo(empty)
     }
 
     @Test
@@ -104,7 +104,7 @@ internal class HouseMappersTest {
 
     @Test
     fun cabin_coloursFromANewerVersion_keepsWhatItKnows() {
-        val stored = Cabin.Default.toEntity().copy(
+        val stored = Cabin.Default.toEntity(updatedAt = 0).copy(
             colors = """{"Piano":"Red","Bed":"Pink","Rug":"Yellow","Cushion":"Red"}""",
         )
 
@@ -121,7 +121,7 @@ internal class HouseMappersTest {
             items = listOf(PlacedYardItem(YardItem.Swing, column = 3, row = 30, flipped = true)),
         )
 
-        assertThat(yard.toEntity().toYard()).isEqualTo(yard)
+        assertThat(yard.toEntity(updatedAt = 0).toYard()).isEqualTo(yard)
     }
 
     @Test
@@ -145,8 +145,10 @@ internal class HouseMappersTest {
             changesDaily = true,
         )
 
-        assertThat(several.toEntity().toAmbience()).isEqualTo(several)
-        assertThat(Ambience.Default.toEntity().toAmbience()).isEqualTo(Ambience.Default)
+        assertThat(several.toEntity(updatedAt = 0).toAmbience()).isEqualTo(several)
+        assertThat(
+            Ambience.Default.toEntity(updatedAt = 0).toAmbience(),
+        ).isEqualTo(Ambience.Default)
     }
 
     @Test

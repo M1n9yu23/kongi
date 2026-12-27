@@ -22,11 +22,18 @@ plugins {
 
 dependencies {
     api(projects.domain.house)
-    // The account clears the house when the user's data has to leave the device.
+    // The cloud backup syncs with the signed-in account.
     implementation(projects.domain.account)
+    // The one Firestore instance, with the cache policy every backup shares.
+    implementation(projects.core.firestore)
     implementation(projects.core.database)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.timber)
 
+    androidTestImplementation(projects.core.testing)
+    androidTestImplementation(projects.domain.account.testing)
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.assertk)
     androidTestImplementation(libs.kotlinx.coroutines.test)

@@ -56,7 +56,8 @@ internal fun CabinEntity.toCabin(): Cabin = Cabin(
     floor = enumOrNull(floor) ?: Cabin.Default.floor,
 )
 
-internal fun Cabin.toEntity(): CabinEntity = CabinEntity(
+/** The row for [this] cabin, changed at [updatedAt] in epoch milliseconds. */
+internal fun Cabin.toEntity(updatedAt: Long): CabinEntity = CabinEntity(
     view = view.name,
     furniture = furniture
         .map { PlacedItemDto(it.item.name, it.column, it.row, it.flipped) }
@@ -66,6 +67,7 @@ internal fun Cabin.toEntity(): CabinEntity = CabinEntity(
     ),
     wallpaper = wallpaper.name,
     floor = floor.name,
+    updatedAt = updatedAt,
 )
 
 /** Reads a stored yard, treating what this version does not know as [toCabin] does. */
@@ -80,11 +82,12 @@ internal fun YardEntity.toYard(): Yard = Yard(
     },
 )
 
-internal fun Yard.toEntity(): YardEntity = YardEntity(
+internal fun Yard.toEntity(updatedAt: Long): YardEntity = YardEntity(
     backdrop = backdrop.name,
     fence = fence.name,
     ground = ground.name,
     items = items.map { PlacedItemDto(it.item.name, it.column, it.row, it.flipped) }.toJson(),
+    updatedAt = updatedAt,
 )
 
 /**
@@ -98,11 +101,12 @@ internal fun AmbienceEntity.toAmbience(): Ambience = Ambience(
     changesDaily = changesDaily,
 )
 
-internal fun Ambience.toEntity(): AmbienceEntity = AmbienceEntity(
+internal fun Ambience.toEntity(updatedAt: Long): AmbienceEntity = AmbienceEntity(
     effects = effects.sorted().joinToString(EFFECT_SEPARATOR) { it.name },
     strength = strength.name,
     time = time?.name,
     changesDaily = changesDaily,
+    updatedAt = updatedAt,
 )
 
 private fun String.toPlacedItems(): List<PlacedItemDto> = layoutJson.decodeFromString(this)

@@ -16,6 +16,7 @@
 
 package com.debugyu.kongi.data.house.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -26,6 +27,7 @@ import androidx.room.PrimaryKey
  * [backdrop], [fence] and [ground] hold constant names.
  *
  * @property items the placed things as JSON, like [CabinEntity.furniture].
+ * @property updatedAt as in [CabinEntity.updatedAt].
  */
 @Entity(tableName = "yard")
 internal data class YardEntity(
@@ -34,6 +36,7 @@ internal data class YardEntity(
     val fence: String,
     val ground: String,
     val items: String,
+    @ColumnInfo(name = "updated_at", defaultValue = "0") val updatedAt: Long = 0,
 ) {
     companion object {
         /** The id of the one row the table ever holds. */
