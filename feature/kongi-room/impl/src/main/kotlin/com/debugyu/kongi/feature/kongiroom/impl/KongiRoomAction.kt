@@ -20,4 +20,13 @@ internal sealed interface KongiRoomAction {
 
     /** Leaves the room; handled by the Root as navigation. */
     data object OnBackClick : KongiRoomAction
+
+    /** Asks for another name, starting from the one Kongi has. */
+    data object OnRenameClick : KongiRoomAction
+
+    /** Gives Kongi the name in the field. */
+    data object OnRenameConfirm : KongiRoomAction
+
+    /** Closes the name field and leaves Kongi's name as it is. */
+    data object OnRenameDismiss : KongiRoomAction
 }

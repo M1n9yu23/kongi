@@ -16,13 +16,16 @@
 
 package com.debugyu.kongi.feature.kongiroom.impl
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
@@ -39,7 +42,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** What screen readers hear in Kongi's room, and the way back. */
+/** What screen readers hear in Kongi's room, renaming Kongi, and the way back. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [ScreenshotDevice.SDK], qualifiers = "en")
 internal class KongiRoomScreenTest {
@@ -47,11 +50,17 @@ internal class KongiRoomScreenTest {
 
     private val actions = mutableListOf<KongiRoomAction>()
 
-    private fun show() {
+    private fun show(state: KongiRoomState = STATE) {
         // Kongi's idle loop never ends; a frozen clock lets the test settle.
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
-            AppTheme { KongiRoomScreen(state = STATE, onAction = { actions += it }) }
+            AppTheme {
+                KongiRoomScreen(
+                    state = state,
+                    newName = TextFieldState("Bao"),
+                    onAction = { actions += it },
+                )
+            }
         }
     }
 
@@ -86,6 +95,41 @@ internal class KongiRoomScreenTest {
         composeRule.onNodeWithContentDescription("Back").performClick()
 
         assertThat(actions).containsExactly(KongiRoomAction.OnBackClick)
+    }
+
+    @Test
+    fun rename_pencil_asksForName() {
+        show()
+
+        composeRule.onNodeWithContentDescription("Rename your panda").performClick()
+
+        assertThat(actions).containsExactly(KongiRoomAction.OnRenameClick)
+    }
+
+    @Test
+    fun rename_noKongiStored_isNotOffered() {
+        show(STATE.copy(name = null))
+
+        composeRule.onNodeWithContentDescription("Rename your panda").assertDoesNotExist()
+    }
+
+    @Test
+    fun renameDialog_opens_readyToTypeAndDoneKeyConfirms() {
+        show(STATE.copy(isRenaming = true))
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.onNodeWithContentDescription("New name").assertIsFocused().performImeAction()
+
+        assertThat(actions).containsExactly(KongiRoomAction.OnRenameConfirm)
+    }
+
+    @Test
+    fun renameDialog_cancel_dismisses() {
+        show(STATE.copy(isRenaming = true))
+
+        composeRule.onNodeWithText("Cancel").performClick()
+
+        assertThat(actions).containsExactly(KongiRoomAction.OnRenameDismiss)
     }
 
     private companion object {

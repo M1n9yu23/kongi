@@ -26,10 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
@@ -42,10 +44,12 @@ import com.debugyu.kongi.core.designsystem.component.PixelIconButton
 import com.debugyu.kongi.core.designsystem.component.PixelTopBar
 import com.debugyu.kongi.core.designsystem.component.ScreenLoading
 import com.debugyu.kongi.core.designsystem.component.SecondaryActionButton
+import com.debugyu.kongi.core.designsystem.component.TextFieldDialog
 import com.debugyu.kongi.core.designsystem.icon.AppIcons
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
+import com.debugyu.kongi.domain.pet.model.Pet
 import com.debugyu.kongi.feature.kongiroom.impl.component.GrowthJournalPanel
 import com.debugyu.kongi.feature.kongiroom.impl.component.KongiPortrait
 import com.debugyu.kongi.feature.kongiroom.impl.model.GrowthJournalEntryUi
@@ -61,9 +65,11 @@ internal fun KongiRoomRoot(onBack: () -> Unit, viewModel: KongiRoomViewModel = h
     Surface(modifier = Modifier.fillMaxSize(), color = AppTheme.colorScheme.background) {
         KongiRoomScreen(
             state = state,
+            newName = viewModel.newName,
             onAction = { action ->
                 when (action) {
                     KongiRoomAction.OnBackClick -> onBack()
+                    else -> viewModel.onAction(action)
                 }
             },
         )
@@ -71,13 +77,14 @@ internal fun KongiRoomRoot(onBack: () -> Unit, viewModel: KongiRoomViewModel = h
 }
 
 /**
- * A top bar with back and Kongi's name, then Kongi with its stage, mood and growth, and its growth
- * journal. While Kongi loads the room below the bar stays empty; when it cannot be read the room
- * says so and offers a way back.
+ * A top bar with back, Kongi's name and a pencil that asks for another one in [newName], then Kongi
+ * with its stage, mood and growth, and its growth journal. While Kongi loads the room below the bar
+ * stays empty; when it cannot be read the room says so and offers a way back.
  */
 @Composable
 internal fun KongiRoomScreen(
     state: KongiRoomState,
+    newName: TextFieldState,
     onAction: (KongiRoomAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,6 +98,15 @@ internal fun KongiRoomScreen(
                     contentDescription = stringResource(R.string.kongi_room_back),
                     onClick = { onAction(KongiRoomAction.OnBackClick) },
                 )
+            },
+            actions = {
+                if (state.name != null) {
+                    PixelIconButton(
+                        icon = AppIcons.Edit,
+                        contentDescription = stringResource(R.string.kongi_room_rename),
+                        onClick = { onAction(KongiRoomAction.OnRenameClick) },
+                    )
+                }
             },
         )
         when (state.content) {
@@ -111,7 +127,25 @@ internal fun KongiRoomScreen(
             )
         }
     }
+    if (state.isRenaming) RenameDialog(newName, state.newNameError?.asString(), onAction)
 }
+
+@Composable
+private fun RenameDialog(
+    newName: TextFieldState,
+    errorText: String?,
+    onAction: (KongiRoomAction) -> Unit,
+) = TextFieldDialog(
+    title = stringResource(R.string.kongi_room_rename),
+    state = newName,
+    label = stringResource(R.string.kongi_room_new_name),
+    confirmText = stringResource(R.string.kongi_room_rename_confirm),
+    dismissText = stringResource(R.string.kongi_room_rename_dismiss),
+    onConfirm = { onAction(KongiRoomAction.OnRenameConfirm) },
+    onDismiss = { onAction(KongiRoomAction.OnRenameDismiss) },
+    errorText = errorText,
+    maxLength = Pet.MAX_NAME_LENGTH,
+)
 
 @Composable
 private fun Room(state: KongiRoomState, growth: KongiGrowthUi) {
@@ -137,7 +171,13 @@ private fun Room(state: KongiRoomState, growth: KongiGrowthUi) {
 
 @Composable
 private fun KongiRoomScreenPreview(state: KongiRoomState) {
-    AppTheme { KongiRoomScreen(state = state, onAction = {}) }
+    AppTheme {
+        KongiRoomScreen(
+            state = state,
+            newName = remember { TextFieldState("콩이") },
+            onAction = {},
+        )
+    }
 }
 
 private val PreviewToday = LocalDate.of(2026, 12, 13)
@@ -161,6 +201,12 @@ private fun LittlePreview() = KongiRoomScreenPreview(
             GrowthJournalEntryUi(KongiStage.Little, LocalDate.of(2026, 11, 24)),
         ),
     ),
+)
+
+@Preview(name = "Renaming", showBackground = true)
+@Composable
+private fun RenamingPreview() = KongiRoomScreenPreview(
+    KongiRoomState(today = PreviewToday, name = "콩이", isRenaming = true),
 )
 
 @Preview(name = "Load failed", showBackground = true)

@@ -16,21 +16,33 @@
 
 package com.debugyu.kongi.feature.kongiroom.impl
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import com.debugyu.kongi.core.domain.AppClock
 import com.debugyu.kongi.core.domain.ClockTicks
+import com.debugyu.kongi.core.domain.onFailure
+import com.debugyu.kongi.core.domain.onSuccess
+import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.pet.model.KongiGrowth
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.Pet
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiGrowthUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObserveKongiMoodUseCase
 import com.debugyu.kongi.domain.pet.usecase.ObservePetUseCase
+import com.debugyu.kongi.domain.pet.usecase.RenameKongiUseCase
 import com.debugyu.kongi.feature.kongiroom.impl.model.growthJournalOf
 import com.debugyu.kongi.feature.kongiroom.impl.model.toUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -39,6 +51,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -51,8 +64,12 @@ import javax.inject.Inject
  *
  * Kongi or its growth failing to load fails the whole room, since the journal needs both. A mood
  * that fails to load falls back to calm: the rest of the room still holds.
+ *
+ * The user can give Kongi another name, typed into [newName]. The open field and its text survive
+ * process death through the [SavedStateHandle]. A name that cannot be saved keeps the field open
+ * with the reason under it.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, SavedStateHandleSaveableApi::class)
 @HiltViewModel
 internal class KongiRoomViewModel @Inject constructor(
     private val clock: AppClock,
@@ -60,7 +77,22 @@ internal class KongiRoomViewModel @Inject constructor(
     observePet: ObservePetUseCase,
     observeKongiGrowth: ObserveKongiGrowthUseCase,
     observeKongiMood: ObserveKongiMoodUseCase,
+    private val renameKongi: RenameKongiUseCase,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    val newName: TextFieldState =
+        savedStateHandle.saveable(KEY_NEW_NAME, saver = TextFieldState.Saver) { TextFieldState() }
+
+    private val newNameError = MutableStateFlow<NameError?>(null)
+    private var renaming: Job? = null
+
+    private val renameField: Flow<RenameField> = combine(
+        savedStateHandle.getStateFlow(KEY_IS_RENAMING, false),
+        newNameError,
+        snapshotFlow { newName.text.toString() },
+    ) { isOpen, error, text -> RenameField(isOpen, error?.messageFor(text)) }
+        .distinctUntilChanged()
 
     /** The mood in the current hour; bedtime, wake-up and midnight all fall on the hour. */
     private val moment: Flow<Moment> = clockTicks.ticks()
@@ -86,12 +118,15 @@ internal class KongiRoomViewModel @Inject constructor(
                 emit(Loaded.Failed)
             },
         moment,
-    ) { pet, growth, moment ->
+        renameField,
+    ) { pet, growth, moment, renameField ->
         if (pet is Loaded.Value && growth is Loaded.Value) {
             KongiRoomState(
                 today = moment.today,
                 content = KongiRoomContent.READY,
                 name = pet.value?.name,
+                isRenaming = renameField.isOpen && pet.value != null,
+                newNameError = renameField.error,
                 stage = growth.value.stage,
                 mood = moment.mood,
                 growth = growth.value.toUi(),
@@ -106,6 +141,44 @@ internal class KongiRoomViewModel @Inject constructor(
         initialValue = KongiRoomState(today = clock.today()),
     )
 
+    fun onAction(action: KongiRoomAction) {
+        when (action) {
+            KongiRoomAction.OnBackClick -> Unit
+            KongiRoomAction.OnRenameClick -> openRenameField()
+            KongiRoomAction.OnRenameConfirm -> rename()
+            KongiRoomAction.OnRenameDismiss -> closeRenameField()
+        }
+    }
+
+    private fun openRenameField() {
+        newName.setTextAndPlaceCursorAtEnd(state.value.name ?: return)
+        savedStateHandle[KEY_IS_RENAMING] = true
+    }
+
+    private fun closeRenameField() {
+        savedStateHandle[KEY_IS_RENAMING] = false
+        newNameError.value = null
+    }
+
+    private fun rename() {
+        if (renaming?.isActive == true) return
+        val name = newName.text.toString()
+        newNameError.value = null
+        renaming = viewModelScope.launch {
+            renameKongi(name)
+                .onSuccess { closeRenameField() }
+                .onFailure { error -> newNameError.value = NameError(name, error.toUiText()) }
+        }
+    }
+
+    /** Whether the field for another name is open, and the message under it. */
+    private data class RenameField(val isOpen: Boolean, val error: UiText?)
+
+    /** A failure for the [text] the field held when it was saved. */
+    private data class NameError(val text: String, val message: UiText) {
+        fun messageFor(current: String): UiText? = message.takeIf { current == text }
+    }
+
     /** The device's date and Kongi's mood in the hour they were read. */
     private data class Moment(val today: LocalDate, val mood: KongiMood)
 
@@ -117,6 +190,9 @@ internal class KongiRoomViewModel @Inject constructor(
     }
 
     private companion object {
+        const val KEY_NEW_NAME = "new_name"
+        const val KEY_IS_RENAMING = "is_renaming"
+
         /** Keeps the state through a configuration change. */
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }

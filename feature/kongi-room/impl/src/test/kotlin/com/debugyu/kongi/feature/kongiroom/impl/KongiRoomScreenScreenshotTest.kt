@@ -17,11 +17,13 @@
 package com.debugyu.kongi.feature.kongiroom.impl
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.debugyu.kongi.core.designsystem.testing.ScreenshotDevice
 import com.debugyu.kongi.core.designsystem.testing.captureScreen
+import com.debugyu.kongi.core.designsystem.testing.captureThemedDialog
 import com.debugyu.kongi.core.designsystem.theme.AppTheme
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
@@ -46,7 +48,7 @@ class KongiRoomScreenScreenshotTest {
     private fun capture(state: KongiRoomState) = composeRule.captureScreen {
         AppTheme {
             Surface(modifier = Modifier.fillMaxSize(), color = AppTheme.colorScheme.background) {
-                KongiRoomScreen(state = state, onAction = {})
+                KongiRoomScreen(state = state, newName = TextFieldState(), onAction = {})
             }
         }
     }
@@ -103,6 +105,20 @@ class KongiRoomScreenScreenshotTest {
             ),
         ),
     )
+
+    @Test fun renaming_light_asksOverTheRoom() = captureRenaming()
+
+    @Test
+    @Config(qualifiers = "+en", fontScale = ScreenshotDevice.LARGE_FONT_SCALE)
+    fun renaming_englishLargeFont_fits() = captureRenaming()
+
+    private fun captureRenaming() = composeRule.captureThemedDialog {
+        KongiRoomScreen(
+            state = LITTLE.copy(isRenaming = true),
+            newName = TextFieldState("콩이"),
+            onAction = {},
+        )
+    }
 
     @Test fun loadFailed_saysWhatToDo() = capture(
         KongiRoomState(today = TODAY, content = KongiRoomContent.LOAD_FAILED),

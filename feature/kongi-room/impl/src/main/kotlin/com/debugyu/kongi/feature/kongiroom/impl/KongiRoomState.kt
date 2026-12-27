@@ -17,6 +17,7 @@
 package com.debugyu.kongi.feature.kongiroom.impl
 
 import androidx.compose.runtime.Immutable
+import com.debugyu.kongi.core.presentation.UiText
 import com.debugyu.kongi.domain.pet.model.KongiMood
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.feature.kongiroom.impl.model.GrowthJournalEntryUi
@@ -26,15 +27,19 @@ import java.time.LocalDate
 /**
  * What Kongi's room shows.
  *
- * [name] is null when no name is stored, and the room then shows the default name. [growth] is
- * null until Kongi has loaded. [journal] is in stage order, starting with the day Kongi was
- * adopted. [today] is the device's date, which decides whether a journal date needs its year.
+ * [name] is null when no Kongi is stored; the room then shows the default name, which cannot be
+ * changed. [isRenaming] shows the field for another name, and [newNameError] says under it why the
+ * last try failed, until the text is edited. [growth] is null until Kongi has loaded. [journal] is
+ * in stage order, starting with the day Kongi was adopted. [today] is the device's date, which
+ * decides whether a journal date needs its year.
  */
 @Immutable
 internal data class KongiRoomState(
     val today: LocalDate,
     val content: KongiRoomContent = KongiRoomContent.LOADING,
     val name: String? = null,
+    val isRenaming: Boolean = false,
+    val newNameError: UiText? = null,
     val stage: KongiStage = KongiStage.Newborn,
     val mood: KongiMood = KongiMood.Calm,
     val growth: KongiGrowthUi? = null,

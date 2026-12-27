@@ -18,6 +18,19 @@
     <!-- Screen reader label of the button in the top bar of the pet's room that goes back to the previous screen. [CHAR LIMIT=NONE] -->
     <string name="kongi_room_back">뒤로</string>
 
+    <!-- Screen reader label of the pencil button in the top bar of the pet's room, and title of the dialog it opens, where the user gives the pet, a panda, another name. [CHAR LIMIT=40] -->
+    <string name="kongi_room_rename">콩이 이름 바꾸기</string>
+    <!-- Label above the name field in the dialog that renames the pet. [CHAR LIMIT=20] -->
+    <string name="kongi_room_new_name">새 이름</string>
+    <!-- Button in the dialog that renames the pet: gives it the name typed. [CHAR LIMIT=16] -->
+    <string name="kongi_room_rename_confirm">바꾸기</string>
+    <!-- Button in the dialog that renames the pet: closes it and keeps the name. [CHAR LIMIT=16] -->
+    <string name="kongi_room_rename_dismiss">취소</string>
+    <!-- Error under the name field in the dialog that renames the pet, when it is empty. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_name_blank">이름을 한 글자 이상 적어 주세요.</string>
+    <!-- Error under the name field in the dialog that renames the pet, when the name is too long. %1$d is the most characters allowed. [CHAR LIMIT=NONE] -->
+    <string name="kongi_room_name_too_long">이름은 <xliff:g id="max" example="10">%1$d</xliff:g>자까지 쓸 수 있어요.</string>
+
     <!-- In the pet's room, under the pet's stage name, how the pet feels when every habit due today is done. Do not use the pet's name: the user may have renamed it. [CHAR LIMIT=NONE] -->
     <string name="kongi_room_mood_sparkling">오늘 습관마다 잎을 받아서 반짝반짝 신났어요</string>
     <!-- In the pet's room, how the pet feels when most habits of the last three days were done. [CHAR LIMIT=NONE] -->
