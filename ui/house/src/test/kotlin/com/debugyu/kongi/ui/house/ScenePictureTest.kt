@@ -99,7 +99,7 @@ class ScenePictureTest {
 
     @Test
     fun at_backToTheFirstTick_showsTheFirstPictureAgain() {
-        val picture = yardPicture(Yard.Default, SceneConditions(SceneLight.Day), YardFrame)
+        val picture = yardPicture(ByTheRiver, SceneConditions(SceneLight.Day), YardFrame)
         val first = picture.pixelsAt(SceneClock.REST)
 
         val moved = picture.pixelsAt(12)
@@ -208,7 +208,7 @@ class ScenePictureTest {
 
     @Test
     fun at_anyTick_reusesTheImage() {
-        val picture = yardPicture(Yard.Default, SceneConditions(SceneLight.Day), YardFrame)
+        val picture = yardPicture(ByTheRiver, SceneConditions(SceneLight.Day), YardFrame)
 
         assertThat(picture.at(20)).isSameInstanceAs(picture.at(0))
     }
@@ -223,10 +223,10 @@ class ScenePictureTest {
     }
 
     @Test
-    fun rhythms_onlyTheWind_isItsGusts() {
-        val picture = yardPicture(Yard.Default, SceneConditions(SceneLight.Day), YardFrame)
+    fun rhythms_onlyTheRiver_isItsRipples() {
+        val picture = yardPicture(ByTheRiver, SceneConditions(SceneLight.Day), YardFrame)
 
-        assertThat(picture.rhythms).containsExactlyInAnyOrder(5)
+        assertThat(picture.rhythms).containsExactlyInAnyOrder(3)
     }
 
     @Test
@@ -270,6 +270,9 @@ class ScenePictureTest {
             SceneFrame(WIDTH, SceneFrame.DEFAULT_ROWS, SceneFrame.CABIN_FLOOR_ROWS)
 
         val Night = SceneConditions(SceneLight.Night)
+
+        /** A yard in which something always moves. */
+        val ByTheRiver = Yard.Default.copy(backdrop = YardBackdrop.CherryRiver)
         val NoFurniture = Cabin(YardBackdrop.BambooGrove, emptyList())
 
         val EveryItem = YardItem.entries.mapIndexed { index, item ->

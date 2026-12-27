@@ -32,7 +32,7 @@ import com.debugyu.kongi.domain.house.model.YardItem
  * show more sky; one with less room than that shows less of it. The picture itself is decoration
  * that accessibility services skip.
  *
- * The wind, the water, fires and [effects][SceneConditions.effects] move while the scene is on the
+ * The water, the swing, fires and [effects][SceneConditions.effects] move while the scene is on the
  * screen. With animations turned off in the system settings or the battery saver on, it stays still.
  *
  * [content] is drawn on top, where [SceneScope] places each child on the floor; this is where Kongi

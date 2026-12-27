@@ -16,19 +16,7 @@
 
 package com.debugyu.kongi.ui.house
 
-/**
- * A tuft of bamboo leaves, its top left pixel at [column] and [row], that the wind presses down by
- * one pixel and lets go.
- *
- * @property beat how many steps ahead of the others it moves, so that the wind passes through the
- *   grove instead of shaking all of it at once.
- */
-internal class Sprig(
-    val column: Int,
-    val row: Int,
-    val shape: SprigShape,
-    val flipped: Boolean,
-    val beat: Int,
-)
+/** A tuft of bamboo leaves, its top left pixel at [column] and [row]. */
+internal class Sprig(val column: Int, val row: Int, val shape: SprigShape, val flipped: Boolean)
 
 internal enum class SprigShape { Drooping, Slanting }

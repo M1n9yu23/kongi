@@ -128,6 +128,17 @@ internal class YardPainterTest {
     }
 
     @Test
+    fun drawYard_bambooGrove_standsStill() {
+        val grove = Yard.Default.copy(items = emptyList())
+
+        assertThat(movementsOf(grove, columns = 0 until Yard.COLUMNS)).isEmpty()
+        val atRest = paint(grove).symbols()
+        (1..SceneClock.TICKS_PER_SECOND * 2).forEach { tick ->
+            assertThat(paint(grove, tick = tick).symbols()).isEqualTo(atRest)
+        }
+    }
+
+    @Test
     fun drawYard_pathMeetsAFence_putsAGateThere() {
         val path = Yard.Default.copy(ground = YardGround.SteppingStones, items = emptyList())
         val grass = path.copy(ground = YardGround.Grass)
@@ -226,8 +237,9 @@ internal class YardPainterTest {
     private fun paint(
         yard: Yard,
         conditions: SceneConditions = SceneConditions(SceneLight.Day),
+        tick: Int = SceneClock.REST,
     ): SceneCanvas = SceneCanvas(columns = 0 until Yard.COLUMNS, rows = -86..49)
-        .apply { drawYard(yard, conditions) }
+        .apply { drawYard(yard, conditions, tick) }
 
     private fun SceneCanvas.symbols(rows: IntRange = this.rows): String =
         rows.joinToString(separator = "") { row ->

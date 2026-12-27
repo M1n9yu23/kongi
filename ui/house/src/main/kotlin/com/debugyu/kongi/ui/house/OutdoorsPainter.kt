@@ -34,7 +34,7 @@ internal fun SceneCanvas.drawOutdoors(
     drawSky(light, sun)
     drawExtended(backdropArt(backdrop))
     when (backdrop) {
-        YardBackdrop.BambooGrove -> drawSprigs(tick)
+        YardBackdrop.BambooGrove -> drawSprigs()
 
         YardBackdrop.CherryRiver -> {
             drawRipples(OutdoorsTokens.River, tick)
@@ -56,8 +56,6 @@ internal fun SceneCanvas.drawOutdoors(
 /** Returns what moves by itself in [backdrop], in a scene that shows [columns]. */
 internal fun movementsOf(backdrop: YardBackdrop, columns: IntRange): List<Movement> =
     when (backdrop) {
-        YardBackdrop.BambooGrove -> OutdoorsTokens.Groves
-
         YardBackdrop.CherryRiver -> listOf(OutdoorsTokens.River.movement(columns))
 
         YardBackdrop.SummerSea ->
@@ -73,7 +71,7 @@ internal fun movementsOf(backdrop: YardBackdrop, columns: IntRange): List<Moveme
             ),
         )
 
-        YardBackdrop.MapleMountain -> emptyList()
+        YardBackdrop.BambooGrove, YardBackdrop.MapleMountain -> emptyList()
     }
 
 /** Returns the movement of something drawn as large as this grid at column [left] and row [top]. */
@@ -92,24 +90,21 @@ private fun backdropArt(backdrop: YardBackdrop): SceneArt = when (backdrop) {
 }
 
 /**
- * Paints the leaves of the near bamboo, half of them pressed down by the wind once it has begun to
- * blow. Near the top they fade into the haze, so that the clock over them stays readable.
+ * Paints the leaves of the near bamboo. Near the top they fade into the haze, so that the clock over
+ * them stays readable.
  */
-private fun SceneCanvas.drawSprigs(tick: Int) {
-    val step = tick / OutdoorsTokens.WIND_TICKS
+private fun SceneCanvas.drawSprigs() {
     BambooGroveArt.Sprigs.forEach { sprig ->
-        val isPressed = step > 0 &&
-            (step + sprig.beat) % OutdoorsTokens.WIND_STEPS >= OutdoorsTokens.WIND_STEPS / 2
-        val top = if (isPressed) sprig.row + 1 else sprig.row
         val grid = SprigGrids.of(sprig)
         for (y in 0 until grid.height) {
+            val row = sprig.row + y
             // The top row of the backdrop is carried on upwards, and must stay as it is.
-            if (top + y <= BambooGroveArt.Backdrop.top) continue
+            if (row <= BambooGroveArt.Backdrop.top) continue
             for (x in 0 until grid.width) {
                 val symbol = grid[x, y]
                 if (symbol == PixelGrid.TRANSPARENT) continue
-                val isFaded = isInHaze(sprig.column + x, top + y)
-                set(sprig.column + x, top + y, if (isFaded) Material.FAR_HILL else symbol)
+                val isFaded = isInHaze(sprig.column + x, row)
+                set(sprig.column + x, row, if (isFaded) Material.FAR_HILL else symbol)
             }
         }
     }
@@ -201,26 +196,9 @@ private fun SceneCanvas.drawChimneySmoke(tick: Int) {
 }
 
 private object OutdoorsTokens {
-    const val WIND_TICKS = 5
-    const val WIND_STEPS = 4
-
     /** The row above which the grove is all haze, and the one above which every other pixel is. */
     const val HAZE_ENDS_ROW = -72
     const val HAZE_THINS_OUT_ROW = -68
-
-    /** The bamboo to the left and to the right of the hills. */
-    val Groves: List<Movement> = BambooGroveArt.Sprigs
-        .groupBy { it.column < Yard.COLUMNS / 2 }
-        .values
-        .map { sprigs ->
-            Movement(
-                columns = sprigs.minOf { it.column }..sprigs.maxOf {
-                    it.column + SprigGrids.of(it).width - 1
-                },
-                rows = BambooGroveArt.Backdrop.top..0,
-                ticks = WIND_TICKS,
-            )
-        }
 
     const val DRIFT_TICKS = 3
     const val RIPPLE_ROWS_APART = 7
