@@ -27,7 +27,6 @@ import assertk.assertions.isEqualTo
 import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.Outcome
 import com.debugyu.kongi.data.postcard.PostcardDatabase
-import com.debugyu.kongi.data.postcard.PostcardUserDataParticipant
 import com.debugyu.kongi.domain.habit.model.HabitIcon
 import com.debugyu.kongi.domain.pet.model.KongiStage
 import com.debugyu.kongi.domain.postcard.model.KeptHabit
@@ -121,16 +120,6 @@ internal class RoomPostcardRepositoryTest {
 
         assertThat(outcome).isEqualTo(Outcome.Failure(DataError.Local.DISK_FULL))
         assertThat(repository.observePostcards().first()).containsExactly(december)
-    }
-
-    @Test
-    fun clearUserData_leavesNoPostcard() = runTest {
-        repository.addPostcard(december)
-
-        val outcome = PostcardUserDataParticipant(database.postcardDao()).clearUserData()
-
-        assertThat(outcome).isEqualTo(Outcome.Success(Unit))
-        assertThat(repository.observePostcards().first()).isEmpty()
     }
 
     /** Stops the database from growing, which SQLite reports exactly as it reports a full disk. */

@@ -21,16 +21,22 @@ import com.debugyu.kongi.core.domain.DataError
 import com.debugyu.kongi.core.domain.EmptyOutcome
 import com.debugyu.kongi.core.domain.Outcome
 import com.debugyu.kongi.data.postcard.dao.PostcardDao
+import com.debugyu.kongi.data.postcard.sync.PostcardCloudSync
 import com.debugyu.kongi.domain.account.UserDataParticipant
 import timber.log.Timber
 import javax.inject.Inject
 
-/** Deletes every postcard from `postcard.db`, and with them the habit names written on them. */
-internal class PostcardUserDataParticipant @Inject constructor(private val dao: PostcardDao) :
-    UserDataParticipant {
+/**
+ * Deletes every postcard, with the habit names written on them, and the sync's own state from
+ * `postcard.db`, once the sync has stopped, so it cannot bring them back.
+ */
+internal class PostcardUserDataParticipant @Inject constructor(
+    private val sync: PostcardCloudSync,
+    private val dao: PostcardDao,
+) : UserDataParticipant {
 
     override suspend fun clearUserData(): EmptyOutcome<DataError.Local> = storageCall("엽서") {
-        dao.deleteAll()
+        sync.whileStopped { dao.deleteAll() }
         Timber.i("기기의 엽서를 지웠어요")
         Outcome.Success(Unit)
     }

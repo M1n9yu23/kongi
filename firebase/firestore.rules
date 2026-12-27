@@ -7,12 +7,14 @@ rules_version = '2';
 //   users/{uid}/pet/kongi        Kongi and the growth journal
 //   users/{uid}/house/home       how the house is arranged and what was brought home for it
 //   users/{uid}/house/snacks     every snack given to Kongi
+//   users/{uid}/postcards/{year} the postcards about the weeks that began in that year
 // A user may also delete their own documents, which deleting the account or all data does.
 // Everything else is denied.
 //
-// The field names match HabitFields (data:habit), PetFields (data:pet) and HouseFields (data:house).
-// Changing either side means changing both. Rules cannot loop over a map or a list, so the entries of
-// a habit's `days` and `leaves` and of the house's `owned` and `given` are not checked one by one.
+// The field names match HabitFields (data:habit), PetFields (data:pet), HouseFields (data:house) and
+// PostcardFields (data:postcard). Changing either side means changing both. Rules cannot loop over a
+// map or a list, so the entries of a habit's `days` and `leaves`, of the house's `owned` and `given`
+// and of the postcards' `cards` and `read` are not checked one by one.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -35,6 +37,14 @@ service cloud.firestore {
       allow create: if isOwner(uid) && isHouseWrite(document, {}, request.resource.data);
       allow update: if isOwner(uid)
         && isHouseWrite(document, resource.data, request.resource.data);
+    }
+
+    match /users/{uid}/postcards/{year} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && year.matches('[0-9]{4}')
+        && isPostcardWrite({}, request.resource.data);
+      allow update: if isOwner(uid) && isPostcardWrite(resource.data, request.resource.data);
     }
 
     function isOwner(uid) {
@@ -283,6 +293,20 @@ service cloud.firestore {
     // Epoch milliseconds, or 0 when the app does not know.
     function isChangeTime(value) {
       return value is int && value >= 0;
+    }
+
+    // ---- Postcards ----
+
+    // The first postcard a week gets stays as it arrived, so a second one from another device is
+    // refused. One that was read stays read.
+    function isPostcardWrite(before, after) {
+      return isStampedNow(after)
+        && after.keys().hasOnly(['cards', 'read', 'serverUpdatedAt'])
+        && after.cards is map
+        && after.cards.keys().hasAll(before.get('cards', {}).keys())
+        && after.cards.diff(before.get('cards', {})).changedKeys().size() == 0
+        && after.get('read', []) is list
+        && after.get('read', []).hasAll(before.get('read', []));
     }
   }
 }

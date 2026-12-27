@@ -18,9 +18,7 @@ package com.debugyu.kongi.data.postcard.di
 
 import com.debugyu.kongi.core.domain.AppInitializer
 import com.debugyu.kongi.data.postcard.PostcardDeliveryInitializer
-import com.debugyu.kongi.data.postcard.PostcardUserDataParticipant
 import com.debugyu.kongi.data.postcard.repository.RoomPostcardRepository
-import com.debugyu.kongi.domain.account.UserDataParticipant
 import com.debugyu.kongi.domain.postcard.repository.PostcardRepository
 import dagger.Binds
 import dagger.Module
@@ -39,10 +37,6 @@ internal interface PostcardDataModule {
 
     @Binds
     fun postcardRepository(impl: RoomPostcardRepository): PostcardRepository
-
-    @Binds
-    @IntoSet
-    fun postcardUserDataParticipant(impl: PostcardUserDataParticipant): UserDataParticipant
 
     @Binds
     @IntoSet

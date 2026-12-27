@@ -16,18 +16,25 @@
 
 package com.debugyu.kongi.data.postcard
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.debugyu.kongi.data.postcard.dao.PostcardDao
 import com.debugyu.kongi.data.postcard.entity.PostcardEntity
+import com.debugyu.kongi.data.postcard.entity.PostcardSyncStateEntity
 
 /**
  * The postcard domain's own database, stored as `postcard.db`.
  *
- * Its schema is exported to `data/postcard/schemas/` and committed for the auto-migrations.
+ * Its schema is exported to `data/postcard/schemas/` and committed for the auto-migrations. Version 2
+ * added the `sync_state` table.
  */
-@Database(entities = [PostcardEntity::class], version = 1)
+@Database(
+    entities = [PostcardEntity::class, PostcardSyncStateEntity::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 @TypeConverters(PostcardTypeConverters::class)
 internal abstract class PostcardDatabase : RoomDatabase() {
 

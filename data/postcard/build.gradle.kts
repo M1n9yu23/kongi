@@ -22,17 +22,26 @@ plugins {
 
 dependencies {
     api(projects.domain.postcard)
-    // The account clears the postcards when the user's data has to leave the device.
+    // The cloud backup syncs with the signed-in account.
     implementation(projects.domain.account)
+    // The one Firestore instance, with the cache policy every backup shares.
+    implementation(projects.core.firestore)
     implementation(projects.core.database)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.timber)
 
     testImplementation(projects.core.testing)
+    testImplementation(projects.domain.account.testing)
     testImplementation(projects.domain.habit.testing)
     testImplementation(projects.domain.house.testing)
     testImplementation(projects.domain.pet.testing)
     testImplementation(projects.domain.postcard.testing)
 
+    androidTestImplementation(projects.core.testing)
+    androidTestImplementation(projects.domain.account.testing)
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.assertk)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.turbine)
